@@ -9,9 +9,9 @@
         let geminiApiKey = "";
         let referencesContext = "";
         
-        // Определение Android окружения Capacitor
-        const isAndroid = typeof window !== 'undefined' && !!window.Capacitor;
-        const Filesystem = isAndroid ? window.Capacitor.Plugins.Filesystem : null;
+        // Определение нативного мобильного окружения Capacitor (Android/iOS)
+        const isNative = typeof window !== 'undefined' && !!window.Capacitor;
+        const Filesystem = isNative ? window.Capacitor.Plugins.Filesystem : null;
 
         // Вспомогательные функции DB
         function closeWelcomeModal() {
@@ -40,7 +40,7 @@
         }
 
         async function connectFolder() {
-            if (isAndroid) {
+            if (isNative) {
                 try {
                     await checkAndroidPermissions();
                     
@@ -198,14 +198,14 @@
             const text = document.getElementById('status-text');
             if (connected) {
                 dot.classList.add('connected');
-                if (isAndroid) {
-                    text.innerText = "📱 Мобильное приложение (Android): Документы/LifeFolder";
+                if (isNative) {
+                    text.innerText = "📱 Мобильное приложение: Документы/LifeFolder";
                 } else {
                     text.innerText = "📂 Папка Жизни подключена к диску";
                 }
             } else {
                 dot.classList.remove('connected');
-                if (isAndroid) {
+                if (isNative) {
                     text.innerText = "💾 Локальный режим (Ошибка доступа к файлам)";
                 } else {
                     text.innerText = "💾 Локальный демо-режим (Кликните для выбора папки)";
@@ -218,7 +218,7 @@
             // Сохраняем в LocalStorage в любом случае для надежности
             localStorage.setItem('my_life_library', JSON.stringify(ideas));
 
-            if (isAndroid) {
+            if (isNative) {
                 try {
                     // Запись в JSON на Android
                     await Filesystem.writeFile({

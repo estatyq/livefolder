@@ -1,0 +1,70 @@
+name: Build iOS App (Cloud CI)
+
+on:
+  push:
+    branches: [ main ]
+  pull_request:
+    branches: [ main ]
+
+jobs:
+  build-ios:
+    name: Build iOS Simulator App
+    runs-on: macos-14
+    steps:
+      - name: Checkout Repository
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: 'npm'
+
+      - name: Install dependencies
+        run: npm install
+
+      - name: Build Web Assets
+        run: |
+          mkdir -p www
+          cp index.html www/
+          cp -r css www/
+          cp -r js www/
+
+      - name: Capacitor Sync
+        run: npx cap sync ios
+
+      - name: Install Pods
+        run: |
+          cd ios/App
+          pod install
+
+      - name: Build Xcode App (Simulator, No Signing)
+        run: |
+          cd ios/App
+          xcodebuild \
+            -workspace App.xcworkspace \
+            -scheme App \
+            -configuration Debug \
+            -sdk iphonesimulator \
+            CODE_SIGNING_ALLOWED=NO \
+            CODE_SIGN_IDENTITY="" \
+            CODE_SIGNING_REQUIRED=NO \
+            -destination "generic/platform=iOS Simulator" \
+            clean build
+
+      - name: Compress App
+        run: |
+          cd ios/App
+          # Найти скомпилированный бандл .app и упаковать его в zip
+          find ~/Library/Developer/Xcode/DerivedData -name "App.app" -exec cp -R {} ./ \; 2>/dev/null || true
+          # Если DerivedData пуст, проверить стандартный путь вывода
+          if [ ! -d "App.app" ]; then
+            find . -name "App.app" -exec cp -R {} ./ \; 2>/dev/null || true
+          fi
+          zip -r LifeFolder-iOS.zip App.app
+
+      - name: Upload iOS Application
+        uses: actions/upload-artifact@v4
+        with:
+          name: LifeFolder-iOS-App
+          path: ios/App/LifeFolder-iOS.zip

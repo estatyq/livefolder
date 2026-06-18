@@ -32,8 +32,8 @@
             updateApiBadge();
 
             // Загрузка сохраненных идей
-            if (typeof isAndroid !== 'undefined' && isAndroid) {
-                // На Android автоматически инициализируем подключение к папке в Документах
+            if (typeof isNative !== 'undefined' && isNative) {
+                // На мобильных устройствах автоматически инициализируем подключение к папке в Документах
                 connectFolder();
             } else {
                 const stored = localStorage.getItem('my_life_library');
@@ -54,8 +54,8 @@
             renderIdeas();
             updateSandboxSelector();
 
-            // Показ модалки приветствия (только при первом посещении и не на Android)
-            if (typeof isAndroid !== 'undefined' && isAndroid) {
+            // Показ модалки приветствия (только при первом посещении и не на мобильных устройствах)
+            if (typeof isNative !== 'undefined' && isNative) {
                 localStorage.setItem('welcomed', 'true');
             } else if (!localStorage.getItem('welcomed')) {
                 document.getElementById('welcome-modal').classList.add('active');
