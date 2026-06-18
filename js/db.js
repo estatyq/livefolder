@@ -3,7 +3,7 @@
         let jsonFileHandle = null;
         let mdFileHandle = null;
         let ideas = [];
-        let selectedCategoryVal = "Идея";
+        let selectedCategoryVal = "Проекты";
         let currentFilterCategory = "Все";
         let selectedColliderIds = [];
         let geminiApiKey = "";

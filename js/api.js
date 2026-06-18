@@ -258,3 +258,134 @@
             ];
             return advices[Math.floor(Math.random() * advices.length)];
         }
+
+        async function classifyThought(text) {
+            if (geminiApiKey) {
+                try {
+                    const prompt = `Классифицируй следующий текст мысли в одну из четырех категорий:
+1. "Обо мне" (если текст про личное био, навыки, опыт, характер, предпочтения автора).
+2. "Проекты" (если текст про идеи стартапов, приложений, конкретные шаги разработки).
+3. "Шаблоны" (если текст содержит сниппеты кода, шаблоны проектирования, правила верстки, чек-листы).
+4. "Результаты" (если текст содержит отчеты, логи, метрики, скриншоты, завершенные задачи).
+
+Выведи ТОЛЬКО название категории из списка выше (без кавычек, точек или лишних слов, строго как написано: Обо мне, Проекты, Шаблоны, Результаты).
+Текст мысли: "${text}"`;
+                    const result = await callGeminiAPI(prompt);
+                    const cleanResult = result.trim().replace(/['"«»\.]/g, '');
+                    if (['Обо мне', 'Проекты', 'Шаблоны', 'Результаты'].includes(cleanResult)) {
+                        return cleanResult;
+                    }
+                } catch (e) {
+                    console.error("Gemini classification failed:", e);
+                }
+            }
+            // Offline fallback
+            const lower = text.toLowerCase();
+            if (lower.match(/(шаблон|код|snippet|template|boilerplate|клас|функци|html|css|js|репозитор|json)/)) {
+                return "Шаблоны";
+            }
+            if (lower.match(/(результат|готов|сделан|завершен|успех|метрик|процент|лог|скрин|ошибк|баг|отчет|побед)/)) {
+                return "Результаты";
+            }
+            if (lower.match(/(я\s|мне|меня|обо мне|зовут|навык|умею|опыт|родил|хобби|любл|прожил|возраст)/)) {
+                return "Обо мне";
+            }
+            return "Проекты";
+        }
+
+        async function askDigitalBrain() {
+            const input = document.getElementById('brain-question-input');
+            const answerPanel = document.getElementById('brain-answer-panel');
+            if (!input || !answerPanel) return;
+
+            const question = input.value.trim();
+            if (!question) return;
+
+            try { SoundSynth.playCharge(); } catch(e) {}
+            answerPanel.innerHTML = `<span style="color: var(--text-muted);">🧠 ИИ-Мозг: Сканирую 4 папки цифрового мозга...</span>`;
+            answerPanel.style.display = "block";
+
+            // Группируем мысли по папкам
+            const folders = {
+                "Обо мне": [],
+                "Проекты": [],
+                "Шаблоны": [],
+                "Результаты": []
+            };
+
+            ideas.forEach(idea => {
+                const cat = idea.category || "Проекты";
+                if (folders[cat]) {
+                    folders[cat].push(`- ${idea.text}`);
+                } else {
+                    folders["Проекты"].push(`- ${idea.text}`);
+                }
+            });
+
+            const contextParts = [];
+            for (const [folderName, items] of Object.entries(folders)) {
+                if (items.length > 0) {
+                    contextParts.push(`Папка [${folderName}]:\n${items.join('\n')}`);
+                }
+            }
+            const context = contextParts.join('\n\n');
+
+            if (geminiApiKey) {
+                try {
+                    const prompt = `Ты — Цифровой Мозг пользователя. У тебя есть доступ к его 4 папкам знаний: "Обо мне", "Проекты", "Шаблоны" и "Результаты".
+Вот текущее содержимое папок:
+${context}
+
+Пользователь задает вопрос: "${question}"
+Ответь на вопрос пользователя лаконично (3-5 предложений) на основе предоставленной информации. Если информации в папках нет, вежливо ответь, что этих данных нет, и предложи записать их. Ссылайся на папки, откуда берешь информацию.`;
+
+                    const answer = await callGeminiAPI(prompt);
+                    answerPanel.innerHTML = `<strong>Ответ ИИ-Мозга:</strong><br>${answer}`;
+                    try { SoundSynth.playChime(); } catch(e) {}
+                } catch(err) {
+                    console.error("Gemini Q&A failed:", err);
+                    answerPanel.innerHTML = `<span style="color: #ef4444;">⚠️ Ошибка ИИ-запроса: ${err.message}</span>`;
+                }
+            } else {
+                // Offline Matcher fallback
+                setTimeout(() => {
+                    const words = question.toLowerCase().replace(/[\?\!\,\.]/g, '').split(/\s+/).filter(w => w.length > 2);
+                    const matches = [];
+
+                    // Умная маршрутизация по папкам для оффлайна
+                    let folderTarget = null;
+                    const qLower = question.toLowerCase();
+                    if (qLower.match(/(проект|стартап|приложен)/)) folderTarget = "Проекты";
+                    else if (qLower.match(/(обо мне|навык|био|резюме|опыт|свой|себе)/)) folderTarget = "Обо мне";
+                    else if (qLower.match(/(шаблон|код|snippet|template|боилер)/)) folderTarget = "Шаблоны";
+                    else if (qLower.match(/(результат|метри|лог|сделано|готово|отчет)/)) folderTarget = "Результаты";
+
+                    ideas.forEach(idea => {
+                        const textLower = idea.text.toLowerCase();
+                        
+                        // Ищем частичное совпадение по корням слов (stemming)
+                        const matchedKeyword = words.some(w => {
+                            // Пробуем отсечь окончания для русских слов (простенький стеммер)
+                            const stem = w.substring(0, Math.max(3, w.length - 2));
+                            return textLower.includes(stem);
+                        });
+                        
+                        const matchedFolder = folderTarget && idea.category === folderTarget;
+                        
+                        if (matchedKeyword || matchedFolder) {
+                            matches.push(`[${idea.category}] ${idea.text}`);
+                        }
+                    });
+
+                    if (matches.length > 0) {
+                        const summary = `<strong>Найдено совпадений в архиве (оффлайн-режим):</strong><br>` + 
+                                        matches.slice(0, 4).map(m => `• ${escapeHTML(m)}`).join('<br>');
+                        answerPanel.innerHTML = summary;
+                        try { SoundSynth.playChime(); } catch(e) {}
+                    } else {
+                        answerPanel.innerHTML = `<strong>Оффлайн-поиск:</strong> совпадений по ключевым словам не найдено. Пожалуйста, подключите API-ключ Gemini для семантического ИИ-ответа на любые вопросы.`;
+                    }
+                }, 800);
+            }
+        }
+

@@ -33,6 +33,19 @@
                 localStorage.setItem('my_life_library', JSON.stringify(ideas));
             }
 
+            // Миграция старых категорий на новые (папки)
+            let migrated = false;
+            ideas.forEach(idea => {
+                if (idea.category === "Идея") { idea.category = "Проекты"; migrated = true; }
+                else if (idea.category === "Воспоминание") { idea.category = "Обо мне"; migrated = true; }
+                else if (idea.category === "Инсайт") { idea.category = "Шаблоны"; migrated = true; }
+                else if (idea.category === "Проект") { idea.category = "Проекты"; migrated = true; }
+            });
+            if (migrated) {
+                localStorage.setItem('my_life_library', JSON.stringify(ideas));
+                saveToFilesystem();
+            }
+
             renderIdeas();
             updateSandboxSelector();
 
@@ -181,12 +194,21 @@
             const text = input.value.trim();
             if (!text) return;
 
+            // Проверяем, включена ли авто-классификация
+            const aiCheck = document.getElementById('ai-classify-check');
+            let category = selectedCategoryVal;
+            if (aiCheck && aiCheck.checked) {
+                if (typeof classifyThought === 'function') {
+                    category = await classifyThought(text);
+                }
+            }
+
             const newThought = {
                 id: Date.now().toString(),
                 text: text,
-                category: selectedCategoryVal,
+                category: category,
                 createdAt: new Date().toISOString(),
-                status: selectedCategoryVal === 'Идея' || selectedCategoryVal === 'Проект' ? 'growing' : 'active'
+                status: category === 'Проекты' ? 'growing' : 'active'
             };
 
             ideas.push(newThought);

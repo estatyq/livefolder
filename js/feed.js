@@ -282,8 +282,8 @@ function showMapPopup(id) {
     const forkBtn = document.getElementById('map-popup-fork');
 
     if (popup && badge && location && creator && text && likeBtn && forkBtn) {
-        badge.innerText = item.category || "Идея";
-        badge.setAttribute("data-cat", item.category || "Идея");
+        badge.innerText = item.category || "Проекты";
+        badge.setAttribute("data-cat", item.category || "Проекты");
         location.innerText = `📍 ${item.location || 'Силиконовая Долина'}`;
         creator.innerText = item.creator || "@аноним";
         text.innerText = item.text;
@@ -466,7 +466,7 @@ function publishCollabOrder() {
             id: "feed-" + Date.now(),
             originalId: ideaId,
             text: idea.text,
-            category: idea.category || "Идея",
+            category: idea.category || "Проекты",
             creator: "@вы",
             likes: 0,
             location: rLoc.location,
@@ -529,7 +529,7 @@ function forkIdea(id) {
     const newIdea = {
         id: "forked-" + Date.now() + "-" + Math.floor(Math.random() * 1000),
         text: `[Fork с Мастерской Мира от ${item.creator}] ${item.text}`,
-        category: item.category || "Идея",
+        category: item.category || "Проекты",
         createdAt: new Date().toISOString(),
         status: "active",
         teamSpecs: item.teamSpecs ? JSON.parse(JSON.stringify(item.teamSpecs)) : {}
@@ -571,7 +571,7 @@ function pushIdea(id) {
             id: "feed-" + Date.now(),
             originalId: id,
             text: idea.text,
-            category: idea.category || "Идея",
+            category: idea.category || "Проекты",
             creator: "@вы",
             likes: 0,
             location: rLoc.location,

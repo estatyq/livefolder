@@ -141,12 +141,33 @@
                     
                     <div class="quick-add-controls">
                         <div class="category-select-group">
-                            <button class="category-pill selected" data-cat="Идея" onclick="selectCategory(this)">💡 Идея</button>
-                            <button class="category-pill" data-cat="Воспоминание" onclick="selectCategory(this)">🌿 Воспоминание</button>
-                            <button class="category-pill" data-cat="Инсайт" onclick="selectCategory(this)">🧠 Инсайт</button>
-                            <button class="category-pill" data-cat="Проект" onclick="selectCategory(this)">🛠️ Проект</button>
+                            <button class="category-pill selected" data-cat="Проекты" onclick="selectCategory(this)">🛠️ Проекты</button>
+                            <button class="category-pill" data-cat="Обо мне" onclick="selectCategory(this)">👤 Обо мне</button>
+                            <button class="category-pill" data-cat="Шаблоны" onclick="selectCategory(this)">📄 Шаблоны</button>
+                            <button class="category-pill" data-cat="Результаты" onclick="selectCategory(this)">🏆 Результаты</button>
                         </div>
-                        <button class="submit-btn" onclick="addThought()">Сохранить в папку</button>
+                        <div style="display: flex; align-items: center; gap: 1rem;">
+                            <label style="font-size: 0.75rem; color: var(--text-muted); display: flex; align-items: center; gap: 0.4rem; cursor: pointer; user-select: none;">
+                                <input type="checkbox" id="ai-classify-check" checked>
+                                🧠 ИИ-сортировка
+                            </label>
+                            <button class="submit-btn" onclick="addThought()">Сохранить в папку</button>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- ПАНЕЛЬ: ИИ СЕМАНТИЧЕСКИЙ ПОИСК / ВОПРОСЫ К МОЗГУ -->
+                <div class="quick-add-panel" style="margin-bottom: 2rem; border-color: rgba(139, 92, 246, 0.3); background: rgba(139, 92, 246, 0.03);">
+                    <div class="quick-add-header">
+                        <span class="quick-add-title" style="color: var(--accent-purple); display: flex; align-items: center; gap: 0.4rem;">🧠 Спросить Цифровой Мозг</span>
+                        <span style="font-size: 0.8rem; color: var(--text-muted);">ИИ проанализирует папки знаний и ответит на ваш вопрос</span>
+                    </div>
+                    <div style="display: flex; gap: 0.75rem; margin-top: 0.5rem; width: 100%;">
+                        <input type="text" id="brain-question-input" class="search-input" placeholder="например: Какие навыки у меня есть? или Что сделано по Florasphere?" style="flex-grow: 1; font-size: 0.85rem; padding: 0.6rem 1rem; margin: 0; background: rgba(0,0,0,0.2);" onkeydown="if(event.key === 'Enter') askDigitalBrain()">
+                        <button class="submit-btn" onclick="askDigitalBrain()" style="margin: 0; padding: 0.6rem 1.5rem; white-space: nowrap;">Спросить</button>
+                    </div>
+                    <div id="brain-answer-panel" style="display: none; margin-top: 1rem; padding: 1rem; background: rgba(0,0,0,0.3); border-left: 3px solid var(--accent-purple); border-radius: 0 12px 12px 0; font-size: 0.85rem; line-height: 1.5; color: var(--text-main); position: relative; max-height: 250px; overflow-y: auto;">
+                        <!-- Ответ ИИ -->
                     </div>
                 </div>
 
@@ -154,10 +175,10 @@
                     <input type="text" id="search-input" class="search-input" placeholder="Поиск в библиотеке..." oninput="filterThoughts()">
                     <div class="filter-group">
                         <button class="filter-btn active" data-filter="Все" onclick="filterCategory('Все', this)">Все</button>
-                        <button class="filter-btn" data-filter="Идея" onclick="filterCategory('Идея', this)">💡 Идеи</button>
-                        <button class="filter-btn" data-filter="Воспоминание" onclick="filterCategory('Воспоминание', this)">🌿 Воспоминания</button>
-                        <button class="filter-btn" data-filter="Инсайт" onclick="filterCategory('Инсайт', this)">🧠 Инсайты</button>
-                        <button class="filter-btn" data-filter="Проект" onclick="filterCategory('Проект', this)">🛠️ Проекты</button>
+                        <button class="filter-btn" data-filter="Обо мне" onclick="filterCategory('Обо мне', this)">👤 Обо мне</button>
+                        <button class="filter-btn" data-filter="Проекты" onclick="filterCategory('Проекты', this)">🛠️ Проекты</button>
+                        <button class="filter-btn" data-filter="Шаблоны" onclick="filterCategory('Шаблоны', this)">📄 Шаблоны</button>
+                        <button class="filter-btn" data-filter="Результаты" onclick="filterCategory('Результаты', this)">🏆 Результаты</button>
                     </div>
                 </div>
 
@@ -184,10 +205,10 @@
                                     <button id="btn-mode-brain" class="filter-btn" style="padding: 4px 12px; font-size: 0.75rem; border: none; border-radius: 6px; background: transparent; font-weight: 600; color: var(--text-muted); cursor: pointer;" onclick="changeGardenMode('brain')">🧠 Цифровой Мозг</button>
                                 </div>
                                 <div class="garden-legend" style="display: flex; gap: 0.6rem; font-size: 0.7rem; flex-wrap: wrap; pointer-events: none;">
-                                    <span style="display:inline-flex; align-items:center; gap:0.3rem; background:rgba(16, 185, 129, 0.1); color:#10b981; padding:3px 9px; border-radius:12px; border:1px solid rgba(16, 185, 129, 0.2); font-weight: 500;">💡 Идея</span>
-                                    <span style="display:inline-flex; align-items:center; gap:0.3rem; background:rgba(59, 130, 246, 0.1); color:#3b82f6; padding:3px 9px; border-radius:12px; border:1px solid rgba(59, 130, 246, 0.2); font-weight: 500;">🌿 Воспоминание</span>
-                                    <span style="display:inline-flex; align-items:center; gap:0.3rem; background:rgba(139, 92, 246, 0.1); color:#8b5cf6; padding:3px 9px; border-radius:12px; border:1px solid rgba(139, 92, 246, 0.2); font-weight: 500;">🧠 Инсайт</span>
-                                    <span style="display:inline-flex; align-items:center; gap:0.3rem; background:rgba(245, 158, 11, 0.1); color:#f59e0b; padding:3px 9px; border-radius:12px; border:1px solid rgba(245, 158, 11, 0.2); font-weight: 500;">🛠️ Проект</span>
+                                    <span style="display:inline-flex; align-items:center; gap:0.3rem; background:rgba(59, 130, 246, 0.1); color:#3b82f6; padding:3px 9px; border-radius:12px; border:1px solid rgba(59, 130, 246, 0.2); font-weight: 500;">👤 Обо мне</span>
+                                    <span style="display:inline-flex; align-items:center; gap:0.3rem; background:rgba(16, 185, 129, 0.1); color:#10b981; padding:3px 9px; border-radius:12px; border:1px solid rgba(16, 185, 129, 0.2); font-weight: 500;">🛠️ Проекты</span>
+                                    <span style="display:inline-flex; align-items:center; gap:0.3rem; background:rgba(139, 92, 246, 0.1); color:#8b5cf6; padding:3px 9px; border-radius:12px; border:1px solid rgba(139, 92, 246, 0.2); font-weight: 500;">📄 Шаблоны</span>
+                                    <span style="display:inline-flex; align-items:center; gap:0.3rem; background:rgba(245, 158, 11, 0.1); color:#f59e0b; padding:3px 9px; border-radius:12px; border:1px solid rgba(245, 158, 11, 0.2); font-weight: 500;">🏆 Результаты</span>
                                 </div>
                             </div>
                             
