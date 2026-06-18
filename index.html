@@ -326,13 +326,121 @@
 
             <!-- ВКЛАДКА: ГЛОБАЛЬНЫЙ ФИД (МАСТЕРСКАЯ МИРА) -->
             <section id="tab-feed" class="tab-content">
-                <div class="oracle-intro" style="margin-bottom: 2rem;">
-                    <h2>Мастерская Мира (Глобальный Репозиторий)</h2>
-                    <p>Просматривайте проекты других изобретателей. Лайкайте, клонируйте (Fork) идеи на свой компьютер или публикуйте свои наработки.</p>
+                <div class="oracle-intro" style="margin-bottom: 1.5rem; display: flex; justify-content: space-between; align-items: flex-start; flex-wrap: wrap; gap: 1rem;">
+                    <div>
+                        <h2>Мастерская Мира (Глобальный Репозиторий)</h2>
+                        <p>Просматривайте проекты других изобретателей, кооперируйтесь с командами, выполняйте заказы и публикуйте свои наработки.</p>
+                    </div>
+                    
+                    <!-- Переключатели видов фида -->
+                    <div class="feed-modes" style="display: flex; gap: 0.25rem; background: rgba(255,255,255,0.03); padding: 3px; border-radius: 8px; border: 1px solid rgba(255,255,255,0.06);">
+                        <button id="btn-feed-list" class="filter-btn active" style="padding: 6px 14px; font-size: 0.8rem; border: none; border-radius: 6px; background: rgba(255, 255, 255, 0.08); font-weight: 600; color: #ffffff; cursor: pointer;" onclick="changeFeedView('list', this)">🌐 Лента Идей</button>
+                        <button id="btn-feed-map" class="filter-btn" style="padding: 6px 14px; font-size: 0.8rem; border: none; border-radius: 6px; background: transparent; font-weight: 600; color: var(--text-muted); cursor: pointer;" onclick="changeFeedView('map', this)">🗺️ Карта Проектов</button>
+                        <button id="btn-feed-collab" class="filter-btn" style="padding: 6px 14px; font-size: 0.8rem; border: none; border-radius: 6px; background: transparent; font-weight: 600; color: var(--text-muted); cursor: pointer;" onclick="changeFeedView('collab', this)">🤝 Заказы & Соавторство</button>
+                    </div>
                 </div>
 
-                <div id="feed-container" style="display: grid; grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); gap: 1.5rem; width: 100%;">
-                    <!-- Карточки фида будут рендериться динамически JS-кодом -->
+                <!-- Контент: Список проектов -->
+                <div id="feed-list-view" style="display: block;">
+                    <div id="feed-container" style="display: grid; grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); gap: 1.5rem; width: 100%;">
+                        <!-- Карточки фида будут рендериться динамически JS-кодом -->
+                    </div>
+                </div>
+
+                <!-- Контент: Интерактивная Карта -->
+                <div id="feed-map-view" style="display: none; width: 100%;">
+                    <div class="garden-container" style="position: relative; width: 100%; height: 500px; background: rgba(5, 8, 22, 0.75); border: 1px solid var(--border-color); border-radius: 20px; overflow: hidden; box-shadow: inset 0 0 40px rgba(0,0,0,0.85); backdrop-filter: var(--glass-blur); display: flex; flex-direction: column;">
+                        <!-- Сама интерактивная SVG/HTML карта -->
+                        <div id="world-map-canvas-container" style="position: relative; flex-grow: 1; min-height: 0; background: radial-gradient(circle at center, #0a1128 0%, #030712 100%);">
+                            <!-- Фоновая сетка координат -->
+                            <div style="position: absolute; inset: 0; background-image: radial-gradient(rgba(255,255,255,0.03) 1px, transparent 1px), linear-gradient(rgba(255,255,255,0.01) 1px, transparent 1px), linear-gradient(90deg, rgba(255,255,255,0.01) 1px, transparent 1px); background-size: 20px 20px, 100px 100px, 100px 100px; pointer-events: none;"></div>
+                            
+                            <!-- SVG Карта с контурами континентов и точками -->
+                            <svg id="world-map-svg" viewBox="0 0 1000 500" style="width: 100%; height: 100%; display: block;">
+                                <!-- Стилизованные схематичные континенты -->
+                                <g id="map-continents" fill="rgba(255,255,255,0.02)" stroke="rgba(255,255,255,0.06)" stroke-width="1.5" stroke-dasharray="2, 5">
+                                    <!-- Северная Америка -->
+                                    <path d="M 100 100 L 250 80 L 300 150 L 220 250 L 200 300 L 150 220 Z" />
+                                    <!-- Южная Америка -->
+                                    <path d="M 220 280 L 280 320 L 320 380 L 300 480 L 250 450 L 200 330 Z" />
+                                    <!-- Евразия -->
+                                    <path d="M 400 80 L 600 50 L 850 80 L 900 150 L 800 280 L 700 250 L 600 300 L 500 220 L 450 180 Z" />
+                                    <!-- Африка -->
+                                    <path d="M 450 230 L 550 220 L 600 300 L 580 380 L 520 420 L 480 300 Z" />
+                                    <!-- Австралия -->
+                                    <path d="M 800 350 L 880 340 L 900 390 L 820 420 Z" />
+                                    <!-- Гренландия -->
+                                    <path d="M 320 40 L 400 30 L 380 70 L 340 80 Z" />
+                                </g>
+                                
+                                <!-- Линии синапсов между проектами -->
+                                <g id="map-connections" stroke="rgba(139, 92, 246, 0.25)" stroke-width="1.5" stroke-dasharray="3, 6" fill="none"></g>
+                                
+                                <!-- Точки проектов на карте -->
+                                <g id="map-markers"></g>
+                            </svg>
+                            
+                            <!-- Детализация выбранного города/проекта на карте -->
+                            <div id="map-card-popup" style="position: absolute; bottom: 20px; right: 20px; background: rgba(11, 15, 25, 0.95); border: 1px solid rgba(139, 92, 246, 0.3); border-radius: 12px; padding: 1.25rem; width: 300px; display: none; box-shadow: 0 15px 35px rgba(0,0,0,0.8); backdrop-filter: blur(12px); z-index: 100; color: var(--text-main);">
+                                <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 0.5rem;">
+                                    <span id="map-popup-badge" class="cat-tag" data-cat="Идея">Идея</span>
+                                    <span id="map-popup-location" style="font-size: 0.75rem; color: var(--accent-emerald); font-weight: 600;">📍 Токио</span>
+                                </div>
+                                <h4 id="map-popup-creator" style="font-size: 0.85rem; color: var(--text-muted); margin-bottom: 0.5rem;">@book_worm</h4>
+                                <p id="map-popup-text" style="font-size: 0.85rem; line-height: 1.4; margin-bottom: 1rem;">Текст идеи...</p>
+                                <div style="display: flex; gap: 0.5rem; justify-content: flex-end; align-items: center;">
+                                    <button id="map-popup-like" class="filter-btn" style="padding: 2px 8px; font-size: 0.7rem;">❤️ 0</button>
+                                    <button id="map-popup-fork" class="filter-btn" style="padding: 2px 8px; font-size: 0.7rem; color: var(--accent-emerald); border-color: rgba(16, 185, 129, 0.3);">📥 Fork</button>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Контент: Коллаборации & Заказы -->
+                <div id="feed-collab-view" style="display: none; width: 100%;">
+                    <div style="display: grid; grid-template-columns: 2fr 1fr; gap: 1.5rem; width: 100%; align-items: start;">
+                        <!-- Список открытых контрактов и предложений -->
+                        <div style="display: flex; flex-direction: column; gap: 1rem;">
+                            <div class="quick-add-header" style="margin-bottom: 0.5rem;">
+                                <span class="quick-add-title">🤝 Активные вакансии & Заказы на разработку</span>
+                            </div>
+                            <div id="collab-list" style="display: flex; flex-direction: column; gap: 1rem;">
+                                <!-- Рендерится JS кодом -->
+                            </div>
+                        </div>
+
+                        <!-- Правая панель: Создать свой заказ/коллаборацию -->
+                        <div style="display: flex; flex-direction: column; gap: 1.5rem;">
+                            <div class="api-settings-panel" style="width: 100%; margin: 0; box-sizing: border-box;">
+                                <div class="api-title">💼 Разместить заказ / соавторство</div>
+                                <p style="font-size: 0.75rem; color: var(--text-muted); line-height: 1.4; margin-bottom: 1rem;">
+                                    Превратите свою локальную мысль в открытый проект, найдите специалистов или разместите платный заказ.
+                                </p>
+                                
+                                <label style="font-size: 0.75rem; color: var(--text-muted); display: block; margin-bottom: 0.25rem;">Выберите мысль из вашей библиотеки:</label>
+                                <select id="collab-idea-select" class="sandbox-select" style="margin-bottom: 1rem; width: 100%; height: auto; padding: 0.4rem 0.6rem;"></select>
+                                
+                                <label style="font-size: 0.75rem; color: var(--text-muted); display: block; margin-bottom: 0.25rem;">Что требуется:</label>
+                                <select id="collab-type-select" class="sandbox-select" style="margin-bottom: 1rem; width: 100%; height: auto; padding: 0.4rem 0.6rem;" onchange="toggleBudgetField(this.value)">
+                                    <option value="collab">🤝 Поиск соавтора (Доля в проекте)</option>
+                                    <option value="order">💼 Платный заказ (Gigs / Бюджет)</option>
+                                </select>
+                                
+                                <div id="collab-role-field">
+                                    <label style="font-size: 0.75rem; color: var(--text-muted); display: block; margin-bottom: 0.25rem;">Роль / Специализация:</label>
+                                    <input type="text" id="collab-role-input" class="api-input" placeholder="например, Frontend разработчик (React)" style="margin-bottom: 1rem; box-sizing: border-box; width: 100%;">
+                                </div>
+                                
+                                <div id="collab-budget-container" style="display: none;">
+                                    <label style="font-size: 0.75rem; color: var(--text-muted); display: block; margin-bottom: 0.25rem;">Бюджет ($):</label>
+                                    <input type="number" id="collab-budget-input" class="api-input" placeholder="например, 150" style="margin-bottom: 1rem; box-sizing: border-box; width: 100%;">
+                                </div>
+                                
+                                <button class="api-save-btn" onclick="publishCollabOrder()" style="width: 100%;">Опубликовать предложение</button>
+                            </div>
+                        </div>
+                    </div>
                 </div>
             </section>
 

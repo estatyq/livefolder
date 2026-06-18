@@ -1091,3 +1091,113 @@
         .modal-btn:hover {
             transform: translateY(-2px);
         }
+
+        /* КАРТА И КОЛЛАБОРАЦИИ (МАСТЕРСКАЯ МИРА) */
+        @keyframes mapPulse {
+            0% { r: 5; opacity: 0.9; }
+            50% { r: 15; opacity: 0.4; }
+            100% { r: 25; opacity: 0; }
+        }
+        .map-pulse-ring {
+            transform-origin: center;
+            animation: mapPulse 2.5s infinite ease-out;
+            pointer-events: none;
+        }
+        .map-marker-node {
+            cursor: pointer;
+            transition: transform 0.2s ease, filter 0.2s ease;
+        }
+        .map-marker-node:hover {
+            transform: scale(1.25);
+            filter: drop-shadow(0 0 8px currentColor);
+        }
+        .map-marker-node:hover circle {
+            fill: #ffffff !important;
+        }
+        .collab-card {
+            background: rgba(17, 24, 39, 0.45);
+            border: 1px solid rgba(255, 255, 255, 0.05);
+            border-radius: 16px;
+            padding: 1.25rem;
+            display: flex;
+            flex-direction: column;
+            gap: 0.8rem;
+            transition: transform 0.2s, border-color 0.2s, box-shadow 0.2s;
+            position: relative;
+            overflow: hidden;
+            backdrop-filter: var(--glass-blur);
+        }
+        .collab-card:hover {
+            transform: translateY(-3px);
+            border-color: rgba(139, 92, 246, 0.3);
+            box-shadow: 0 10px 25px rgba(139, 92, 246, 0.1);
+        }
+        .collab-card::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 3px;
+            height: 100%;
+            background: var(--accent-purple);
+        }
+        .collab-card.type-order::before {
+            background: var(--accent-gold);
+        }
+        .collab-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            font-size: 0.75rem;
+        }
+        .collab-body {
+            font-size: 0.85rem;
+            line-height: 1.5;
+            color: var(--text-main);
+        }
+        .collab-footer {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-top: 0.25rem;
+        }
+        .budget-badge {
+            display: inline-flex;
+            align-items: center;
+            gap: 0.25rem;
+            background: rgba(245, 158, 11, 0.1);
+            color: var(--accent-gold);
+            border: 1px solid rgba(245, 158, 11, 0.2);
+            padding: 2px 8px;
+            border-radius: 6px;
+            font-size: 0.75rem;
+            font-weight: 700;
+        }
+        .collab-apply-btn {
+            padding: 4px 12px;
+            font-size: 0.75rem;
+            border-radius: 8px;
+            background: rgba(139, 92, 246, 0.15);
+            color: #c084fc;
+            border: 1px solid rgba(139, 92, 246, 0.3);
+            cursor: pointer;
+            font-weight: 600;
+            transition: all 0.2s;
+        }
+        .collab-apply-btn:hover {
+            background: var(--accent-purple);
+            color: #ffffff;
+            border-color: var(--accent-purple);
+            box-shadow: 0 0 10px rgba(139, 92, 246, 0.5);
+        }
+        .collab-apply-btn.btn-order {
+            background: rgba(245, 158, 11, 0.15);
+            color: #fbbf24;
+            border-color: rgba(245, 158, 11, 0.3);
+        }
+        .collab-apply-btn.btn-order:hover {
+            background: var(--accent-gold);
+            color: #000000;
+            border-color: var(--accent-gold);
+            box-shadow: 0 0 10px rgba(245, 158, 11, 0.5);
+        }

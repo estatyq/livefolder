@@ -86,7 +86,16 @@
             }
 
             if (tabId === 'feed') {
-                renderFeed();
+                if (typeof currentFeedView !== 'undefined') {
+                    if (currentFeedView === 'list') renderFeed();
+                    else if (currentFeedView === 'map') renderWorldMap();
+                    else if (currentFeedView === 'collab') {
+                        renderCollaborations();
+                        updateCollabIdeaSelect();
+                    }
+                } else {
+                    renderFeed();
+                }
             }
         }
 
