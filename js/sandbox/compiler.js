@@ -5,7 +5,7 @@
             const select = document.getElementById('sandbox-select');
             select.innerHTML = "";
 
-            const projects = ideas.filter(i => i.category === 'Проект' || i.category === 'Идея');
+            const projects = ideas.filter(i => i.category === 'Проект' || i.category === 'Идея' || i.category === 'Проекты' || i.category === 'Идеи');
             
             if (projects.length === 0) {
                 const opt = document.createElement('option');

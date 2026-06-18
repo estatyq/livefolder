@@ -12,11 +12,22 @@
             geminiApiKey = localStorage.getItem('gemini_api_key') || "";
             document.getElementById('api-key-input').value = geminiApiKey;
             
-            const savedModel = localStorage.getItem('gemini_api_model') || "gemini-1.5-flash";
+            const savedModel = localStorage.getItem('gemini_api_model') || "gemini-3.5-pro";
             document.getElementById('model-select').value = savedModel;
 
             // Загрузка состояния чекбокса интернет-поиска
             document.getElementById('search-enable-check').checked = localStorage.getItem('gemini_use_search') === 'true';
+
+            // Настройки Windsurf-style ИИ-панели
+            aiConnectionMode = localStorage.getItem('ai_connection_mode') || 'subscription';
+            subscriptionModel = localStorage.getItem('subscription_model') || 'auto';
+            subscriptionUsage = parseInt(localStorage.getItem('subscription_usage') || '0', 10);
+            
+            const subModelSelect = document.getElementById('sub-model-select');
+            if (subModelSelect) subModelSelect.value = subscriptionModel;
+            
+            setAiConnectionMode(aiConnectionMode);
+            updateQuotaUI();
 
             updateApiBadge();
 
@@ -33,18 +44,7 @@
                 localStorage.setItem('my_life_library', JSON.stringify(ideas));
             }
 
-            // Миграция старых категорий на новые (папки)
-            let migrated = false;
-            ideas.forEach(idea => {
-                if (idea.category === "Идея") { idea.category = "Проекты"; migrated = true; }
-                else if (idea.category === "Воспоминание") { idea.category = "Обо мне"; migrated = true; }
-                else if (idea.category === "Инсайт") { idea.category = "Шаблоны"; migrated = true; }
-                else if (idea.category === "Проект") { idea.category = "Проекты"; migrated = true; }
-            });
-            if (migrated) {
-                localStorage.setItem('my_life_library', JSON.stringify(ideas));
-                saveToFilesystem();
-            }
+            selectedCategoryVal = "Проекты";
 
             renderIdeas();
             updateSandboxSelector();
@@ -118,7 +118,17 @@
             container.innerHTML = "";
 
             const filtered = ideas.filter(idea => {
-                const matchesCategory = currentFilterCategory === "Все" || idea.category === currentFilterCategory;
+                let matchesCategory = false;
+                if (currentFilterCategory === "Все") {
+                    matchesCategory = true;
+                } else {
+                    let ideaCat = idea.category;
+                    if (ideaCat === "Идея") ideaCat = "Идеи";
+                    else if (ideaCat === "Проект") ideaCat = "Проекты";
+                    else if (ideaCat === "Воспоминание") ideaCat = "Жизнь";
+                    else if (ideaCat === "Инсайт") ideaCat = "Шаблоны";
+                    matchesCategory = (ideaCat === currentFilterCategory);
+                }
                 const searchVal = document.getElementById('search-input').value.toLowerCase();
                 const matchesSearch = idea.text.toLowerCase().includes(searchVal);
                 return matchesCategory && matchesSearch;
@@ -136,14 +146,30 @@
                 const date = new Date(idea.createdAt);
                 const dateStr = date.toLocaleDateString('ru-RU') + " " + date.toLocaleTimeString('ru-RU', { hour: '2-digit', minute: '2-digit' });
                 
-                const isProjectOrIdea = idea.category === 'Идея' || idea.category === 'Проект';
+                const isProjectOrIdea = idea.category === 'Идея' || idea.category === 'Проект' || idea.category === 'Идеи' || idea.category === 'Проекты';
+                
+                let ideaCat = idea.category;
+                if (ideaCat === "Идея") ideaCat = "Идеи";
+                else if (ideaCat === "Проект") ideaCat = "Проекты";
+                else if (ideaCat === "Воспоминание") ideaCat = "Жизнь";
+                else if (ideaCat === "Инсайт") ideaCat = "Шаблоны";
+                
+                let emoji = '📝';
+                if (ideaCat === 'Обо мне') emoji = '👤';
+                else if (ideaCat === 'Здоровье') emoji = '🌿';
+                else if (ideaCat === 'Семья') emoji = '🏠';
+                else if (ideaCat === 'Идеи') emoji = '💡';
+                else if (ideaCat === 'Проекты') emoji = '🛠️';
+                else if (ideaCat === 'Жизнь') emoji = '🌟';
+                else if (ideaCat === 'Шаблоны') emoji = '📄';
+                else if (ideaCat === 'Результаты') emoji = '🏆';
                 
                 const card = document.createElement('div');
                 card.className = "thought-card";
                 card.innerHTML = `
                     <div class="thought-meta">
                         <div class="meta-left">
-                            <span class="cat-tag" data-cat="${idea.category}">${idea.category}</span>
+                            <span class="cat-tag" data-cat="${ideaCat}">${emoji} ${idea.category}</span>
                             <span class="date-badge">${dateStr}</span>
                         </div>
                         <div class="card-actions" style="display: flex; gap: 0.4rem; align-items: center;">
@@ -208,7 +234,7 @@
                 text: text,
                 category: category,
                 createdAt: new Date().toISOString(),
-                status: category === 'Проекты' ? 'growing' : 'active'
+                status: (category === 'Проекты' || category === 'Идеи' || category === 'Проект' || category === 'Идея') ? 'growing' : 'active'
             };
 
             ideas.push(newThought);

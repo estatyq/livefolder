@@ -111,7 +111,18 @@
                 
                 ideas.forEach(idea => {
                     const dateStr = new Date(idea.createdAt).toLocaleString('ru-RU', { hour12: false }).replace(',', '');
-                    mdContent += `### ${idea.category === 'Идея' ? '💡' : idea.category === 'Воспоминание' ? '🌿' : idea.category === 'Инсайт' ? '🧠' : '🛠️'} ${idea.category}\n`;
+                    let emoji = '📝';
+                    const cat = idea.category;
+                    if (cat === 'Обо мне') emoji = '👤';
+                    else if (cat === 'Здоровье') emoji = '🌿';
+                    else if (cat === 'Семья') emoji = '🏠';
+                    else if (cat === 'Идеи' || cat === 'Идея') emoji = '💡';
+                    else if (cat === 'Проекты' || cat === 'Проект') emoji = '🛠️';
+                    else if (cat === 'Жизнь' || cat === 'Воспоминание') emoji = '🌟';
+                    else if (cat === 'Шаблоны' || cat === 'Инсайт') emoji = '📄';
+                    else if (cat === 'Результаты') emoji = '🏆';
+                    
+                    mdContent += `### ${emoji} ${idea.category}\n`;
                     mdContent += `- **Дата**: ${dateStr}\n`;
                     mdContent += `- **Статус**: ${idea.status === 'growing' ? 'Растет 🌱' : 'Активно'}\n`;
                     mdContent += `> ${idea.text}\n\n---\n\n`;

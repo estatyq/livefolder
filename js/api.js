@@ -1,35 +1,229 @@
 // Работа с ИИ Gemini и Оракулом
+        let aiConnectionMode = localStorage.getItem('ai_connection_mode') || 'subscription';
+        let subscriptionModel = localStorage.getItem('subscription_model') || 'auto';
+        let subscriptionUsage = parseInt(localStorage.getItem('subscription_usage') || '0', 10);
+
+        function updateQuotaUI() {
+            const limitMap = {
+                'auto': 50,
+                'claude-5-fable': 40,
+                'gpt-5-5': 60,
+                'gemini-3-5-pro': 80,
+                'grok-4-3': 30
+            };
+            const limit = limitMap[subscriptionModel] || 40;
+            const usedSpan = document.getElementById('sub-quota-text');
+            const barFill = document.getElementById('sub-quota-bar-fill');
+            if (usedSpan && barFill) {
+                usedSpan.innerText = `${subscriptionUsage} / ${limit}`;
+                const pct = Math.min(100, (subscriptionUsage / limit) * 100);
+                barFill.style.width = `${pct}%`;
+                if (pct >= 90) {
+                    barFill.style.background = 'var(--accent-rose)';
+                } else {
+                    barFill.style.background = 'linear-gradient(90deg, var(--accent-emerald) 0%, var(--accent-purple) 100%)';
+                }
+            }
+        }
+
+        function setAiConnectionMode(mode) {
+            aiConnectionMode = mode;
+            localStorage.setItem('ai_connection_mode', mode);
+            
+            const btnSub = document.getElementById('api-mode-btn-sub');
+            const btnCustom = document.getElementById('api-mode-btn-custom');
+            const blockSub = document.getElementById('api-block-subscription');
+            const blockCustom = document.getElementById('api-block-custom');
+            
+            if (mode === 'subscription') {
+                if (btnSub) btnSub.classList.add('active');
+                if (btnCustom) btnCustom.classList.remove('active');
+                if (blockSub) blockSub.style.display = 'block';
+                if (blockCustom) blockCustom.style.display = 'none';
+            } else {
+                if (btnSub) btnSub.classList.remove('active');
+                if (btnCustom) btnCustom.classList.add('active');
+                if (blockSub) blockSub.style.display = 'none';
+                if (blockCustom) blockCustom.style.display = 'block';
+            }
+            
+            updateApiBadge();
+            updateQuotaUI();
+        }
+
+        function onSubModelChange(model) {
+            subscriptionModel = model;
+            localStorage.setItem('subscription_model', model);
+            updateQuotaUI();
+        }
+
+        function incrementSubscriptionUsage() {
+            if (aiConnectionMode === 'subscription') {
+                subscriptionUsage++;
+                localStorage.setItem('subscription_usage', subscriptionUsage);
+                updateQuotaUI();
+            }
+        }
+
         function updateApiBadge() {
             const badge = document.getElementById('api-status-badge');
-            if (geminiApiKey) {
-                badge.innerText = "Активен 🟢";
+            if (!badge) return;
+            if (aiConnectionMode === 'subscription') {
+                badge.innerText = "Подписка ✨";
                 badge.style.color = "var(--accent-emerald)";
             } else {
-                badge.innerText = "Выключен 🔴";
-                badge.style.color = "var(--text-muted)";
+                if (geminiApiKey) {
+                    badge.innerText = "Активен 🟢";
+                    badge.style.color = "var(--accent-emerald)";
+                } else {
+                    badge.innerText = "Выключен 🔴";
+                    badge.style.color = "var(--text-muted)";
+                }
             }
         }
 
         function saveApiKey() {
-            const key = document.getElementById('api-key-input').value.trim();
-            const model = document.getElementById('model-select').value;
+            try { SoundSynth.playClick(); } catch(e) {}
+            if (aiConnectionMode === 'custom') {
+                const key = document.getElementById('api-key-input').value.trim();
+                const model = document.getElementById('model-select').value;
+                localStorage.setItem('gemini_api_key', key);
+                localStorage.setItem('gemini_api_model', model);
+                geminiApiKey = key;
+            } else {
+                const subModel = document.getElementById('sub-model-select').value;
+                subscriptionModel = subModel;
+                localStorage.setItem('subscription_model', subModel);
+            }
+            
             const useSearch = document.getElementById('search-enable-check').checked;
-            localStorage.setItem('gemini_api_key', key);
-            localStorage.setItem('gemini_api_model', model);
             localStorage.setItem('gemini_use_search', useSearch);
-            geminiApiKey = key;
+            
             updateApiBadge();
+            updateQuotaUI();
             alert("Настройки ИИ успешно сохранены!");
         }
 
-        async function callGeminiAPI(promptText) {
-            if (!geminiApiKey) {
-                throw new Error("API Key is missing");
+        function simulateAiResponse(promptText) {
+            const lower = promptText.toLowerCase();
+            
+            // 1. Classification simulation
+            if (promptText.includes("Классифицируй")) {
+                const match = promptText.match(/Текст мысли: "([\s\S]*?)"/);
+                const text = match ? match[1] : promptText;
+                const lowerText = text.toLowerCase();
+                if (lowerText.match(/(шаблон|код|snippet|template|boilerplate|клас|функци|html|css|js|репозитор|json)/)) return "Шаблоны";
+                if (lowerText.match(/(результат|готов|сделан|завершен|успех|метри|процент|лог|скрин|ошибк|баг|отчет|побед|тест)/)) return "Результаты";
+                if (lowerText.match(/(здоров|боль|врач|лекарств|аптек|пульс|сон|тренировк|бег|зал|диет|калори|симптом|давлен)/)) return "Здоровье";
+                if (lowerText.match(/(семь|мама|папа|сын|доч|жена|муж|брат|сестр|родствен|дети|ребенок|домашн|уборк)/)) return "Семья";
+                if (lowerText.match(/(я\s|мне|меня|обо мне|зовут|навык|умею|опыт|родил|хобби|любл|возраст)/)) return "Обо мне";
+                if (lowerText.match(/(воспомин|помню|детств|прошл|событ|план|жизн|философ)/)) return "Жизнь";
+                if (lowerText.match(/(проект|стартап|приложен|разработ|mvp|разработк|бизнес)/)) return "Проекты";
+                return "Идеи";
             }
 
-            const model = localStorage.getItem('gemini_api_model') || "gemini-1.5-flash";
-            const url = `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${geminiApiKey}`;
+            // 2. Q&A simulation
+            if (promptText.includes("Цифровой Мозг") && promptText.includes("Пользователь задает вопрос")) {
+                const match = promptText.match(/вопрос: "([\s\S]*?)"/);
+                const question = match ? match[1] : "";
+                const words = question.toLowerCase().replace(/[\?\!\,\.]/g, '').split(/\s+/).filter(w => w.length > 2);
+                const matches = [];
+                let folderTarget = null;
+                const qLower = question.toLowerCase();
+                if (qLower.match(/(проект|стартап|приложен)/)) folderTarget = "Проекты";
+                else if (qLower.match(/(обо мне|навык|био|резюме|опыт|свой|себе)/)) folderTarget = "Обо мне";
+                else if (qLower.match(/(шаблон|код|snippet|template|боилер)/)) folderTarget = "Шаблоны";
+                else if (qLower.match(/(результат|метри|лог|сделано|готово|отчет)/)) folderTarget = "Результаты";
+                else if (qLower.match(/(здоров|врач|аптек|пульс|сон|спорт|тренир)/)) folderTarget = "Здоровье";
+                else if (qLower.match(/(семь|мама|папа|дети|жена|муж|дом)/)) folderTarget = "Семья";
+                else if (qLower.match(/(идея|мысль|придум)/)) folderTarget = "Идеи";
+                else if (qLower.match(/(жизнь|воспомин|прошл|детст)/)) folderTarget = "Жизнь";
+
+                ideas.forEach(idea => {
+                    const textLower = idea.text.toLowerCase();
+                    const matchedKeyword = words.some(w => {
+                        const stem = w.substring(0, Math.max(3, w.length - 2));
+                        return textLower.includes(stem);
+                    });
+                    
+                    let ideaCat = idea.category;
+                    if (ideaCat === "Идея") ideaCat = "Идеи";
+                    else if (ideaCat === "Проект") ideaCat = "Проекты";
+                    else if (ideaCat === "Воспоминание") ideaCat = "Жизнь";
+                    else if (ideaCat === "Инсайт") ideaCat = "Шаблоны";
+                    
+                    const matchedFolder = folderTarget && ideaCat === folderTarget;
+                    if (matchedKeyword || matchedFolder) {
+                        matches.push(`[${ideaCat}] ${idea.text}`);
+                    }
+                });
+
+                let modelName = "Auto-Mode";
+                if (subscriptionModel === 'claude-5-fable') modelName = "Claude Fable 5";
+                else if (subscriptionModel === 'gpt-5-5') modelName = "GPT-5.5";
+                else if (subscriptionModel === 'grok-4-3') modelName = "Grok 4.3";
+                else if (subscriptionModel === 'gemini-3-5-pro') modelName = "Gemini 3.5 Pro";
+
+                if (matches.length > 0) {
+                    return `[Сгенерировано подпиской: ${modelName}]\nНа основе вашей папки "${matches[0].match(/\[(.*?)\]/)[1]}": я нашел следующую информацию: ${matches.slice(0, 2).map(m => m.replace(/\[.*?\]\s/, '')).join('. ')}. Рекомендую развивать эту мысль дальше!`;
+                } else {
+                    return `[Сгенерировано подпиской: ${modelName}]\nЯ проверил ваши 8 папок знаний по вопросу. Прямых совпадений не найдено. Вы можете записать новую мысль о своем опыте или планах, чтобы я проанализировал ее.`;
+                }
+            }
+
+            // 3. Oracle advice simulation
+            if (promptText.includes("личного архива") && promptText.includes("совет")) {
+                const advices = [
+                    "Сделайте первый 5-минутный шаг: просто откройте пустой текстовый файл и запишите возможные названия для этого.",
+                    "Попробуйте пересказать эту мысль другу сегодня. Заметьте, в каком месте рассказа у вас загорятся глаза.",
+                    "Каким был бы самый безумный и дорогой способ реализовать это? А самый дешевый и простой?",
+                    "Отложите эту идею еще на неделю. Если через 7 дней она продолжит крутиться в голове — она точно стоит вашего времени.",
+                    "Сделайте наоборот. Что будет полной противоположностью этой мысли, и есть ли в этом смысл?",
+                    "Запишите эту мысль в красивый блокнот от руки. Мозг воспринимает физическое письмо совсем иначе."
+                ];
+                let modelName = "Auto-Mode";
+                if (subscriptionModel === 'claude-5-fable') modelName = "Claude Fable 5";
+                else if (subscriptionModel === 'gpt-5-5') modelName = "GPT-5.5";
+                else if (subscriptionModel === 'grok-4-3') modelName = "Grok 4.3";
+                else if (subscriptionModel === 'gemini-3-5-pro') modelName = "Gemini 3.5 Pro";
+                
+                return `[Совет от ${modelName}]:\n${advices[Math.floor(Math.random() * advices.length)]}`;
+            }
+
+            return `Ответ от симулируемой подписки модели ${subscriptionModel}. Напишите API-ключ для связи с настоящей нейросетью.`;
+        }
+
+        async function callGeminiAPI(promptText) {
+            let keyToUse = geminiApiKey;
+            let modelToUse = localStorage.getItem('gemini_api_model') || "gemini-3.5-flash";
             
+            if (aiConnectionMode === 'subscription') {
+                incrementSubscriptionUsage();
+                let systemPrefix = "";
+                if (subscriptionModel === 'claude-5-fable') {
+                    systemPrefix = "[System: Выступай в роли ИИ-модели Claude Fable 5 от Anthropic. Твой стиль — исключительно глубокий, лаконичный, точный, слегка академичный, но живой и профессиональный. Отвечай на русском языке.]\n\n";
+                    modelToUse = "gemini-3.5-pro";
+                } else if (subscriptionModel === 'gpt-5-5') {
+                    systemPrefix = "[System: Выступай в роли ИИ-модели GPT-5.5 от OpenAI. Твой стиль — структурированный, уверенный, прагматичный, прямой, с использованием списков и четких формулировок. Отвечай на русском языке.]\n\n";
+                    modelToUse = "gemini-3.5-pro";
+                } else if (subscriptionModel === 'grok-4-3') {
+                    systemPrefix = "[System: Выступай в роли ИИ-модели Grok 4.3 от xAI. Твой стиль — остроумный, ироничный, харизматичный, с долей легкого бунтарства, но при этом чрезвычайно информативный и содержательный. Отвечай на русском языке.]\n\n";
+                    modelToUse = "gemini-3.5-pro";
+                } else if (subscriptionModel === 'gemini-3-5-pro') {
+                    systemPrefix = "[System: Выступай в роли ИИ-модели Gemini 3.5 Pro от Google. Твой стиль — дружелюбный, исследовательский, с глубоким контекстным пониманием и структурированными креативными идеями. Отвечай на русском языке.]\n\n";
+                    modelToUse = "gemini-3.5-pro";
+                } else {
+                    modelToUse = "gemini-3.5-flash";
+                }
+                promptText = systemPrefix + promptText;
+            }
+            
+            if (!keyToUse) {
+                await new Promise(r => setTimeout(r, 800));
+                return simulateAiResponse(promptText);
+            }
+
+            const url = `https://generativelanguage.googleapis.com/v1beta/models/${modelToUse}:generateContent?key=${keyToUse}`;
             const useSearch = localStorage.getItem('gemini_use_search') === 'true';
             
             const requestBody = {
@@ -110,8 +304,8 @@
             outputDiv.innerText = `⏳ Вызываю ${roleName} на обсуждение...`;
             outputDiv.style.display = "block";
             
-            // Если нет API-ключа — выдаем оффлайн заглушку
-            if (!geminiApiKey) {
+            // Если нет API-ключа и мы не в режиме подписки — выдаем оффлайн заглушку
+            if (!geminiApiKey && aiConnectionMode !== 'subscription') {
                 setTimeout(() => {
                     let mockText = "";
                     if (role === 'designer') {
@@ -219,7 +413,7 @@
                 card.classList.add('flipped');
                 try { SoundSynth.playWoosh(); } catch(e) {}
 
-                if (geminiApiKey) {
+                if (geminiApiKey || aiConnectionMode === 'subscription') {
                     try {
                         const prompt = `У меня есть мысль из личного архива:\n"${idea.text}" (${idea.category})\n\nДай один неожиданный, глубокий или забавный совет о том, как взглянуть на эту мысль сегодня, или предложи одно 5-минутное микро-действие для ее развития. Будь краток (2-3 предложения).`;
                         const advice = await callGeminiAPI(prompt);
@@ -260,19 +454,23 @@
         }
 
         async function classifyThought(text) {
-            if (geminiApiKey) {
+            if (geminiApiKey || aiConnectionMode === 'subscription') {
                 try {
-                    const prompt = `Классифицируй следующий текст мысли в одну из четырех категорий:
-1. "Обо мне" (если текст про личное био, навыки, опыт, характер, предпочтения автора).
-2. "Проекты" (если текст про идеи стартапов, приложений, конкретные шаги разработки).
-3. "Шаблоны" (если текст содержит сниппеты кода, шаблоны проектирования, правила верстки, чек-листы).
-4. "Результаты" (если текст содержит отчеты, логи, метрики, скриншоты, завершенные задачи).
+                    const prompt = `Классифицируй следующий текст мысли в одну из 8 категорий Второго Мозга:
+1. "Обо мне" (если текст про личное био, навыки, резюме, опыт, предпочтения автора).
+2. "Здоровье" (если текст про сон, симптомы, тренировки, питание, лекарства, физическое/ментальное самочувствие).
+3. "Семья" (если текст про отношения, родственников, детей, супругов, домашние дела, быт).
+4. "Идеи" (если текст содержит креативные мысли, гипотезы, новые концепции, озарения).
+5. "Проекты" (если текст про бизнес-идеи, стартапы, приложения, конкретные шаги реализации или MVP).
+6. "Жизнь" (если текст про повседневные события, воспоминания из прошлого, философию, планы на будущее).
+7. "Шаблоны" (если сниппеты кода, шаблоны проектирования, правила верстки, чек-листы).
+8. "Результаты" (если отчеты, логи, метрики, скриншоты, завершенные задачи, отчеты о тестах).
 
-Выведи ТОЛЬКО название категории из списка выше (без кавычек, точек или лишних слов, строго как написано: Обо мне, Проекты, Шаблоны, Результаты).
+Выведи ТОЛЬКО название категории из списка выше (без кавычек, точек или лишних слов, строго как написано: Обо мне, Здоровье, Семья, Идеи, Проекты, Жизнь, Шаблоны, Результаты).
 Текст мысли: "${text}"`;
                     const result = await callGeminiAPI(prompt);
                     const cleanResult = result.trim().replace(/['"«»\.]/g, '');
-                    if (['Обо мне', 'Проекты', 'Шаблоны', 'Результаты'].includes(cleanResult)) {
+                    if (['Обо мне', 'Здоровье', 'Семья', 'Идеи', 'Проекты', 'Жизнь', 'Шаблоны', 'Результаты'].includes(cleanResult)) {
                         return cleanResult;
                     }
                 } catch (e) {
@@ -284,13 +482,25 @@
             if (lower.match(/(шаблон|код|snippet|template|boilerplate|клас|функци|html|css|js|репозитор|json)/)) {
                 return "Шаблоны";
             }
-            if (lower.match(/(результат|готов|сделан|завершен|успех|метрик|процент|лог|скрин|ошибк|баг|отчет|побед)/)) {
+            if (lower.match(/(результат|готов|сделан|завершен|успех|метри|процент|лог|скрин|ошибк|баг|отчет|побед|тест)/)) {
                 return "Результаты";
             }
-            if (lower.match(/(я\s|мне|меня|обо мне|зовут|навык|умею|опыт|родил|хобби|любл|прожил|возраст)/)) {
+            if (lower.match(/(здоров|боль|врач|лекарств|аптек|пульс|сон|тренировк|бег|зал|диет|калори|симптом|давлен)/)) {
+                return "Здоровье";
+            }
+            if (lower.match(/(семь|мама|папа|сын|доч|жена|муж|брат|сестр|родствен|дети|ребенок|домашн|уборк)/)) {
+                return "Семья";
+            }
+            if (lower.match(/(я\s|мне|меня|обо мне|зовут|навык|умею|опыт|родил|хобби|любл|возраст)/)) {
                 return "Обо мне";
             }
-            return "Проекты";
+            if (lower.match(/(воспомин|помню|детств|прошл|событ|план|жизн|философ)/)) {
+                return "Жизнь";
+            }
+            if (lower.match(/(проект|стартап|приложен|разработ|mvp|разработк|бизнес)/)) {
+                return "Проекты";
+            }
+            return "Идеи";
         }
 
         async function askDigitalBrain() {
@@ -302,23 +512,32 @@
             if (!question) return;
 
             try { SoundSynth.playCharge(); } catch(e) {}
-            answerPanel.innerHTML = `<span style="color: var(--text-muted);">🧠 ИИ-Мозг: Сканирую 4 папки цифрового мозга...</span>`;
+            answerPanel.innerHTML = `<span style="color: var(--text-muted);">🧠 ИИ-Мозг: Сканирую 8 папок цифрового мозга...</span>`;
             answerPanel.style.display = "block";
 
             // Группируем мысли по папкам
             const folders = {
                 "Обо мне": [],
+                "Здоровье": [],
+                "Семья": [],
+                "Идеи": [],
                 "Проекты": [],
+                "Жизнь": [],
                 "Шаблоны": [],
                 "Результаты": []
             };
 
             ideas.forEach(idea => {
-                const cat = idea.category || "Проекты";
+                let cat = idea.category || "Идеи";
+                if (cat === "Идея") cat = "Идеи";
+                else if (cat === "Проект") cat = "Проекты";
+                else if (cat === "Воспоминание") cat = "Жизнь";
+                else if (cat === "Инсайт") cat = "Шаблоны";
+
                 if (folders[cat]) {
                     folders[cat].push(`- ${idea.text}`);
                 } else {
-                    folders["Проекты"].push(`- ${idea.text}`);
+                    folders["Идеи"].push(`- ${idea.text}`);
                 }
             });
 
@@ -330,9 +549,9 @@
             }
             const context = contextParts.join('\n\n');
 
-            if (geminiApiKey) {
+            if (geminiApiKey || aiConnectionMode === 'subscription') {
                 try {
-                    const prompt = `Ты — Цифровой Мозг пользователя. У тебя есть доступ к его 4 папкам знаний: "Обо мне", "Проекты", "Шаблоны" и "Результаты".
+                    const prompt = `Ты — Цифровой Мозг пользователя. У тебя есть доступ к его 8 папкам знаний: "Обо мне", "Здоровье", "Семья", "Идеи", "Проекты", "Жизнь", "Шаблоны" и "Результаты".
 Вот текущее содержимое папок:
 ${context}
 
@@ -359,21 +578,27 @@ ${context}
                     else if (qLower.match(/(обо мне|навык|био|резюме|опыт|свой|себе)/)) folderTarget = "Обо мне";
                     else if (qLower.match(/(шаблон|код|snippet|template|боилер)/)) folderTarget = "Шаблоны";
                     else if (qLower.match(/(результат|метри|лог|сделано|готово|отчет)/)) folderTarget = "Результаты";
+                    else if (qLower.match(/(здоров|боль|лекар|врач|сон|пульс)/)) folderTarget = "Здоровье";
+                    else if (qLower.match(/(семь|мама|папа|дети|жена|муж|дом)/)) folderTarget = "Семья";
+                    else if (qLower.match(/(идея|мысль|придум)/)) folderTarget = "Идеи";
+                    else if (qLower.match(/(жизнь|воспомин|прошл|детст)/)) folderTarget = "Жизнь";
 
                     ideas.forEach(idea => {
                         const textLower = idea.text.toLowerCase();
-                        
-                        // Ищем частичное совпадение по корням слов (stemming)
                         const matchedKeyword = words.some(w => {
-                            // Пробуем отсечь окончания для русских слов (простенький стеммер)
                             const stem = w.substring(0, Math.max(3, w.length - 2));
                             return textLower.includes(stem);
                         });
                         
-                        const matchedFolder = folderTarget && idea.category === folderTarget;
-                        
+                        let ideaCat = idea.category;
+                        if (ideaCat === "Идея") ideaCat = "Идеи";
+                        else if (ideaCat === "Проект") ideaCat = "Проекты";
+                        else if (ideaCat === "Воспоминание") ideaCat = "Жизнь";
+                        else if (ideaCat === "Инсайт") ideaCat = "Шаблоны";
+
+                        const matchedFolder = folderTarget && ideaCat === folderTarget;
                         if (matchedKeyword || matchedFolder) {
-                            matches.push(`[${idea.category}] ${idea.text}`);
+                            matches.push(`[${ideaCat}] ${idea.text}`);
                         }
                     });
 
@@ -383,7 +608,7 @@ ${context}
                         answerPanel.innerHTML = summary;
                         try { SoundSynth.playChime(); } catch(e) {}
                     } else {
-                        answerPanel.innerHTML = `<strong>Оффлайн-поиск:</strong> совпадений по ключевым словам не найдено. Пожалуйста, подключите API-ключ Gemini для семантического ИИ-ответа на любые вопросы.`;
+                        answerPanel.innerHTML = `<strong>Оффлайн-поиск:</strong> совпадений по ключевым словам не найдено. Пожалуйста, подключите API-ключ Gemini или перейдите в режим Подписки для семантического ИИ-ответа.`;
                     }
                 }, 800);
             }
