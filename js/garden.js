@@ -654,13 +654,17 @@ function changeGardenMode(mode) {
         if (mode === 'float') {
             floatBtn.classList.add('active');
             floatBtn.style.background = 'rgba(255, 255, 255, 0.08)';
+            floatBtn.style.color = '#ffffff';
             brainBtn.classList.remove('active');
             brainBtn.style.background = 'transparent';
+            brainBtn.style.color = 'var(--text-muted)';
         } else {
             brainBtn.classList.add('active');
             brainBtn.style.background = 'rgba(255, 255, 255, 0.08)';
+            brainBtn.style.color = '#ffffff';
             floatBtn.classList.remove('active');
             floatBtn.style.background = 'transparent';
+            floatBtn.style.color = 'var(--text-muted)';
         }
     }
 }

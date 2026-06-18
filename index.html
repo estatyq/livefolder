@@ -77,11 +77,11 @@
         <!-- БОКОВОЕ МЕНЮ -->
         <aside class="sidebar">
             <nav class="nav-menu">
-                <button class="nav-item active" onclick="switchTab('archive')">📖 Архив мыслей</button>
-                <button class="nav-item" onclick="switchTab('oracle')">🔮 Оракул дня</button>
-                <button class="nav-item" onclick="switchTab('collider')">⚛️ Коллайдер</button>
-                <button class="nav-item" onclick="switchTab('sandbox')">🛠️ Магический Кодер</button>
-                <button class="nav-item" onclick="switchTab('feed')">🌐 Мастерская Мира</button>
+                <button class="nav-item active" onclick="switchTab('archive', this)">📖 Архив мыслей</button>
+                <button class="nav-item" onclick="switchTab('oracle', this)">🔮 Оракул дня</button>
+                <button class="nav-item" onclick="switchTab('collider', this)">⚛️ Коллайдер</button>
+                <button class="nav-item" onclick="switchTab('sandbox', this)">🛠️ Магический Кодер</button>
+                <button class="nav-item" onclick="switchTab('feed', this)">🌐 Мастерская Мира</button>
             </nav>
 
             <div class="api-settings-panel">
@@ -153,11 +153,11 @@
                 <div class="filter-bar" style="margin-bottom: 1.5rem;">
                     <input type="text" id="search-input" class="search-input" placeholder="Поиск в библиотеке..." oninput="filterThoughts()">
                     <div class="filter-group">
-                        <button class="filter-btn active" data-filter="Все" onclick="filterCategory('Все')">Все</button>
-                        <button class="filter-btn" data-filter="Идея" onclick="filterCategory('Идея')">💡 Идеи</button>
-                        <button class="filter-btn" data-filter="Воспоминание" onclick="filterCategory('Воспоминание')">🌿 Воспоминания</button>
-                        <button class="filter-btn" data-filter="Инсайт" onclick="filterCategory('Инсайт')">🧠 Инсайты</button>
-                        <button class="filter-btn" data-filter="Проект" onclick="filterCategory('Проект')">🛠️ Проекты</button>
+                        <button class="filter-btn active" data-filter="Все" onclick="filterCategory('Все', this)">Все</button>
+                        <button class="filter-btn" data-filter="Идея" onclick="filterCategory('Идея', this)">💡 Идеи</button>
+                        <button class="filter-btn" data-filter="Воспоминание" onclick="filterCategory('Воспоминание', this)">🌿 Воспоминания</button>
+                        <button class="filter-btn" data-filter="Инсайт" onclick="filterCategory('Инсайт', this)">🧠 Инсайты</button>
+                        <button class="filter-btn" data-filter="Проект" onclick="filterCategory('Проект', this)">🛠️ Проекты</button>
                     </div>
                 </div>
 
@@ -180,8 +180,8 @@
                             <!-- Премиальная шапка панели управления -->
                             <div class="garden-header" style="display: flex; justify-content: space-between; align-items: center; padding: 10px 16px; background: rgba(3, 4, 10, 0.5); border-bottom: 1px solid rgba(255,255,255,0.06); z-index: 10; backdrop-filter: blur(8px); flex-wrap: wrap; gap: 0.5rem;">
                                 <div class="garden-modes" style="display: flex; gap: 0.25rem; background: rgba(255,255,255,0.03); padding: 3px; border-radius: 8px; border: 1px solid rgba(255,255,255,0.06);">
-                                    <button id="btn-mode-float" class="filter-btn active" style="padding: 4px 12px; font-size: 0.75rem; border: none; border-radius: 6px; background: rgba(255, 255, 255, 0.08); font-weight: 600; color: #ffffff;" onclick="changeGardenMode('float')">🌱 Сад Идей</button>
-                                    <button id="btn-mode-brain" class="filter-btn" style="padding: 4px 12px; font-size: 0.75rem; border: none; border-radius: 6px; background: transparent; font-weight: 600; color: var(--text-muted);" onclick="changeGardenMode('brain')">🧠 Цифровой Мозг</button>
+                                    <button id="btn-mode-float" class="filter-btn active" style="padding: 4px 12px; font-size: 0.75rem; border: none; border-radius: 6px; background: rgba(255, 255, 255, 0.08); font-weight: 600; color: #ffffff; cursor: pointer;" onclick="changeGardenMode('float')">🌱 Сад Идей</button>
+                                    <button id="btn-mode-brain" class="filter-btn" style="padding: 4px 12px; font-size: 0.75rem; border: none; border-radius: 6px; background: transparent; font-weight: 600; color: var(--text-muted); cursor: pointer;" onclick="changeGardenMode('brain')">🧠 Цифровой Мозг</button>
                                 </div>
                                 <div class="garden-legend" style="display: flex; gap: 0.6rem; font-size: 0.7rem; flex-wrap: wrap; pointer-events: none;">
                                     <span style="display:inline-flex; align-items:center; gap:0.3rem; background:rgba(16, 185, 129, 0.1); color:#10b981; padding:3px 9px; border-radius:12px; border:1px solid rgba(16, 185, 129, 0.2); font-weight: 500;">💡 Идея</span>

@@ -50,8 +50,7 @@
             });
         });
 
-        // ВКЛАДКИ
-        function switchTab(tabId) {
+        function switchTab(tabId, btn) {
             try {
                 SoundSynth.playClick();
             } catch(e) {}
@@ -62,7 +61,9 @@
             document.getElementById(`tab-${tabId}`).classList.add('active');
             
             // Находим кнопку, которая вызвала событие
-            if (window.event && window.event.currentTarget) {
+            if (btn) {
+                btn.classList.add('active');
+            } else if (window.event && window.event.currentTarget) {
                 window.event.currentTarget.classList.add('active');
             } else {
                 const navItems = document.querySelectorAll('.nav-item');
@@ -206,11 +207,17 @@
             updateColliderPanel();
         }
 
-        // ФИЛЬТРАЦИЯ
-        function filterCategory(cat) {
+        function filterCategory(cat, btn) {
             try { SoundSynth.playClick(); } catch(e) {}
-            document.querySelectorAll('.filter-btn').forEach(btn => btn.classList.remove('active'));
-            event.target.classList.add('active');
+            if (btn) {
+                const parent = btn.parentElement;
+                if (parent) {
+                    parent.querySelectorAll('.filter-btn').forEach(b => b.classList.remove('active'));
+                }
+                btn.classList.add('active');
+            } else {
+                document.querySelectorAll('.filter-group .filter-btn').forEach(b => b.classList.remove('active'));
+            }
             currentFilterCategory = cat;
             renderIdeas();
         }
