@@ -71,6 +71,15 @@ class IdeaNode {
         this.radius = this.baseRadius;
         this.glowPhase = Math.random() * Math.PI * 2;
         this.hoverProgress = 0;
+        
+        // Световая волна (сонар/риппл) при получении импульса
+        this.rippleRadius = 0;
+        this.rippleOpacity = 0;
+    }
+
+    fire() {
+        this.rippleRadius = this.baseRadius;
+        this.rippleOpacity = 0.95;
     }
 
     update(width, height) {
@@ -147,6 +156,14 @@ class IdeaNode {
             this.hoverProgress += (0 - this.hoverProgress) * 0.15;
         }
         this.radius = this.baseRadius + this.hoverProgress * 4.5;
+
+        // Обновление световой волны
+        if (this.rippleOpacity > 0.01) {
+            this.rippleRadius += 2.0;
+            this.rippleOpacity *= 0.92;
+        } else {
+            this.rippleOpacity = 0;
+        }
     }
 
     draw(ctx) {
@@ -159,7 +176,32 @@ class IdeaNode {
         ctx.save();
         ctx.globalAlpha = alpha;
 
-        // 1. Внешний неоновый ореол
+        // 1. Световая волна импульса (Ripple)
+        if (this.rippleOpacity > 0) {
+            ctx.strokeStyle = this.color;
+            ctx.lineWidth = 1.0 + this.rippleOpacity * 1.5;
+            ctx.globalAlpha = alpha * this.rippleOpacity;
+            ctx.beginPath();
+            ctx.arc(this.x, this.y, this.rippleRadius, 0, Math.PI * 2);
+            ctx.stroke();
+        }
+        ctx.globalAlpha = alpha;
+
+        // 2. Спин-орбита атома (тонкий вращающийся эллипс)
+        if (gardenMode === 'brain') {
+            ctx.strokeStyle = this.color + "1e"; // ~11% непрозрачности
+            ctx.lineWidth = 0.6;
+            ctx.save();
+            ctx.translate(this.x, this.y);
+            ctx.rotate(this.glowPhase * 0.35); // медленное вращение
+            ctx.scale(1.4, 0.4); // сплющенный эллипс
+            ctx.beginPath();
+            ctx.arc(0, 0, currentRadius * 1.6, 0, Math.PI * 2);
+            ctx.stroke();
+            ctx.restore();
+        }
+
+        // 3. Внешний неоновый ореол
         ctx.strokeStyle = this.color;
         ctx.lineWidth = 1.0 + this.hoverProgress * 1.5;
         ctx.shadowBlur = 6 + this.hoverProgress * 8;
@@ -168,7 +210,7 @@ class IdeaNode {
         ctx.arc(this.x, this.y, currentRadius, 0, Math.PI * 2);
         ctx.stroke();
 
-        // 2. Внутреннее светящееся ядро (чистый белый/акцентный свет)
+        // 4. Внутреннее светящееся ядро (чистый белый/акцентный свет)
         ctx.fillStyle = "#ffffff";
         ctx.shadowBlur = 4;
         ctx.shadowColor = "#ffffff";
@@ -491,7 +533,10 @@ function animateGarden() {
     if (gardenMode === 'brain') {
         gardenPulses = gardenPulses.filter(pulse => {
             const finished = pulse.update();
-            if (!finished) {
+            if (finished) {
+                // Импульс достиг цели! Запускаем световую волну на целевом нейроне
+                pulse.n2.fire();
+            } else {
                 pulse.draw(gardenCtx);
             }
             return !finished;

@@ -176,22 +176,28 @@
 
                     <div class="oracle-layout">
                         <!-- Левая часть: Интерактивный сад Canvas -->
-                        <div class="garden-container" style="position: relative; width: 100%; height: 460px; background: rgba(5, 8, 22, 0.75); border: 1px solid var(--border-color); border-radius: 20px; overflow: hidden; box-shadow: inset 0 0 40px rgba(0,0,0,0.85); backdrop-filter: var(--glass-blur);">
-                            <canvas id="gardenCanvas" style="width: 100%; height: 100%; display: block; cursor: pointer;"></canvas>
-                            <div id="garden-tooltip" style="position: absolute; pointer-events: none; background: rgba(11, 15, 25, 0.95); border: 1px solid rgba(255, 255, 255, 0.15); border-radius: 10px; padding: 0.75rem 1rem; font-size: 0.85rem; max-width: 280px; display: none; box-shadow: 0 10px 25px rgba(0,0,0,0.6); backdrop-filter: blur(8px); z-index: 10; color: var(--text-main); line-height: 1.4;"></div>
+                        <div class="garden-container" style="position: relative; width: 100%; height: 480px; background: rgba(5, 8, 22, 0.75); border: 1px solid var(--border-color); border-radius: 20px; overflow: hidden; box-shadow: inset 0 0 40px rgba(0,0,0,0.85); backdrop-filter: var(--glass-blur); display: flex; flex-direction: column;">
+                            <!-- Премиальная шапка панели управления -->
+                            <div class="garden-header" style="display: flex; justify-content: space-between; align-items: center; padding: 10px 16px; background: rgba(3, 4, 10, 0.5); border-bottom: 1px solid rgba(255,255,255,0.06); z-index: 10; backdrop-filter: blur(8px); flex-wrap: wrap; gap: 0.5rem;">
+                                <div class="garden-modes" style="display: flex; gap: 0.25rem; background: rgba(255,255,255,0.03); padding: 3px; border-radius: 8px; border: 1px solid rgba(255,255,255,0.06);">
+                                    <button id="btn-mode-float" class="filter-btn active" style="padding: 4px 12px; font-size: 0.75rem; border: none; border-radius: 6px; background: rgba(255, 255, 255, 0.08); font-weight: 600; color: #ffffff;" onclick="changeGardenMode('float')">🌱 Сад Идей</button>
+                                    <button id="btn-mode-brain" class="filter-btn" style="padding: 4px 12px; font-size: 0.75rem; border: none; border-radius: 6px; background: transparent; font-weight: 600; color: var(--text-muted);" onclick="changeGardenMode('brain')">🧠 Цифровой Мозг</button>
+                                </div>
+                                <div class="garden-legend" style="display: flex; gap: 0.6rem; font-size: 0.7rem; flex-wrap: wrap; pointer-events: none;">
+                                    <span style="display:inline-flex; align-items:center; gap:0.3rem; background:rgba(16, 185, 129, 0.1); color:#10b981; padding:3px 9px; border-radius:12px; border:1px solid rgba(16, 185, 129, 0.2); font-weight: 500;">💡 Идея</span>
+                                    <span style="display:inline-flex; align-items:center; gap:0.3rem; background:rgba(59, 130, 246, 0.1); color:#3b82f6; padding:3px 9px; border-radius:12px; border:1px solid rgba(59, 130, 246, 0.2); font-weight: 500;">🌿 Воспоминание</span>
+                                    <span style="display:inline-flex; align-items:center; gap:0.3rem; background:rgba(139, 92, 246, 0.1); color:#8b5cf6; padding:3px 9px; border-radius:12px; border:1px solid rgba(139, 92, 246, 0.2); font-weight: 500;">🧠 Инсайт</span>
+                                    <span style="display:inline-flex; align-items:center; gap:0.3rem; background:rgba(245, 158, 11, 0.1); color:#f59e0b; padding:3px 9px; border-radius:12px; border:1px solid rgba(245, 158, 11, 0.2); font-weight: 500;">🛠️ Проект</span>
+                                </div>
+                            </div>
                             
-                            <div class="garden-modes" style="position: absolute; top: 15px; left: 15px; display: flex; gap: 0.25rem; background: rgba(0,0,0,0.6); padding: 4px; border-radius: 8px; border: 1px solid rgba(255,255,255,0.08); z-index: 10; backdrop-filter: blur(8px);">
-                                <button id="btn-mode-float" class="filter-btn active" style="padding: 3px 10px; font-size: 0.75rem; border: none; border-radius: 6px; background: rgba(255, 255, 255, 0.08); font-weight: 500;" onclick="changeGardenMode('float')">🌱 Сад Идей</button>
-                                <button id="btn-mode-brain" class="filter-btn" style="padding: 3px 10px; font-size: 0.75rem; border: none; border-radius: 6px; background: transparent; font-weight: 500;" onclick="changeGardenMode('brain')">🧠 Цифровой Мозг</button>
-                            </div>
-                            <div style="position: absolute; bottom: 15px; left: 15px; font-size: 0.75rem; color: var(--text-muted); background: rgba(0,0,0,0.5); padding: 4px 10px; border-radius: 6px; border: 1px solid rgba(255,255,255,0.05); pointer-events: none;">
-                                🌱 Семена плавают, пульсируют и реагируют на мышь. Кликните для выбора
-                            </div>
-                            <div style="position: absolute; top: 15px; right: 15px; display: flex; gap: 0.5rem; pointer-events: none; font-size: 0.7rem;">
-                                <span style="display:inline-flex; align-items:center; gap:0.25rem; background:rgba(16, 185, 129, 0.15); color:#10b981; padding:2px 8px; border-radius:10px; border:1px solid rgba(16, 185, 129, 0.3);">💡 Идея</span>
-                                <span style="display:inline-flex; align-items:center; gap:0.25rem; background:rgba(59, 130, 246, 0.15); color:#3b82f6; padding:2px 8px; border-radius:10px; border:1px solid rgba(59, 130, 246, 0.3);">🌿 Воспоминание</span>
-                                <span style="display:inline-flex; align-items:center; gap:0.25rem; background:rgba(139, 92, 246, 0.15); color:#8b5cf6; padding:2px 8px; border-radius:10px; border:1px solid rgba(139, 92, 246, 0.3);">🧠 Инсайт</span>
-                                <span style="display:inline-flex; align-items:center; gap:0.25rem; background:rgba(245, 158, 11, 0.15); color:#f59e0b; padding:2px 8px; border-radius:10px; border:1px solid rgba(245, 158, 11, 0.3);">🛠️ Проект</span>
+                            <!-- Холст и подсказки -->
+                            <div style="position: relative; flex-grow: 1; min-height: 0;">
+                                <canvas id="gardenCanvas" style="width: 100%; height: 100%; display: block; cursor: pointer;"></canvas>
+                                <div id="garden-tooltip" style="position: absolute; pointer-events: none; background: rgba(11, 15, 25, 0.95); border: 1px solid rgba(255, 255, 255, 0.15); border-radius: 10px; padding: 0.75rem 1rem; font-size: 0.85rem; max-width: 280px; display: none; box-shadow: 0 10px 25px rgba(0,0,0,0.6); backdrop-filter: blur(8px); z-index: 10; color: var(--text-main); line-height: 1.4;"></div>
+                                <div style="position: absolute; bottom: 12px; left: 12px; font-size: 0.7rem; color: var(--text-muted); background: rgba(0,0,0,0.5); padding: 4px 10px; border-radius: 6px; border: 1px solid rgba(255,255,255,0.05); pointer-events: none; backdrop-filter: blur(4px);">
+                                    🖱️ Зажми и тащи нейроны, чтобы менять форму сети. Кликни для совета Оракула
+                                </div>
                             </div>
                         </div>
 
