@@ -16,6 +16,7 @@ let gardenIsMouseIn = false;
 let gardenMode = 'float'; // 'float' или 'brain'
 let gardenDragStartX = 0;
 let gardenDragStartY = 0;
+let gardenListenersAdded = false;
 
 const categoryColors = {
     "Идея": "#10b981",       // Изумрудный неон
@@ -296,14 +297,14 @@ function initGarden() {
     rebuildLinks();
     
     // Настраиваем слушатели событий мыши/тача
-    gardenCanvas.replaceWith(gardenCanvas.cloneNode(true)); // Очистка старых слушателей
-    gardenCanvas = document.getElementById('gardenCanvas');
-    
-    gardenCanvas.addEventListener('mousedown', handleGardenMouseDown);
-    gardenCanvas.addEventListener('mousemove', handleGardenMouseMove);
-    gardenCanvas.addEventListener('mouseup', handleGardenMouseUp);
-    gardenCanvas.addEventListener('mouseleave', handleGardenMouseLeave);
-    gardenCanvas.addEventListener('click', handleGardenClick);
+    if (!gardenListenersAdded) {
+        gardenCanvas.addEventListener('mousedown', handleGardenMouseDown);
+        gardenCanvas.addEventListener('mousemove', handleGardenMouseMove);
+        gardenCanvas.addEventListener('mouseup', handleGardenMouseUp);
+        gardenCanvas.addEventListener('mouseleave', handleGardenMouseLeave);
+        gardenCanvas.addEventListener('click', handleGardenClick);
+        gardenListenersAdded = true;
+    }
     
     window.removeEventListener('resize', resizeGardenCanvas);
     window.addEventListener('resize', resizeGardenCanvas);
@@ -592,4 +593,29 @@ function drawGardenConnections() {
         }
     }
     gardenCtx.restore();
+}
+
+function changeGardenMode(mode) {
+    try { SoundSynth.playClick(); } catch(e) {}
+    gardenMode = mode;
+    gardenActiveHub = null;
+    
+    // Rebuild links for the new mode
+    rebuildLinks();
+    
+    const floatBtn = document.getElementById('btn-mode-float');
+    const brainBtn = document.getElementById('btn-mode-brain');
+    if (floatBtn && brainBtn) {
+        if (mode === 'float') {
+            floatBtn.classList.add('active');
+            floatBtn.style.background = 'rgba(255, 255, 255, 0.08)';
+            brainBtn.classList.remove('active');
+            brainBtn.style.background = 'transparent';
+        } else {
+            brainBtn.classList.add('active');
+            brainBtn.style.background = 'rgba(255, 255, 255, 0.08)';
+            floatBtn.classList.remove('active');
+            floatBtn.style.background = 'transparent';
+        }
+    }
 }
