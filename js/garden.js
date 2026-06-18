@@ -10,6 +10,7 @@
         let gardenMouseX = 0;
         let gardenMouseY = 0;
         let gardenIsMouseIn = false;
+        let gardenMode = 'float'; // 'float' или 'brain'
 
         const categoryColors = {
             "Идея": "#10b981",       // Изумрудный
@@ -33,12 +34,49 @@
             }
 
             update(width, height) {
-                // Легкое хаотичное колыхание
-                this.vx += (Math.random() - 0.5) * 0.03;
-                this.vy += (Math.random() - 0.5) * 0.03;
+                if (gardenMode === 'brain') {
+                    // Силы притяжения к центру категории в режиме Мозга
+                    const categoryCenters = {
+                        "Идея": { xPercent: 0.28, yPercent: 0.35 },
+                        "Воспоминание": { xPercent: 0.72, yPercent: 0.35 },
+                        "Инсайт": { xPercent: 0.28, yPercent: 0.65 },
+                        "Проект": { xPercent: 0.72, yPercent: 0.65 }
+                    };
+                    const center = categoryCenters[this.idea.category] || { xPercent: 0.5, yPercent: 0.5 };
+                    const targetX = width * center.xPercent;
+                    const targetY = height * center.yPercent;
+                    
+                    const dxCenter = targetX - this.x;
+                    const dyCenter = targetY - this.y;
+                    const distCenter = Math.sqrt(dxCenter * dxCenter + dyCenter * dyCenter);
+                    
+                    if (distCenter > 5) {
+                        const force = Math.min(distCenter * 0.0018, 0.25);
+                        this.vx += (dxCenter / distCenter) * force;
+                        this.vy += (dyCenter / distCenter) * force;
+                    }
 
-                // Лимит скорости
-                const maxSpeed = 0.8;
+                    // Дополнительное притяжение между соседними узлами одной категории
+                    for (let other of gardenNodes) {
+                        if (other === this || other.idea.category !== this.idea.category) continue;
+                        const dx = other.x - this.x;
+                        const dy = other.y - this.y;
+                        const dist = Math.sqrt(dx * dx + dy * dy);
+                        if (dist > 80 && dist < 250) {
+                            // Легкое натяжение связей
+                            const springForce = (dist - 80) * 0.00015;
+                            this.vx += (dx / dist) * springForce;
+                            this.vy += (dy / dist) * springForce;
+                        }
+                    }
+                } else {
+                    // Легкое хаотичное колыхание
+                    this.vx += (Math.random() - 0.5) * 0.03;
+                    this.vy += (Math.random() - 0.5) * 0.03;
+                }
+
+                // Лимит скорости (в режиме графа скорость может быть чуть выше для стягивания)
+                const maxSpeed = gardenMode === 'brain' ? 1.8 : 0.8;
                 const speed = Math.sqrt(this.vx * this.vx + this.vy * this.vy);
                 if (speed > maxSpeed) {
                     this.vx = (this.vx / speed) * maxSpeed;
@@ -49,9 +87,10 @@
                 this.x += this.vx;
                 this.y += this.vy;
 
-                // Сопротивление
-                this.vx *= 0.99;
-                this.vy *= 0.99;
+                // Сопротивление (более сильное в режиме мозга для затухания колебаний)
+                const friction = gardenMode === 'brain' ? 0.92 : 0.99;
+                this.vx *= friction;
+                this.vy *= friction;
 
                 this.glowPhase += 0.015;
 
@@ -71,22 +110,25 @@
 
                     if (dist < interactionRadius && dist > 0) {
                         const force = (interactionRadius - dist) / interactionRadius;
-                        this.vx -= (dx / dist) * force * 0.12;
-                        this.vy -= (dy / dist) * force * 0.12;
+                        this.vx -= (dx / dist) * force * 0.15;
+                        this.vy -= (dy / dist) * force * 0.15;
                     }
                 }
 
-                // Взаимное расталкивание сфер
+                // Взаимное расталкивание сфер (более плотное в режиме мозга)
                 for (let other of gardenNodes) {
                     if (other === this) continue;
                     const dx = other.x - this.x;
                     const dy = other.y - this.y;
                     const dist = Math.sqrt(dx * dx + dy * dy);
-                    const minDist = this.radius + other.radius + 30;
+                    
+                    // Если одной категории в режиме мозга - держим расстояние побольше для читаемости
+                    const space = (gardenMode === 'brain' && other.idea.category === this.idea.category) ? 40 : 30;
+                    const minDist = this.radius + other.radius + space;
 
                     if (dist < minDist && dist > 0) {
                         const overlap = minDist - dist;
-                        const force = (overlap / minDist) * 0.08;
+                        const force = (overlap / minDist) * 0.12;
                         this.vx -= (dx / dist) * force;
                         this.vy -= (dy / dist) * force;
                     }
@@ -299,6 +341,8 @@
 
         function drawGardenConnections() {
             gardenCtx.save();
+            const isBrain = (gardenMode === 'brain');
+            
             for (let i = 0; i < gardenNodes.length; i++) {
                 for (let j = i + 1; j < gardenNodes.length; j++) {
                     const n1 = gardenNodes[i];
@@ -306,23 +350,66 @@
                     const dx = n2.x - n1.x;
                     const dy = n2.y - n1.y;
                     const dist = Math.sqrt(dx * dx + dy * dy);
-                    const maxDist = 160;
                     
-                    if (dist < maxDist) {
-                        const alpha = ((maxDist - dist) / maxDist) * 0.08;
-                        const grad = gardenCtx.createLinearGradient(n1.x, n1.y, n2.x, n2.y);
-                        grad.addColorStop(0, n1.color);
-                        grad.addColorStop(1, n2.color);
-                        
-                        gardenCtx.strokeStyle = grad;
-                        gardenCtx.lineWidth = 1;
-                        gardenCtx.globalAlpha = alpha;
-                        gardenCtx.beginPath();
-                        gardenCtx.moveTo(n1.x, n1.y);
-                        gardenCtx.lineTo(n2.x, n2.y);
-                        gardenCtx.stroke();
+                    if (isBrain) {
+                        // В режиме мозга связываем только ноды одной категории и делаем их яркими
+                        if (n1.idea.category === n2.idea.category) {
+                            const maxDist = 220;
+                            if (dist < maxDist) {
+                                const alpha = ((maxDist - dist) / maxDist) * 0.28;
+                                const grad = gardenCtx.createLinearGradient(n1.x, n1.y, n2.x, n2.y);
+                                grad.addColorStop(0, n1.color);
+                                grad.addColorStop(1, n2.color);
+                                
+                                gardenCtx.strokeStyle = grad;
+                                gardenCtx.lineWidth = 1.8;
+                                gardenCtx.globalAlpha = alpha;
+                                gardenCtx.beginPath();
+                                gardenCtx.moveTo(n1.x, n1.y);
+                                gardenCtx.lineTo(n2.x, n2.y);
+                                gardenCtx.stroke();
+                            }
+                        }
+                    } else {
+                        // В обычном режиме Сада соединяем все близкие ноды
+                        const maxDist = 160;
+                        if (dist < maxDist) {
+                            const alpha = ((maxDist - dist) / maxDist) * 0.08;
+                            const grad = gardenCtx.createLinearGradient(n1.x, n1.y, n2.x, n2.y);
+                            grad.addColorStop(0, n1.color);
+                            grad.addColorStop(1, n2.color);
+                            
+                            gardenCtx.strokeStyle = grad;
+                            gardenCtx.lineWidth = 1;
+                            gardenCtx.globalAlpha = alpha;
+                            gardenCtx.beginPath();
+                            gardenCtx.moveTo(n1.x, n1.y);
+                            gardenCtx.lineTo(n2.x, n2.y);
+                            gardenCtx.stroke();
+                        }
                     }
                 }
             }
             gardenCtx.restore();
+        }
+
+        function changeGardenMode(mode) {
+            try { SoundSynth.playClick(); } catch(e) {}
+            gardenMode = mode;
+            
+            const floatBtn = document.getElementById('btn-mode-float');
+            const brainBtn = document.getElementById('btn-mode-brain');
+            if (floatBtn && brainBtn) {
+                if (mode === 'float') {
+                    floatBtn.classList.add('active');
+                    floatBtn.style.background = 'rgba(255, 255, 255, 0.08)';
+                    brainBtn.classList.remove('active');
+                    brainBtn.style.background = 'transparent';
+                } else {
+                    brainBtn.classList.add('active');
+                    brainBtn.style.background = 'rgba(255, 255, 255, 0.08)';
+                    floatBtn.classList.remove('active');
+                    floatBtn.style.background = 'transparent';
+                }
+            }
         }

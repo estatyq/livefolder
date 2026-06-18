@@ -17,6 +17,40 @@
             --transition-smooth: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
         }
 
+        /* ТЕМЫ ОФОРМЛЕНИЯ */
+        body.theme-amethyst {
+            --bg-deep: #0e051a;
+            --accent-emerald: #ec4899; /* Розовый */
+            --accent-emerald-glow: rgba(236, 72, 153, 0.12);
+            --accent-purple: #8b5cf6; /* Фиолетовый */
+            --accent-purple-glow: rgba(139, 92, 246, 0.15);
+            --accent-gold: #06b6d4; /* Голубой */
+            --accent-gold-glow: rgba(6, 182, 212, 0.15);
+            --accent-rose: #ff007f;
+        }
+
+        body.theme-emerald {
+            --bg-deep: #03140e;
+            --accent-emerald: #10b981; /* Зеленый */
+            --accent-emerald-glow: rgba(16, 185, 129, 0.12);
+            --accent-purple: #0d9488; /* Бирюзовый */
+            --accent-purple-glow: rgba(13, 148, 136, 0.15);
+            --accent-gold: #84cc16; /* Лаймовый */
+            --accent-gold-glow: rgba(132, 204, 22, 0.15);
+            --accent-rose: #e11d48;
+        }
+
+        body.theme-amber {
+            --bg-deep: #0d0901;
+            --accent-emerald: #f59e0b; /* Янтарный */
+            --accent-emerald-glow: rgba(245, 158, 11, 0.12);
+            --accent-purple: #ea580c; /* Оранжевый */
+            --accent-purple-glow: rgba(234, 88, 12, 0.15);
+            --accent-gold: #ca8a04; /* Желтый */
+            --accent-gold-glow: rgba(202, 138, 4, 0.15);
+            --accent-rose: #be123c;
+        }
+
         /* ОБЩИЕ СТИЛИ */
         * {
             box-sizing: border-box;
@@ -33,9 +67,10 @@
             display: flex;
             flex-direction: column;
             background-image: 
-                radial-gradient(circle at 10% 20%, rgba(16, 185, 129, 0.04) 0%, transparent 40%),
-                radial-gradient(circle at 80% 80%, rgba(139, 92, 246, 0.05) 0%, transparent 50%);
+                radial-gradient(circle at 10% 20%, var(--accent-emerald-glow) 0%, transparent 40%),
+                radial-gradient(circle at 80% 80%, var(--accent-purple-glow) 0%, transparent 50%);
             background-attachment: fixed;
+            transition: background-color 0.5s ease, background-image 0.5s ease;
         }
 
         header {

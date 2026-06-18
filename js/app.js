@@ -2,6 +2,12 @@
 
         // ИНИЦИАЛИЗАЦИЯ
         window.addEventListener('DOMContentLoaded', () => {
+            // Загрузка темы оформления
+            const savedTheme = localStorage.getItem('life_folder_theme') || 'default';
+            applyTheme(savedTheme);
+            const themeSelect = document.getElementById('theme-select');
+            if (themeSelect) themeSelect.value = savedTheme;
+
             // Загрузка API-ключа и модели
             geminiApiKey = localStorage.getItem('gemini_api_key') || "";
             document.getElementById('api-key-input').value = geminiApiKey;
@@ -211,4 +217,102 @@
 
         function filterThoughts() {
             renderIdeas();
+        }
+
+        // ГОЛОСОВОЙ ВВОД (Aura Voice Input)
+        let voiceRecognition = null;
+        let isRecording = false;
+
+        function initVoiceRecognition() {
+            const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+            if (!SpeechRecognition) {
+                return null;
+            }
+            const rec = new SpeechRecognition();
+            rec.continuous = true;
+            rec.interimResults = true;
+            rec.lang = 'ru-RU';
+
+            rec.onstart = () => {
+                isRecording = true;
+                const btn = document.getElementById('mic-btn');
+                if (btn) btn.classList.add('recording');
+                const textarea = document.getElementById('thought-input');
+                if (textarea) textarea.dataset.baseText = textarea.value;
+            };
+
+            rec.onend = () => {
+                isRecording = false;
+                const btn = document.getElementById('mic-btn');
+                if (btn) btn.classList.remove('recording');
+                const textarea = document.getElementById('thought-input');
+                if (textarea) delete textarea.dataset.baseText;
+            };
+
+            rec.onerror = (e) => {
+                console.error("Speech recognition error:", e);
+                isRecording = false;
+                const btn = document.getElementById('mic-btn');
+                if (btn) btn.classList.remove('recording');
+            };
+
+            rec.onresult = (e) => {
+                const textarea = document.getElementById('thought-input');
+                if (!textarea) return;
+                
+                let finalTrans = "";
+                let interimTrans = "";
+                for (let i = e.resultIndex; i < e.results.length; ++i) {
+                    if (e.results[i].isFinal) {
+                        finalTrans += e.results[i][0].transcript;
+                    } else {
+                        interimTrans += e.results[i][0].transcript;
+                    }
+                }
+                
+                const base = textarea.dataset.baseText || "";
+                if (finalTrans) {
+                    const newBase = (base.trim() + " " + finalTrans).trim();
+                    textarea.dataset.baseText = newBase;
+                    textarea.value = newBase;
+                } else {
+                    textarea.value = (base.trim() + " " + interimTrans).trim();
+                }
+            };
+
+            return rec;
+        }
+
+        function toggleVoiceInput(e) {
+            if (e) e.stopPropagation();
+            try { SoundSynth.playClick(); } catch(err) {}
+
+            if (!voiceRecognition) {
+                voiceRecognition = initVoiceRecognition();
+            }
+
+            if (!voiceRecognition) {
+                alert("Распознавание речи не поддерживается вашим браузером. Попробуйте использовать Chrome, Edge или Safari.");
+                return;
+            }
+
+            if (isRecording) {
+                voiceRecognition.stop();
+            } else {
+                voiceRecognition.start();
+            }
+        }
+
+        // ТЕМЫ ОФОРМЛЕНИЯ
+        function applyTheme(themeName) {
+            document.body.className = ""; // Сброс
+            if (themeName !== 'default') {
+                document.body.classList.add(`theme-${themeName}`);
+            }
+        }
+
+        function changeTheme(themeName) {
+            try { SoundSynth.playClick(); } catch(err) {}
+            applyTheme(themeName);
+            localStorage.setItem('life_folder_theme', themeName);
         }

@@ -74,7 +74,17 @@
                     Доступ в интернет (Google Search)
                 </label>
                 
-                <button class="api-save-btn" onclick="saveApiKey()">Сохранить настройки</button>
+                <button class="api-save-btn" onclick="saveApiKey()" style="margin-bottom: 1rem;">Сохранить настройки</button>
+                
+                <div style="border-top: 1px solid var(--border-color); padding-top: 1rem; margin-top: 0.5rem;">
+                    <label style="font-size: 0.75rem; color: var(--text-muted); margin-bottom: 0.25rem; display: block;">Тема оформления:</label>
+                    <select id="theme-select" class="sandbox-select" style="padding: 0.4rem; font-size: 0.8rem; height: auto;" onchange="changeTheme(this.value)">
+                        <option value="default">Obsidian Dark (По умолчанию)</option>
+                        <option value="amethyst">Amethyst Cyber (Розовый неон)</option>
+                        <option value="emerald">Emerald Zen (Зеленый лес)</option>
+                        <option value="amber">Amber Gold (Золото)</option>
+                    </select>
+                </div>
             </div>
         </aside>
 
@@ -88,7 +98,10 @@
                         <span class="quick-add-title">Записать мысль или идею</span>
                         <span style="font-size: 0.8rem; color: var(--text-muted);">Ctrl + Enter для сохранения</span>
                     </div>
-                    <textarea id="thought-input" class="quick-add-textarea" placeholder="Что у вас в голове прямо сейчас? Опишите идею, наблюдение или проект..."></textarea>
+                    <div class="quick-add-wrapper" style="position: relative; width: 100%;">
+                        <textarea id="thought-input" class="quick-add-textarea" placeholder="Что у вас в голове прямо сейчас? Опишите идею, наблюдение или проект..." style="padding-right: 3.5rem;"></textarea>
+                        <button id="mic-btn" class="mic-btn" onclick="toggleVoiceInput(event)" title="Голосовой ввод">🎙️</button>
+                    </div>
                     
                     <div class="quick-add-controls">
                         <div class="category-select-group">
@@ -130,6 +143,11 @@
                         <div class="garden-container" style="position: relative; width: 100%; height: 460px; background: rgba(5, 8, 22, 0.75); border: 1px solid var(--border-color); border-radius: 20px; overflow: hidden; box-shadow: inset 0 0 40px rgba(0,0,0,0.85); backdrop-filter: var(--glass-blur);">
                             <canvas id="gardenCanvas" style="width: 100%; height: 100%; display: block; cursor: pointer;"></canvas>
                             <div id="garden-tooltip" style="position: absolute; pointer-events: none; background: rgba(11, 15, 25, 0.95); border: 1px solid rgba(255, 255, 255, 0.15); border-radius: 10px; padding: 0.75rem 1rem; font-size: 0.85rem; max-width: 280px; display: none; box-shadow: 0 10px 25px rgba(0,0,0,0.6); backdrop-filter: blur(8px); z-index: 10; color: var(--text-main); line-height: 1.4;"></div>
+                            
+                            <div class="garden-modes" style="position: absolute; top: 15px; left: 15px; display: flex; gap: 0.25rem; background: rgba(0,0,0,0.6); padding: 4px; border-radius: 8px; border: 1px solid rgba(255,255,255,0.08); z-index: 10; backdrop-filter: blur(8px);">
+                                <button id="btn-mode-float" class="filter-btn active" style="padding: 3px 10px; font-size: 0.75rem; border: none; border-radius: 6px; background: rgba(255, 255, 255, 0.08); font-weight: 500;" onclick="changeGardenMode('float')">🌱 Сад Идей</button>
+                                <button id="btn-mode-brain" class="filter-btn" style="padding: 3px 10px; font-size: 0.75rem; border: none; border-radius: 6px; background: transparent; font-weight: 500;" onclick="changeGardenMode('brain')">🧠 Цифровой Мозг</button>
+                            </div>
                             <div style="position: absolute; bottom: 15px; left: 15px; font-size: 0.75rem; color: var(--text-muted); background: rgba(0,0,0,0.5); padding: 4px 10px; border-radius: 6px; border: 1px solid rgba(255,255,255,0.05); pointer-events: none;">
                                 🌱 Семена плавают, пульсируют и реагируют на мышь. Кликните для выбора
                             </div>
