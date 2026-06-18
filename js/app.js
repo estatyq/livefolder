@@ -32,16 +32,21 @@
             updateApiBadge();
 
             // Загрузка сохраненных идей
-            const stored = localStorage.getItem('my_life_library');
-            if (stored) {
-                try {
-                    ideas = JSON.parse(stored);
-                } catch(e) {
-                    ideas = [...defaultIdeas];
-                }
+            if (typeof isAndroid !== 'undefined' && isAndroid) {
+                // На Android автоматически инициализируем подключение к папке в Документах
+                connectFolder();
             } else {
-                ideas = [...defaultIdeas];
-                localStorage.setItem('my_life_library', JSON.stringify(ideas));
+                const stored = localStorage.getItem('my_life_library');
+                if (stored) {
+                    try {
+                        ideas = JSON.parse(stored);
+                    } catch(e) {
+                        ideas = [...defaultIdeas];
+                    }
+                } else {
+                    ideas = [...defaultIdeas];
+                    localStorage.setItem('my_life_library', JSON.stringify(ideas));
+                }
             }
 
             selectedCategoryVal = "Проекты";
@@ -49,8 +54,10 @@
             renderIdeas();
             updateSandboxSelector();
 
-            // Показ модалки приветствия (только при первом посещении)
-            if (!localStorage.getItem('welcomed')) {
+            // Показ модалки приветствия (только при первом посещении и не на Android)
+            if (typeof isAndroid !== 'undefined' && isAndroid) {
+                localStorage.setItem('welcomed', 'true');
+            } else if (!localStorage.getItem('welcomed')) {
                 document.getElementById('welcome-modal').classList.add('active');
                 localStorage.setItem('welcomed', 'true');
             }

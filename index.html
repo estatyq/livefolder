@@ -38,7 +38,7 @@
         });
     </script>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no, viewport-fit=cover">
     <title>LifeFolder — Папка вашей жизни</title>
     <!-- Google Fonts -->
     <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -531,6 +531,9 @@
             <button class="modal-btn" style="background: rgba(255, 255, 255, 0.05); color: var(--text-main);" onclick="closeWelcomeModal()">Запустить в демо-режиме</button>
         </div>
     </div>
+
+    <!-- Подключение Capacitor для нативного моста на Android -->
+    <script src="capacitor.js"></script>
 
     <!-- Подключение модулей логики (глобальные зависимости) -->
     <script src="js/sound.js"></script>

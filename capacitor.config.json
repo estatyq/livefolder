@@ -1,0 +1,6 @@
+{
+  "appId": "com.lifefolder.app",
+  "appName": "LifeFolder",
+  "webDir": "www",
+  "bundledWebRuntime": false
+}
