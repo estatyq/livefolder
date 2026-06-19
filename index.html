@@ -108,8 +108,27 @@
                         <span style="font-size: 0.8rem; color: var(--text-muted);">Ctrl + Enter для сохранения</span>
                     </div>
                     <div class="quick-add-wrapper" style="position: relative; width: 100%;">
-                        <textarea id="thought-input" class="quick-add-textarea" placeholder="Что у вас в голове прямо сейчас? Опишите идею, наблюдение или проект..." style="padding-right: 3.5rem;"></textarea>
-                        <button id="mic-btn" class="mic-btn" onclick="toggleVoiceInput(event)" title="Голосовой ввод">🎙️</button>
+                        <textarea id="thought-input" class="quick-add-textarea" placeholder="Что у вас в голове прямо сейчас? Опишите идею, наблюдение или проект..." style="padding-right: 5.5rem;"></textarea>
+                        <button id="audio-record-btn" class="mic-btn" style="right: 56px;" onclick="toggleAudioRecording(event)" title="Записать аудио-заметку">🎤</button>
+                        <button id="mic-btn" class="mic-btn" onclick="toggleVoiceInput(event)" title="Голосовой ввод (текстом)">🎙️</button>
+                    </div>
+                    
+                    <!-- Панель аудио-записи в архиве -->
+                    <div id="archive-recording-panel" style="display: none; background: rgba(0, 0, 0, 0.25); border: 1px solid var(--border-color); border-radius: 12px; padding: 0.75rem 1rem; margin-top: 0.75rem; align-items: center; gap: 1rem;">
+                        <span class="pulse-dot" style="width: 8px; height: 8px; background-color: var(--accent-rose); border-radius: 50%;"></span>
+                        <span id="archive-recording-timer" style="font-size: 0.85rem; font-weight: 600; color: var(--text-main); font-family: monospace;">00:00</span>
+                        <canvas id="archive-recording-canvas" style="flex-grow: 1; height: 32px; background: rgba(255,255,255,0.02); border-radius: 6px;"></canvas>
+                        <button class="filter-btn" style="padding: 4px 10px; font-size: 0.75rem; border-color: var(--accent-rose); color: var(--accent-rose);" onclick="cancelArchiveAudioRecording()">Отмена</button>
+                        <button class="api-save-btn" style="width: auto; padding: 4px 12px; font-size: 0.75rem;" onclick="stopArchiveAudioRecording()">Сохранить запись</button>
+                    </div>
+                    
+                    <!-- Превью записанного аудио перед сохранением -->
+                    <div id="archive-audio-preview-container" style="display: none; background: rgba(0, 0, 0, 0.2); border: 1px dashed var(--border-color); border-radius: 12px; padding: 0.75rem 1rem; margin-top: 0.75rem; align-items: center; justify-content: space-between; gap: 1rem;">
+                        <div style="display: flex; align-items: center; gap: 0.5rem; flex-grow: 1;">
+                            <span style="font-size: 1.25rem;">🎵</span>
+                            <audio id="archive-audio-preview" src="" controls style="flex-grow: 1; height: 36px;"></audio>
+                        </div>
+                        <button class="action-icon-btn delete" onclick="deleteArchiveAudioPreview()" title="Удалить запись">🗑️</button>
                     </div>
                     
                     <div class="quick-add-controls">
@@ -457,7 +476,10 @@
                         <div class="chat-list-pane" style="border-right: 1px solid var(--border-color); display: flex; flex-direction: column; background: rgba(255, 255, 255, 0.01);">
                             <div style="padding: 1rem; border-bottom: 1px solid var(--border-color); font-weight: 600; font-size: 0.9rem;" data-i18n="chats_title">💬 Переписки</div>
                             <div id="chat-list-container" style="flex-grow: 1; overflow-y: auto; display: flex; flex-direction: column;">
-                                <!-- Динамический список чатов -->
+                                <div class="chat-section-header" style="font-size: 0.7rem; color: var(--text-muted); padding: 0.5rem 1rem; text-transform: uppercase; letter-spacing: 0.05em; font-weight: 700;">Личные чаты</div>
+                                <div id="direct-chats-list"></div>
+                                <div class="chat-section-header" style="font-size: 0.7rem; color: var(--text-muted); padding: 0.5rem 1rem; text-transform: uppercase; letter-spacing: 0.05em; font-weight: 700; border-top: 1px solid rgba(255,255,255,0.03); margin-top: 0.5rem;">Каналы проектов</div>
+                                <div id="channels-list"></div>
                             </div>
                         </div>
 
@@ -470,31 +492,74 @@
                             </div>
                             
                             <!-- Окно активного чата -->
-                            <div id="chat-active-window" style="display: none; flex-direction: column; height: 100%;">
-                                <!-- Шапка чата -->
-                                <div style="padding: 0.75rem 1rem; border-bottom: 1px solid var(--border-color); display: flex; align-items: center; justify-content: space-between; background: rgba(255, 255, 255, 0.02);">
-                                    <div style="display: flex; align-items: center; gap: 0.75rem;">
-                                        <button id="chat-back-btn" class="filter-btn" style="display: none; padding: 4px 8px; font-size: 0.75rem;" onclick="closeActiveChat()">← Назад</button>
-                                        <span id="chat-header-avatar" style="font-size: 1.5rem;">👤</span>
-                                        <div>
-                                            <div id="chat-header-name" style="font-weight: 600; font-size: 0.9rem; color: var(--text-main);">Username</div>
-                                            <div style="font-size: 0.75rem; color: var(--accent-emerald); display: flex; align-items: center; gap: 0.25rem;">
-                                                <span style="display: inline-block; width: 6px; height: 6px; background-color: var(--accent-emerald); border-radius: 50%;"></span>
-                                                <span data-i18n="chat_online">в сети</span>
+                            <div id="chat-active-window" style="display: none; flex-grow: 1; height: 100%; flex-direction: row; min-width: 0;">
+                                <!-- Основное окно чата (левая часть) -->
+                                <div style="display: flex; flex-direction: column; flex-grow: 1; height: 100%; min-width: 0; border-right: 1px solid var(--border-color);">
+                                    <!-- Шапка чата -->
+                                    <div style="padding: 0.75rem 1rem; border-bottom: 1px solid var(--border-color); display: flex; align-items: center; justify-content: space-between; background: rgba(255, 255, 255, 0.02);">
+                                        <div style="display: flex; align-items: center; gap: 0.75rem; min-width: 0;">
+                                            <button id="chat-back-btn" class="filter-btn" style="display: none; padding: 4px 8px; font-size: 0.75rem;" onclick="closeActiveChat()">← Назад</button>
+                                            <span id="chat-header-avatar" style="font-size: 1.5rem;">👤</span>
+                                            <div style="min-width: 0;">
+                                                <div id="chat-header-name" style="font-weight: 600; font-size: 0.9rem; color: var(--text-main); white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">Username</div>
+                                                <div style="font-size: 0.75rem; color: var(--accent-emerald); display: flex; align-items: center; gap: 0.25rem;">
+                                                    <span style="display: inline-block; width: 6px; height: 6px; background-color: var(--accent-emerald); border-radius: 50%;"></span>
+                                                    <span data-i18n="chat_online">в сети</span>
+                                                </div>
                                             </div>
+                                        </div>
+                                        <div style="display: flex; gap: 0.5rem; align-items: center;">
+                                            <button id="chat-info-btn" class="filter-btn" style="padding: 4px 8px; font-size: 0.75rem; color: var(--accent-purple); border-color: rgba(139, 92, 246, 0.4);" onclick="toggleChatRecommendations()" title="Показать связанные идеи и рекомендации">💡 Рекомендации</button>
+                                        </div>
+                                    </div>
+                                    
+                                    <!-- Список сообщений -->
+                                    <div id="chat-messages-container" style="flex-grow: 1; overflow-y: auto; padding: 1rem; display: flex; flex-direction: column; gap: 0.75rem; height: 350px;">
+                                        <!-- Динамические пузыри сообщений -->
+                                    </div>
+                                    
+                                    <!-- Панель ввода сообщения -->
+                                    <div style="padding: 0.75rem 1rem; border-top: 1px solid var(--border-color); display: flex; gap: 0.5rem; align-items: center; background: rgba(0,0,0,0.15); position: relative;">
+                                        <button id="chat-mic-btn" class="filter-btn" style="padding: 0.5rem; border-radius: 50%; width: 36px; height: 36px; display: flex; align-items: center; justify-content: center; font-size: 1rem;" onclick="toggleChatVoiceMessage()" title="Записать голосовое сообщение">🎤</button>
+                                        <input id="chat-message-input" type="text" class="api-input" style="margin-bottom: 0; flex-grow: 1; padding: 0.6rem;" placeholder="Напишите сообщение..." onkeydown="if(event.key==='Enter') sendChatMessage()" data-i18n="chat_input_placeholder">
+                                        <button class="api-save-btn" style="width: auto; padding: 0.6rem 1.2rem; display: flex; align-items: center; justify-content: center; font-size: 0.85rem; font-weight: 600;" onclick="sendChatMessage()" data-i18n="chat_send_btn">Отправить</button>
+                                        
+                                        <!-- Панель записи аудио для чата (выплывает поверх ввода) -->
+                                        <div id="chat-recording-overlay" style="display: none; position: absolute; left: 0; top: 0; width: 100%; height: 100%; background: rgba(17,24,39,0.95); backdrop-filter: blur(12px); align-items: center; padding: 0 1rem; gap: 1rem; border-radius: 0 0 16px 16px; border-top: 1px solid var(--border-color); z-index: 10;">
+                                            <span class="pulse-dot" style="width: 8px; height: 8px; background-color: var(--accent-rose); border-radius: 50%;"></span>
+                                            <span id="chat-recording-timer" style="font-size: 0.8rem; font-weight: 600; color: var(--text-main); font-family: monospace;">00:00</span>
+                                            <canvas id="chat-recording-canvas" style="flex-grow: 1; height: 24px; max-width: 120px; background: rgba(255,255,255,0.02); border-radius: 4px;"></canvas>
+                                            <span style="font-size: 0.75rem; color: var(--text-muted); flex-grow: 1; text-align: left;">Запись...</span>
+                                            <button class="filter-btn" style="padding: 4px 10px; font-size: 0.75rem; border-color: var(--accent-rose); color: var(--accent-rose);" onclick="cancelChatVoiceMessage()">Отмена</button>
+                                            <button class="api-save-btn" style="width: auto; padding: 4px 12px; font-size: 0.75rem;" onclick="stopAndSendChatVoiceMessage()">Отправить</button>
                                         </div>
                                     </div>
                                 </div>
                                 
-                                <!-- Список сообщений -->
-                                <div id="chat-messages-container" style="flex-grow: 1; overflow-y: auto; padding: 1rem; display: flex; flex-direction: column; gap: 0.75rem; height: 350px;">
-                                    <!-- Динамические пузыри сообщений -->
-                                </div>
-                                
-                                <!-- Панель ввода сообщения -->
-                                <div style="padding: 0.75rem 1rem; border-top: 1px solid var(--border-color); display: flex; gap: 0.5rem; align-items: center; background: rgba(0,0,0,0.15);">
-                                    <input id="chat-message-input" type="text" class="api-input" style="margin-bottom: 0; flex-grow: 1; padding: 0.6rem;" placeholder="Напишите сообщение..." onkeydown="if(event.key==='Enter') sendChatMessage()" data-i18n="chat_input_placeholder">
-                                    <button class="api-save-btn" style="width: auto; padding: 0.6rem 1.2rem; display: flex; align-items: center; justify-content: center; font-size: 0.85rem; font-weight: 600;" onclick="sendChatMessage()" data-i18n="chat_send_btn">Отправить</button>
+                                <!-- Правая панель рекомендаций и связи с идеями -->
+                                <div id="chat-recommendations-pane" style="width: 260px; display: flex; flex-direction: column; height: 100%; background: rgba(0, 0, 0, 0.1); min-width: 260px; border-radius: 0 16px 16px 0; overflow-y: auto;">
+                                    <!-- Заголовок панели -->
+                                    <div style="padding: 0.75rem; border-bottom: 1px solid var(--border-color); font-weight: 600; font-size: 0.8rem; color: var(--text-main); display: flex; justify-content: space-between; align-items: center; background: rgba(255, 255, 255, 0.01);">
+                                        <span>💡 СВЯЗАННЫЕ ИДЕИ</span>
+                                        <button class="action-icon-btn" style="font-size: 0.75rem; padding: 2px 6px;" onclick="attachIdeaToChatModal()" title="Прикрепить идею">+ Прикрепить</button>
+                                    </div>
+                                    
+                                    <!-- Контекст: обсуждаемая идея (если чат начат из публикации) -->
+                                    <div id="chat-context-idea-container" style="padding: 0.75rem; border-bottom: 1px solid var(--border-color); display: none;">
+                                        <div style="font-size: 0.7rem; color: var(--text-muted); margin-bottom: 0.25rem;">ОБСУЖДАЕМЫЙ ПРОЕКТ:</div>
+                                        <div id="chat-context-idea-card" class="collab-card" style="padding: 0.5rem; margin: 0; background: rgba(139, 92, 246, 0.05); border-color: rgba(139, 92, 246, 0.2); font-size: 0.75rem;">
+                                            <!-- Карточка контекста -->
+                                        </div>
+                                    </div>
+                                    
+                                    <!-- Список рекомендованных идей пользователя -->
+                                    <div style="flex-grow: 1; padding: 0.75rem; display: flex; flex-direction: column; gap: 0.5rem;">
+                                        <div style="font-size: 0.7rem; color: var(--text-muted); margin-bottom: 0.25rem; font-weight: 700; letter-spacing: 0.05em;">НАЙДЕНЫ СВЯЗИ В ВАШЕМ АРХИВЕ:</div>
+                                        <div id="chat-recommendations-list" style="display: flex; flex-direction: column; gap: 0.5rem;">
+                                            <!-- Сюда подгружаются похожие идеи пользователя -->
+                                            <div style="font-size: 0.75rem; color: var(--text-muted); font-style: italic;">Идеи не найдены. Напишите что-то в чате или прикрепите вручную.</div>
+                                        </div>
+                                    </div>
                                 </div>
                             </div>
                         </div>
@@ -766,6 +831,30 @@
     <script src="capacitor.js"></script>
 
     <!-- Подключение модулей логики (глобальные зависимости) -->
+    <!-- Модальное окно: Выбрать идею для прикрепления к чату -->
+    <div id="attach-idea-modal" class="modal-overlay">
+        <div class="decrypt-modal-card" style="max-width: 450px;">
+            <div class="decrypt-modal-title" style="display: flex; justify-content: space-between; align-items: center;">
+                <span>Прикрепить идею к чату</span>
+                <button class="action-icon-btn" onclick="closeAttachIdeaModal()" style="font-size: 1rem; background: transparent; border: none; color: var(--text-muted);">✕</button>
+            </div>
+            <div style="font-size: 0.8rem; color: var(--text-muted); margin-bottom: 1rem;">
+                Выберите идею из вашего цифрового архива, чтобы поделиться ею и обсудить с собеседником.
+            </div>
+            
+            <input type="text" id="attach-idea-search" class="api-input" placeholder="Поиск по идеям..." oninput="renderAttachIdeaList()" style="margin-bottom: 0.75rem;">
+            
+            <div id="attach-idea-list" style="max-height: 200px; overflow-y: auto; display: flex; flex-direction: column; gap: 0.5rem; margin-bottom: 1.25rem; padding-right: 0.25rem;">
+                <!-- Список идей для выбора -->
+            </div>
+            
+            <div style="display: flex; gap: 0.5rem; justify-content: flex-end;">
+                <button class="filter-btn" onclick="closeAttachIdeaModal()">Отмена</button>
+            </div>
+        </div>
+    </div>
+
+    <script src="js/recorder.js"></script>
     <script src="js/sound.js"></script>
     <script src="js/localization.js"></script>
     <script src="js/sandbox/templates.js"></script>

@@ -223,6 +223,11 @@
                         </div>
                     </div>
                     <div class="thought-text">${escapeHTML(idea.text)}</div>
+                    ${idea.audioData ? `
+                        <div style="margin-top: 0.75rem; width: 100%;">
+                            <audio src="${idea.audioData}" controls style="width: 100%; height: 36px;"></audio>
+                        </div>
+                    ` : ''}
                     
                     ${isProjectOrIdea ? `
                         <div class="team-panel-section" style="margin-top: 1rem; border-top: 1px dashed var(--border-color); padding-top: 0.75rem;">
@@ -263,28 +268,37 @@
         async function addThought() {
             const input = document.getElementById('thought-input');
             const text = input.value.trim();
-            if (!text) return;
+            if (!text && !lastRecordedAudioData) return;
+
+            let finalOutputText = text;
+            if (!finalOutputText && lastRecordedAudioData) {
+                finalOutputText = "🎙️ Голосовая заметка";
+            }
 
             // Проверяем, включена ли авто-классификация
             const aiCheck = document.getElementById('ai-classify-check');
             let category = selectedCategoryVal;
             if (aiCheck && aiCheck.checked) {
                 if (typeof classifyThought === 'function') {
-                    category = await classifyThought(text);
+                    category = await classifyThought(finalOutputText);
                 }
             }
 
             const newThought = {
                 id: Date.now().toString(),
-                text: text,
+                text: finalOutputText,
                 category: category,
                 createdAt: new Date().toISOString(),
                 status: (category === 'Проекты' || category === 'Идеи' || category === 'Проект' || category === 'Идея') ? 'growing' : 'active'
             };
+            if (lastRecordedAudioData) {
+                newThought.audioData = lastRecordedAudioData;
+            }
 
             ideas.push(newThought);
             input.value = "";
             
+            deleteArchiveAudioPreview();
             await saveToFilesystem();
             renderIdeas();
             updateSandboxSelector();
@@ -467,4 +481,68 @@
             saveToLocalStorage();
             saveToFilesystem();
             showToast("👤 Профиль автора сохранен!");
+        }
+
+        // --- ДИКТАФОН В АРХИВЕ ---
+        let lastRecordedAudioData = null;
+
+        async function toggleAudioRecording(e) {
+            if (e) e.stopPropagation();
+            try { SoundSynth.playClick(); } catch(err) {}
+
+            const btn = document.getElementById('audio-record-btn');
+            const panel = document.getElementById('archive-recording-panel');
+            const timer = document.getElementById('archive-recording-timer');
+            const canvas = document.getElementById('archive-recording-canvas');
+
+            if (AudioRecorder.isRecording) {
+                AudioRecorder.stop();
+            } else {
+                btn.classList.add('recording');
+                panel.style.display = 'flex';
+                document.getElementById('archive-audio-preview-container').style.display = 'none';
+
+                await AudioRecorder.start(
+                    // onStop
+                    (base64Data) => {
+                        btn.classList.remove('recording');
+                        panel.style.display = 'none';
+                        lastRecordedAudioData = base64Data;
+                        
+                        const preview = document.getElementById('archive-audio-preview');
+                        const previewContainer = document.getElementById('archive-audio-preview-container');
+                        if (preview && previewContainer) {
+                            preview.src = base64Data;
+                            previewContainer.style.display = 'flex';
+                        }
+                    },
+                    // onTimeUpdate
+                    (duration) => {
+                        const mins = Math.floor(duration / 60).toString().padStart(2, '0');
+                        const secs = (duration % 60).toString().padStart(2, '0');
+                        timer.innerText = `${mins}:${secs}`;
+                    },
+                    canvas
+                );
+            }
+        }
+
+        function cancelArchiveAudioRecording() {
+            try { SoundSynth.playClick(); } catch(err) {}
+            AudioRecorder.cleanup();
+            document.getElementById('audio-record-btn').classList.remove('recording');
+            document.getElementById('archive-recording-panel').style.display = 'none';
+        }
+
+        function stopArchiveAudioRecording() {
+            try { SoundSynth.playClick(); } catch(err) {}
+            AudioRecorder.stop();
+        }
+
+        function deleteArchiveAudioPreview() {
+            try { SoundSynth.playClick(); } catch(err) {}
+            lastRecordedAudioData = null;
+            const preview = document.getElementById('archive-audio-preview');
+            if (preview) preview.src = "";
+            document.getElementById('archive-audio-preview-container').style.display = 'none';
         }

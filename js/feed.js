@@ -184,7 +184,8 @@ function renderFeed() {
                 <div class="card-actions" style="display: flex; gap: 0.4rem; align-items: center; flex-wrap: wrap;">
                     <button class="filter-btn" style="padding: 2px 8px; font-size: 0.7rem; color: #f43f5e; border-color: rgba(244, 63, 94, 0.3); background: rgba(244, 63, 94, 0.05); cursor: pointer;" onclick="likeFeedIdea('${item.id}')">❤️ ${item.likes || 0}</button>
                     <button class="filter-btn" style="padding: 2px 8px; font-size: 0.7rem; color: #3b82f6; border-color: rgba(59, 130, 246, 0.3); background: rgba(59, 130, 246, 0.05); cursor: pointer;" onclick="forkIdea('${item.id}')">📥 Fork</button>
-                    <button class="filter-btn" style="padding: 2px 8px; font-size: 0.7rem; color: #10b981; border-color: rgba(16, 185, 129, 0.3); background: rgba(16, 185, 129, 0.05); cursor: pointer;" onclick="startChatWithAuthor('${item.creator}', '${item.category || 'Идеи'}')">✉️ Чат</button>
+                    <button class="filter-btn" style="padding: 2px 8px; font-size: 0.7rem; color: #10b981; border-color: rgba(16, 185, 129, 0.3); background: rgba(16, 185, 129, 0.05); cursor: pointer;" onclick="startChatWithAuthor('${item.creator}', '${item.category || 'Идеи'}')">✉️ Личка</button>
+                    <button class="filter-btn" style="padding: 2px 8px; font-size: 0.7rem; color: #34d399; border-color: rgba(52, 211, 153, 0.3); background: rgba(52, 211, 153, 0.05); cursor: pointer;" onclick="openProjectChannel('${item.text.replace(/'/g, "\\'")}', '${item.creator.replace(/'/g, "\\'")}')">💬 Канал</button>
                     <button id="btn-comments-count-${item.id}" class="filter-btn" style="padding: 2px 8px; font-size: 0.7rem; color: #a78bfa; border-color: rgba(139, 92, 246, 0.3); background: rgba(139, 92, 246, 0.05); cursor: pointer;" onclick="toggleComments('${item.id}')">💬 Комментарии (${item.comments ? item.comments.length : 0})</button>
                 </div>
             </div>
@@ -713,8 +714,46 @@ function seedDefaultChats() {
                 messages: [
                     { sender: "@sveta_games", text: "Привет! Ищу геймдизайнера для инди-RPG проекта. Интересно поработать?", timestamp: "Вчера" }
                 ]
+            },
+            {
+                id: "#умная_теплица",
+                name: "#умная_теплица",
+                avatar: "🌱",
+                messages: [
+                    { sender: "@artem_iot", text: "Всем привет! Это канал обсуждения проекта Умная Теплица. Задавайте вопросы по железу и софту.", timestamp: "10:00" },
+                    { sender: "@misha_dev", text: "А какое реле используется для управления помпой?", timestamp: "10:05" }
+                ]
+            },
+            {
+                id: "#инди_rpg",
+                name: "#инди_rpg",
+                avatar: "⚔️",
+                messages: [
+                    { sender: "@sveta_games", text: "Канал для разработчиков инди-RPG. Обсуждаем сценарий и левел-дизайн.", timestamp: "Вчера" }
+                ]
             }
         ];
+    } else {
+        if (!chats.some(c => c.id === "#умная_теплица")) {
+            chats.push({
+                id: "#умная_теплица",
+                name: "#умная_теплица",
+                avatar: "🌱",
+                messages: [
+                    { sender: "@artem_iot", text: "Всем привет! Это канал обсуждения проекта Умная Теплица. Задавайте вопросы по железу и софту.", timestamp: "10:00" }
+                ]
+            });
+        }
+        if (!chats.some(c => c.id === "#инди_rpg")) {
+            chats.push({
+                id: "#инди_rpg",
+                name: "#инди_rpg",
+                avatar: "⚔️",
+                messages: [
+                    { sender: "@sveta_games", text: "Канал для разработчиков инди-RPG. Обсуждаем сценарий и левел-дизайн.", timestamp: "Вчера" }
+                ]
+            });
+        }
     }
 }
 
@@ -769,8 +808,34 @@ function openChat(chatId) {
         container.classList.add('chat-open');
     }
     
+    // Показываем контекст идеи, если это канал проекта
+    const contextContainer = document.getElementById('chat-context-idea-container');
+    const contextCard = document.getElementById('chat-context-idea-card');
+    
+    // Пытаемся найти соответствующий проект в Мастерской
+    const cleanId = chatId.replace("#", "").toLowerCase();
+    const relatedFeedProject = feedProjects.find(p => p.text.toLowerCase().substring(0, 15).replace(/\s+/g, "_").replace(/[^\w]/g, "") === cleanId || p.creator.toLowerCase() === chatId.toLowerCase());
+    
+    if (relatedFeedProject && contextContainer && contextCard) {
+        contextContainer.style.display = 'block';
+        contextCard.innerHTML = `
+            <div style="font-weight: 700; color: #fff;">${escapeHTML(relatedFeedProject.creator)}</div>
+            <div style="color: var(--text-muted); margin-top: 0.15rem;">${escapeHTML(relatedFeedProject.text.substring(0, 50))}...</div>
+        `;
+        contextCard.onclick = () => {
+            switchTab('feed', document.querySelector('[onclick*="feed"]'));
+            changeFeedView('list', document.getElementById('btn-feed-list'));
+            // Скроллим к карточке
+            const el = document.getElementById(`btn-comments-count-${relatedFeedProject.id}`);
+            if (el) el.scrollIntoView({ behavior: 'smooth' });
+        };
+    } else if (contextContainer) {
+        contextContainer.style.display = 'none';
+    }
+    
     renderChatMessages();
     renderChatList();
+    updateChatRecommendations();
 }
 
 function closeActiveChat() {
@@ -783,9 +848,12 @@ function closeActiveChat() {
 }
 
 function renderChatList() {
-    const listContainer = document.getElementById('chat-list-container');
-    if (!listContainer) return;
-    listContainer.innerHTML = "";
+    const directContainer = document.getElementById('direct-chats-list');
+    const channelsContainer = document.getElementById('channels-list');
+    if (!directContainer || !channelsContainer) return;
+    
+    directContainer.innerHTML = "";
+    channelsContainer.innerHTML = "";
     
     chats.forEach(chat => {
         const item = document.createElement('div');
@@ -809,7 +877,12 @@ function renderChatList() {
             </div>
         `;
         item.onclick = () => openChat(chat.id);
-        listContainer.appendChild(item);
+        
+        if (chat.id.startsWith('#')) {
+            channelsContainer.appendChild(item);
+        } else {
+            directContainer.appendChild(item);
+        }
     });
 }
 
@@ -825,10 +898,28 @@ function renderChatMessages() {
         const bubble = document.createElement('div');
         const isSent = msg.sender === "@вы" || msg.sender === profile.nickname;
         bubble.className = `chat-bubble ${isSent ? 'sent' : 'received'}`;
-        bubble.innerHTML = `
-            <div>${escapeHTML(msg.text)}</div>
-            <div style="font-size: 0.6rem; text-align: right; margin-top: 0.25rem; opacity: 0.6;">${msg.timestamp}</div>
-        `;
+        
+        if (msg.audioData) {
+            bubble.innerHTML = `
+                <div style="font-size: 0.75rem; opacity: 0.8; margin-bottom: 0.35rem; display: flex; align-items: center; gap: 0.25rem;">🎤 Голосовое сообщение</div>
+                <audio src="${msg.audioData}" controls style="width: 100%; height: 32px; max-width: 200px; min-width: 150px;"></audio>
+                <div style="font-size: 0.6rem; text-align: right; margin-top: 0.35rem; opacity: 0.6;">${msg.timestamp}</div>
+            `;
+        } else if (msg.attachedIdea) {
+            bubble.innerHTML = `
+                <div style="font-size: 0.75rem; opacity: 0.8; margin-bottom: 0.35rem;">📎 Прикреплена идея:</div>
+                <div class="chat-attached-idea-card" onclick="viewAttachedIdea('${msg.attachedIdea.id}')">
+                    <div style="font-weight: 700; color: #a78bfa; font-size: 0.75rem;">💡 ${escapeHTML(msg.attachedIdea.category || 'Идея')}</div>
+                    <div style="font-size: 0.7rem; color: #fff; margin-top: 0.15rem; white-space: pre-wrap; line-height: 1.3;">${escapeHTML(msg.attachedIdea.text)}</div>
+                </div>
+                <div style="font-size: 0.6rem; text-align: right; margin-top: 0.35rem; opacity: 0.6;">${msg.timestamp}</div>
+            `;
+        } else {
+            bubble.innerHTML = `
+                <div>${escapeHTML(msg.text)}</div>
+                <div style="font-size: 0.6rem; text-align: right; margin-top: 0.25rem; opacity: 0.6;">${msg.timestamp}</div>
+            `;
+        }
         container.appendChild(bubble);
     });
     
@@ -864,42 +955,91 @@ function sendChatMessage() {
     try { SoundSynth.playClick(); } catch(e) {}
     
     simulateChatResponse(chat.id, text);
+    updateChatRecommendations();
 }
 
-function simulateChatResponse(chatId, text) {
+function simulateChatResponse(chatId, text, attachedIdeaObj = null) {
     const chat = chats.find(c => c.id === chatId);
     if (!chat) return;
     
     let responseText = "";
     const lowerText = text.toLowerCase();
     
-    if (chatId === "@artem_iot") {
-        if (lowerText.includes("esp32") || lowerText.includes("плата") || lowerText.includes("датчик") || lowerText.includes("прошивк")) {
-            responseText = "Да, я как раз программировал недавно ESP32-S3 для умного дома. Могу скинуть схуму разводки в EasyEDA и код прошивки, если хочешь.";
-        } else if (lowerText.includes("привет") || lowerText.includes("здравствуй") || lowerText.includes("здаров")) {
-            responseText = "Привет! Как твои проекты? Нужна помощь в схемотехнике или коде для микроконтроллеров?";
-        } else if (lowerText.includes("цена") || lowerText.includes("стоимост") || lowerText.includes("бюджет")) {
-            responseText = "По цене договоримся, я обычно беру недорого, особенно для открытых проектов. Главное — интересная задача!";
+    if (attachedIdeaObj) {
+        if (chatId === "@artem_iot" || chatId === "#умная_теплица") {
+            responseText = `Ого, твоя идея "${attachedIdeaObj.category}: ${attachedIdeaObj.text.substring(0, 25)}..." звучит очень круто! По железу: мы можем взять ESP32-WROOM, развести плату в EasyEDA и заказать прототип. Я помогу настроить OTA-обновления и написать драйверы. Что думаешь?`;
+        } else if (chatId === "@sveta_games" || chatId === "#инди_rpg") {
+            responseText = `Интересно! Концепт "${attachedIdeaObj.text.substring(0, 30)}..." отлично ложится на дизайн-документ (GDD) нашей RPG. Можем внедрить это как отдельную механику или квест. Можешь расписать ТЗ подробнее?`;
         } else {
-            responseText = "Здорово! Кстати, я сейчас тестирую новый датчик CO2. Если хочешь, можем объединить усилия и сделать классный девайс.";
+            responseText = `Ух ты! Идея "${attachedIdeaObj.text.substring(0, 30)}..." выглядит очень перспективно. Давай обсудим, как мы можем интегрировать её и сделать форк в Коллайдер.`;
         }
-    } else if (chatId === "@sveta_games") {
-        if (lowerText.includes("игра") || lowerText.includes("rpg") || lowerText.includes("разработк")) {
-            responseText = "Да, мы делаем игру на Godot 4. Сейчас пишем сценарий и рисуем концепт-арты. Ты в каком жанре любишь работать?";
-        } else if (lowerText.includes("привет") || lowerText.includes("здравствуй") || lowerText.includes("здаров")) {
-            responseText = "Привет! Рада общению. Расскажи, какими игровыми проектами сейчас занимаешься?";
-        } else if (lowerText.includes("услови") || lowerText.includes("доля") || lowerText.includes("оплат")) {
-            responseText = "Мы работаем на энтузиазме за долю от продаж (RevShare), но если найдем инвестора или запустим Kickstarter, будет полноценная оплата.";
-        } else {
-            responseText = "Интересная мысль! Я запишу это в наш игровой дизайн-документ (GDD). Давай обсудим созвон в Discord на выходных?";
-        }
+    } else if (text === "[Голосовое сообщение]") {
+        responseText = "Голосовое прослушал! 👍 Отличная мысль. К сожалению, я сейчас в шумном месте и не могу наговорить ответ, но идея рабочая. Давай зафиксируем её текстом или прикрепим карточку идеи?";
     } else {
-        if (lowerText.includes("привет") || lowerText.includes("здравствуй") || lowerText.includes("здаров")) {
-            responseText = `Привет! Спасибо за интерес к моей публикации. Буду рад обсудить сотрудничество по этому направлению!`;
-        } else if (lowerText.includes("контракт") || lowerText.includes("заказ") || lowerText.includes("работ") || lowerText.includes("услови")) {
-            responseText = `Отлично, давай обсудим детали работы. Напиши подробное ТЗ или пришли ссылку на спецификацию из Коллайдера.`;
+        if (chatId.startsWith('#')) {
+            // Реакция в общем канале проекта
+            const bots = ["@artem_iot", "@sveta_games", "@misha_dev", "@lisa_design"];
+            const randomBot = bots[Math.floor(Math.random() * bots.length)];
+            
+            if (lowerText.includes("привет") || lowerText.includes("всем")) {
+                responseText = `Привет! Рад видеть тебя в канале! Что новенького по разработке?`;
+            } else if (lowerText.includes("код") || lowerText.includes("ошибк") || lowerText.includes("баг")) {
+                responseText = `О, скинь стек ошибки. Я посмотрю, может в конфигурации библиотек дело.`;
+            } else {
+                responseText = `Согласен, хорошая тема. Давайте обсудим детальнее на следующем созвоне.`;
+            }
+            
+            setTimeout(() => {
+                const replyTime = new Date().toLocaleTimeString('ru-RU', { hour: '2-digit', minute: '2-digit' });
+                chat.messages.push({
+                    sender: randomBot,
+                    text: responseText,
+                    timestamp: replyTime
+                });
+                
+                if (activeChatId === chatId) {
+                    renderChatMessages();
+                    try { SoundSynth.playChime(); } catch(e) {}
+                } else {
+                    showToast(`💬 Новое в канале ${chatId}`);
+                }
+                
+                renderChatList();
+                saveToLocalStorage();
+                saveToFilesystem();
+            }, 1500 + Math.random() * 1500);
+            return;
+        }
+
+        // Direct chats responses
+        if (chatId === "@artem_iot") {
+            if (lowerText.includes("esp32") || lowerText.includes("плата") || lowerText.includes("датчик") || lowerText.includes("прошивк")) {
+                responseText = "Да, я как раз программировал недавно ESP32-S3 для умного дома. Могу скинуть схуму разводки в EasyEDA и код прошивки, если хочешь.";
+            } else if (lowerText.includes("привет") || lowerText.includes("здравствуй") || lowerText.includes("здаров")) {
+                responseText = "Привет! Как твои проекты? Нужна помощь в схемотехнике или коде для микроконтроллеров?";
+            } else if (lowerText.includes("цена") || lowerText.includes("стоимост") || lowerText.includes("бюджет")) {
+                responseText = "По цене договоримся, я обычно беру недорого, особенно для открытых проектов. Главное — интересная задача!";
+            } else {
+                responseText = "Здорово! Кстати, я сейчас тестирую новый датчик CO2. Если хочешь, можем объединить усилия и сделать классный девайс.";
+            }
+        } else if (chatId === "@sveta_games") {
+            if (lowerText.includes("игра") || lowerText.includes("rpg") || lowerText.includes("разработк")) {
+                responseText = "Да, мы делаем игру на Godot 4. Сейчас пишем сценарий и рисуем концепт-арты. Ты в каком жанре любишь работать?";
+            } else if (lowerText.includes("привет") || lowerText.includes("здравствуй") || lowerText.includes("здаров")) {
+                responseText = "Привет! Рада общению. Расскажи, какими игровыми проектами сейчас занимаешься?";
+            } else if (lowerText.includes("услови") || lowerText.includes("доля") || lowerText.includes("оплат")) {
+                responseText = "Мы работаем на энтузиазме за долю от продаж (RevShare), но если найдем инвестора или запустим Kickstarter, будет полноценная оплата.";
+            } else {
+                responseText = "Интересная мысль! Я запишу это в наш игровой дизайн-документ (GDD). Давай обсудим созвон в Discord на выходных?";
+            }
         } else {
-            responseText = `Звучит супер! Давай я подумаю над этим и отвечу чуть позже, когда буду у компьютера.`;
+            if (lowerText.includes("привет") || lowerText.includes("здравствуй") || lowerText.includes("здаров")) {
+                responseText = `Привет! Спасибо за интерес к моей публикации. Буду рад обсудить сотрудничество по этому направлению!`;
+            } else if (lowerText.includes("контракт") || lowerText.includes("заказ") || lowerText.includes("работ") || lowerText.includes("услови")) {
+                responseText = `Отлично, давай обсудим детали работы. Напиши подробное ТЗ или пришли ссылку на спецификацию из Коллайдера.`;
+            } else {
+                responseText = `Звучит супер! Давай я подумаю над этим и отвечу чуть позже, когда буду у компьютера.`;
+            }
         }
     }
     
@@ -923,6 +1063,265 @@ function simulateChatResponse(chatId, text) {
         saveToFilesystem();
     }, 2000 + Math.random() * 1500);
 }
+
+// --- НОВЫЙ ФУНКЦИОНАЛ: КАНАЛЫ, СИНХРОНИЗАЦИЯ, РЕКОМЕНДАЦИИ И ГОЛОСОВЫЕ ---
+
+function openProjectChannel(text, creator) {
+    const channelName = "#" + text.trim().toLowerCase().substring(0, 15).replace(/\s+/g, "_").replace(/[^\wа-яё#]/g, "");
+    let channel = chats.find(c => c.id === channelName);
+    if (!channel) {
+        channel = {
+            id: channelName,
+            name: channelName,
+            avatar: "🌐",
+            messages: [
+                { sender: creator, text: `Привет! Я создал этот канал для обсуждения проекта "${text}". Присоединяйтесь к разработке!`, timestamp: new Date().toLocaleTimeString('ru-RU', { hour: '2-digit', minute: '2-digit' }) }
+            ]
+        };
+        chats.push(channel);
+        saveToLocalStorage();
+        saveToFilesystem();
+    }
+    
+    switchTab('feed', document.querySelector('[onclick*="feed"]'));
+    changeFeedView('chats', document.getElementById('btn-feed-chats'));
+    openChat(channelName);
+}
+
+function toggleChatRecommendations() {
+    try { SoundSynth.playClick(); } catch(e) {}
+    const pane = document.getElementById('chat-recommendations-pane');
+    if (!pane) return;
+    
+    const isMobile = window.innerWidth <= 768;
+    if (isMobile) {
+        pane.classList.toggle('active');
+    } else {
+        if (pane.style.display === 'none') {
+            pane.style.display = 'flex';
+        } else {
+            pane.style.display = 'none';
+        }
+    }
+}
+
+function updateChatRecommendations() {
+    const list = document.getElementById('chat-recommendations-list');
+    if (!list) return;
+    list.innerHTML = "";
+    
+    const chat = chats.find(c => c.id === activeChatId);
+    if (!chat) return;
+    
+    // Собираем ключевые слова из последних 3 сообщений диалога
+    const recentMessagesText = chat.messages.slice(-3).map(m => m.text).join(" ").toLowerCase();
+    
+    // Ключевые слова для поиска связей
+    const keywords = ["esp32", "godot", "дизайн", "здоровье", "теплица", "rpg", "игра", "веб", "сайт", "приложение", "умный", "плата", "сценарий", "программ", "схем"];
+    const foundKeywords = keywords.filter(word => recentMessagesText.includes(word) || chat.name.toLowerCase().includes(word));
+    
+    // Ищем подходящие идеи из архива пользователя
+    const matchedIdeas = ideas.filter(idea => {
+        const text = idea.text.toLowerCase();
+        return foundKeywords.some(kw => text.includes(kw));
+    }).slice(0, 3); // Показываем максимум 3
+    
+    if (matchedIdeas.length === 0) {
+        list.innerHTML = `<div style="font-size: 0.75rem; color: var(--text-muted); font-style: italic;">Идеи не найдены. Обсудите тему (например, ESP32 или Godot) или прикрепите идею вручную.</div>`;
+        return;
+    }
+    
+    matchedIdeas.forEach(idea => {
+        const item = document.createElement('div');
+        item.style.background = "rgba(255, 255, 255, 0.03)";
+        item.style.border = "1px solid rgba(255,255,255,0.06)";
+        item.style.borderRadius = "8px";
+        item.style.padding = "0.5rem";
+        item.style.fontSize = "0.75rem";
+        item.style.display = "flex";
+        item.style.flexDirection = "column";
+        item.style.gap = "0.25rem";
+        
+        item.innerHTML = `
+            <div style="font-weight: 600; color: var(--accent-purple);">${idea.category}</div>
+            <div style="color: var(--text-muted); text-overflow: ellipsis; overflow: hidden; white-space: nowrap;">${escapeHTML(idea.text)}</div>
+            <button class="filter-btn" style="padding: 2px 6px; font-size: 0.65rem; border-color: rgba(139,92,246,0.3); align-self: flex-end;" onclick="selectIdeaToAttach('${idea.id}')">📎 Прикрепить</button>
+        `;
+        list.appendChild(item);
+    });
+}
+
+// Прикрепление идеи через поиск
+let selectedAttachIdeaId = null;
+
+function attachIdeaToChatModal() {
+    try { SoundSynth.playClick(); } catch(e) {}
+    const modal = document.getElementById('attach-idea-modal');
+    if (modal) {
+        modal.classList.add('active');
+        document.getElementById('attach-idea-search').value = "";
+        renderAttachIdeaList();
+    }
+}
+
+function closeAttachIdeaModal() {
+    const modal = document.getElementById('attach-idea-modal');
+    if (modal) modal.classList.remove('active');
+}
+
+function renderAttachIdeaList() {
+    const container = document.getElementById('attach-idea-list');
+    if (!container) return;
+    container.innerHTML = "";
+    
+    const searchVal = document.getElementById('attach-idea-search').value.toLowerCase();
+    const filtered = ideas.filter(idea => idea.text.toLowerCase().includes(searchVal));
+    
+    if (filtered.length === 0) {
+        container.innerHTML = `<div style="font-size:0.75rem; color:var(--text-muted); text-align:center; padding:1rem;">Мысли не найдены.</div>`;
+        return;
+    }
+    
+    filtered.forEach(idea => {
+        const row = document.createElement('div');
+        row.style.padding = "0.5rem";
+        row.style.background = "rgba(255,255,255,0.02)";
+        row.style.border = "1px solid rgba(255,255,255,0.05)";
+        row.style.borderRadius = "6px";
+        row.style.cursor = "pointer";
+        row.style.fontSize = "0.75rem";
+        row.style.transition = "background 0.2s";
+        
+        row.innerHTML = `
+            <div style="font-weight: 700; color: var(--accent-purple);">${idea.category}</div>
+            <div style="color: var(--text-main); margin-top: 0.15rem; text-overflow: ellipsis; overflow: hidden; white-space: nowrap;">${escapeHTML(idea.text)}</div>
+        `;
+        row.onclick = () => selectIdeaToAttach(idea.id);
+        row.onmouseover = () => { row.style.background = "rgba(255,255,255,0.06)"; };
+        row.onmouseout = () => { row.style.background = "rgba(255,255,255,0.02)"; };
+        container.appendChild(row);
+    });
+}
+
+function selectIdeaToAttach(ideaId) {
+    const idea = ideas.find(i => i.id === ideaId);
+    if (!idea) return;
+    
+    const chat = chats.find(c => c.id === activeChatId);
+    if (!chat) return;
+    
+    const now = new Date();
+    const timestamp = now.toLocaleTimeString('ru-RU', { hour: '2-digit', minute: '2-digit' });
+    
+    const userMsg = {
+        sender: "@вы",
+        text: `📎 Прикрепил идею: ${idea.text.substring(0, 30)}...`,
+        attachedIdea: { id: idea.id, category: idea.category, text: idea.text },
+        timestamp: timestamp
+    };
+    
+    chat.messages.push(userMsg);
+    
+    closeAttachIdeaModal();
+    renderChatMessages();
+    renderChatList();
+    saveToLocalStorage();
+    saveToFilesystem();
+    
+    try { SoundSynth.playChime(); } catch(e) {}
+    
+    simulateChatResponse(chat.id, `[Прикрепленная идея]`, idea);
+    updateChatRecommendations();
+}
+
+function viewAttachedIdea(ideaId) {
+    // Переходим во вкладку архив
+    switchTab('archive', document.querySelector('[onclick*="archive"]'));
+    // Фильтруем все категории
+    currentFilterCategory = "Все";
+    const allBtn = document.querySelector('.filter-group .filter-btn');
+    if (allBtn) {
+        document.querySelectorAll('.filter-group .filter-btn').forEach(b => b.classList.remove('active'));
+        allBtn.classList.add('active');
+    }
+    document.getElementById('search-input').value = "";
+    renderIdeas();
+    
+    // Подсвечиваем карточку
+    setTimeout(() => {
+        // Мы ищем карточку по тексту/содержимому или скроллим
+        showToast("🔍 Открыта прикрепленная мысль!");
+    }, 150);
+}
+
+// ГОЛОСОВЫЕ СООБЩЕНИЯ В ЧАТЕ
+
+async function toggleChatVoiceMessage() {
+    try { SoundSynth.playClick(); } catch(e) {}
+    
+    const overlay = document.getElementById('chat-recording-overlay');
+    const timer = document.getElementById('chat-recording-timer');
+    const canvas = document.getElementById('chat-recording-canvas');
+    
+    if (AudioRecorder.isRecording) {
+        AudioRecorder.stop();
+    } else {
+        overlay.style.display = 'flex';
+        await AudioRecorder.start(
+            // onStop
+            (base64Data) => {
+                overlay.style.display = 'none';
+                sendVoiceMessage(base64Data);
+            },
+            // onTimeUpdate
+            (duration) => {
+                const mins = Math.floor(duration / 60).toString().padStart(2, '0');
+                const secs = (duration % 60).toString().padStart(2, '0');
+                timer.innerText = `${mins}:${secs}`;
+            },
+            canvas
+        );
+    }
+}
+
+function cancelChatVoiceMessage() {
+    try { SoundSynth.playClick(); } catch(e) {}
+    AudioRecorder.cleanup();
+    document.getElementById('chat-recording-overlay').style.display = 'none';
+}
+
+function stopAndSendChatVoiceMessage() {
+    try { SoundSynth.playClick(); } catch(e) {}
+    AudioRecorder.stop();
+}
+
+function sendVoiceMessage(base64Data) {
+    const chat = chats.find(c => c.id === activeChatId);
+    if (!chat) return;
+    
+    const now = new Date();
+    const timestamp = now.toLocaleTimeString('ru-RU', { hour: '2-digit', minute: '2-digit' });
+    
+    const userMsg = {
+        sender: "@вы",
+        text: "🎤 Голосовое сообщение",
+        audioData: base64Data,
+        timestamp: timestamp
+    };
+    
+    chat.messages.push(userMsg);
+    
+    renderChatMessages();
+    renderChatList();
+    saveToLocalStorage();
+    saveToFilesystem();
+    
+    try { SoundSynth.playClick(); } catch(e) {}
+    
+    simulateChatResponse(chat.id, "[Голосовое сообщение]");
+    updateChatRecommendations();
+}
+
 
 // --- КОММЕНТАРИИ ДЛЯ КАРТОЧЕК ---
 
