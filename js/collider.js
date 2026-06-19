@@ -122,6 +122,43 @@
                 document.getElementById('result-title').innerText = resultTitle;
                 document.getElementById('result-desc').innerText = resultText;
                 
+                // Рендерим Bento Grid для специалистов
+                const bentoGrid = document.getElementById('collider-bento-grid');
+                if (bentoGrid) {
+                    bentoGrid.innerHTML = "";
+                    const roles = ['designer', 'programmer', 'pm', 'marketer', 'analyst', 'lawyer'];
+                    roles.forEach((role, idx) => {
+                        const specText = getMockSpec(role, resultTitle);
+                        const card = document.createElement('div');
+                        
+                        // Определяем размеры Bento-блоков (2x1, 1x1 и т.д.)
+                        // Например: дизайнер и PM занимают по 2 колонки, остальные по 1
+                        let colSpan = '1';
+                        if (role === 'designer' || role === 'pm') colSpan = '2';
+                        
+                        card.className = `bento-card bento-span-${colSpan}`;
+                        
+                        let emoji = '🎨';
+                        let roleTitle = 'Дизайнер';
+                        let borderGlow = 'rgba(139, 92, 246, 0.25)';
+                        if (role === 'programmer') { emoji = '💻'; roleTitle = 'Программист'; borderGlow = 'rgba(59, 130, 246, 0.25)'; }
+                        else if (role === 'pm') { emoji = '📋'; roleTitle = 'Проджект-менеджер'; borderGlow = 'rgba(16, 185, 129, 0.25)'; }
+                        else if (role === 'marketer') { emoji = '📢'; roleTitle = 'Маркетолог'; borderGlow = 'rgba(245, 158, 11, 0.25)'; }
+                        else if (role === 'analyst') { emoji = '📊'; roleTitle = 'Бизнес-аналитик'; borderGlow = 'rgba(236, 72, 153, 0.25)'; }
+                        else if (role === 'lawyer') { emoji = '⚖️'; roleTitle = 'Юрист'; borderGlow = 'rgba(239, 68, 68, 0.25)'; }
+
+                        card.style.borderColor = borderGlow;
+                        card.innerHTML = `
+                            <div class="bento-header" style="display: flex; align-items: center; gap: 0.5rem; margin-bottom: 0.5rem;">
+                                <span style="font-size: 1.25rem;">${emoji}</span>
+                                <strong style="font-size: 0.85rem; color: var(--text-main); font-weight: 600;">${roleTitle}</strong>
+                            </div>
+                            <div style="font-size: 0.8rem; line-height: 1.4; color: var(--text-muted); white-space: pre-wrap;">${specText.split('\n').slice(1).join('\n')}</div>
+                        `;
+                        bentoGrid.appendChild(card);
+                    });
+                }
+                
                 resultBox.style.display = "block";
                 setTimeout(() => resultBox.classList.add('show'), 50);
             }, 1500);

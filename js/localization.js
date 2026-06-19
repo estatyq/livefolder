@@ -35,6 +35,9 @@ const Translations = {
         ai_sort_label: "ИИ-сортировка по папкам",
         
         settings_title: "Настройки приложения",
+        settings_backup_title: "Резервное копирование",
+        settings_backup_export: "📥 Экспорт БД",
+        settings_backup_import: "📤 Импорт БД",
         settings_theme_label: "Тема оформления:",
         settings_lang_label: "Язык интерфейса:",
         settings_ai_mode_sub: "✨ Pro-Подписка",
@@ -134,6 +137,9 @@ const Translations = {
         ai_sort_label: "AI Auto-Sort to folders",
         
         settings_title: "App Settings",
+        settings_backup_title: "Database Backup",
+        settings_backup_export: "📥 Export DB",
+        settings_backup_import: "📤 Import DB",
         settings_theme_label: "UI Theme:",
         settings_lang_label: "Interface Language:",
         settings_ai_mode_sub: "✨ Pro-Subscription",

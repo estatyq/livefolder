@@ -295,9 +295,19 @@
                             </span>
                         </div>
                         <div id="collider-result-content" class="collider-result-content" style="display:none;">
-                            <span class="cat-tag" data-cat="Проект" style="margin-bottom: 0.5rem; display:inline-block;">⚡ Гибридный концепт</span>
+                            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 0.5rem;">
+                                <span class="cat-tag" data-cat="Проект" style="margin: 0; display:inline-block;">⚡ Гибридный концепт</span>
+                                <button class="filter-btn" style="padding: 4px 10px; font-size: 0.75rem; border-color: rgba(139, 92, 246, 0.4); background: rgba(139, 92, 246, 0.05); color: #c084fc; display: flex; align-items: center; gap: 0.25rem; cursor: pointer;" onclick="shareColliderResult()">
+                                    <span>📤 Поделиться</span>
+                                </button>
+                            </div>
                             <h3 id="result-title" class="result-title">Загрузка концепции...</h3>
-                            <p id="result-desc" style="line-height:1.5; font-size: 0.95rem; color: var(--text-main); white-space: pre-wrap;">...</p>
+                            <p id="result-desc" style="line-height:1.5; font-size: 0.95rem; color: var(--text-main); white-space: pre-wrap; margin-bottom: 1.5rem;">...</p>
+                            
+                            <!-- Bento Grid -->
+                            <div id="collider-bento-grid" class="bento-grid" style="margin-top: 1.5rem;">
+                                <!-- Спецификации команды добавятся сюда динамически -->
+                            </div>
                         </div>
                     </div>
                 </div>
@@ -719,6 +729,15 @@
                                 <button class="api-save-btn" style="width: auto; padding: 0.5rem 1rem;" onclick="setPassword()" data-i18n="settings_crypto_pwd_btn">Установить</button>
                             </div>
                             <span style="font-size: 0.7rem; color: var(--accent-gold);">* Запишите этот пароль. Без него восстановить доступ к файлам будет невозможно.</span>
+                        </div>
+
+                        <!-- Резервное копирование -->
+                        <div style="border-top: 1px dashed var(--border-color); padding-top: 1rem; margin-top: 0.5rem; display: flex; flex-direction: column; gap: 0.75rem;">
+                            <h4 style="font-size: 0.85rem; color: var(--text-main); font-weight: 600; margin: 0;" data-i18n="settings_backup_title">Резервное копирование</h4>
+                            <div style="display: flex; gap: 0.75rem; width: 100%;">
+                                <button class="filter-btn" style="flex: 1; padding: 0.5rem; font-size: 0.8rem; border-color: rgba(16, 185, 129, 0.4); background: rgba(16, 185, 129, 0.05); color: #34d399; cursor: pointer;" onclick="exportDatabase()" data-i18n="settings_backup_export">📥 Экспорт БД</button>
+                                <button class="filter-btn" style="flex: 1; padding: 0.5rem; font-size: 0.8rem; border-color: rgba(139, 92, 246, 0.4); background: rgba(139, 92, 246, 0.05); color: #c084fc; cursor: pointer;" onclick="triggerDatabaseImport()" data-i18n="settings_backup_import">📤 Импорт БД</button>
+                            </div>
                         </div>
                     </div>
                 </div>

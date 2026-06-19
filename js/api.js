@@ -559,7 +559,7 @@ ${context}
 Ответь на вопрос пользователя лаконично (3-5 предложений) на основе предоставленной информации. Если информации в папках нет, вежливо ответь, что этих данных нет, и предложи записать их. Ссылайся на папки, откуда берешь информацию.`;
 
                     const answer = await callGeminiAPI(prompt);
-                    answerPanel.innerHTML = `<strong>Ответ ИИ-Мозга:</strong><br>${answer}`;
+                    answerPanel.innerHTML = `<button class="filter-btn" style="position: absolute; top: 10px; right: 10px; padding: 2px 8px; font-size: 0.7rem; border-color: rgba(139, 92, 246, 0.4); background: rgba(139, 92, 246, 0.05); color: #c084fc; cursor: pointer; z-index: 5;" onclick="shareBrainAnswer()">📤 Поделиться</button><strong>Ответ ИИ-Мозга:</strong><br>${answer}`;
                     try { SoundSynth.playChime(); } catch(e) {}
                 } catch(err) {
                     console.error("Gemini Q&A failed:", err);
@@ -605,7 +605,7 @@ ${context}
                     if (matches.length > 0) {
                         const summary = `<strong>Найдено совпадений в архиве (оффлайн-режим):</strong><br>` + 
                                         matches.slice(0, 4).map(m => `• ${escapeHTML(m)}`).join('<br>');
-                        answerPanel.innerHTML = summary;
+                        answerPanel.innerHTML = `<button class="filter-btn" style="position: absolute; top: 10px; right: 10px; padding: 2px 8px; font-size: 0.7rem; border-color: rgba(139, 92, 246, 0.4); background: rgba(139, 92, 246, 0.05); color: #c084fc; cursor: pointer; z-index: 5;" onclick="shareBrainAnswer()">📤 Поделиться</button>` + summary;
                         try { SoundSynth.playChime(); } catch(e) {}
                     } else {
                         answerPanel.innerHTML = `<strong>Оффлайн-поиск:</strong> совпадений по ключевым словам не найдено. Пожалуйста, подключите API-ключ Gemini или перейдите в режим Подписки для семантического ИИ-ответа.`;

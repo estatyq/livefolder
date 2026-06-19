@@ -551,6 +551,7 @@
                 if (section) section.style.display = 'flex';
                 
                 closeDecryptModal();
+                await saveToFilesystem();
                 
                 // Refresh UI views
                 renderIdeas();
@@ -598,4 +599,74 @@
             
             await saveToFilesystem();
             showToast("🔒 База данных успешно зашифрована новым паролем!");
+        }
+
+        function exportDatabase() {
+            try {
+                const data = localStorage.getItem('my_life_library');
+                if (!data) {
+                    const state = {
+                        ideas: ideas,
+                        chats: chats,
+                        profile: profile
+                    };
+                    const jsonText = JSON.stringify(state, null, 2);
+                    downloadFile(jsonText, `livefolder_backup_${new Date().toISOString().slice(0,10)}.json`);
+                } else {
+                    const isEnc = data.startsWith("webcrypto:") || data.startsWith("rc4:");
+                    const ext = isEnc ? "enc" : "json";
+                    downloadFile(data, `livefolder_backup_${new Date().toISOString().slice(0,10)}.${ext}`);
+                }
+                showToast("📥 Экспорт базы данных выполнен успешно!");
+            } catch (err) {
+                console.error("Ошибка при экспорте базы данных:", err);
+                showToast("⚠️ Ошибка при экспорте базы данных!");
+            }
+        }
+
+        function downloadFile(content, fileName) {
+            const blob = new Blob([content], { type: 'application/json' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = fileName;
+            document.body.appendChild(a);
+            a.click();
+            document.body.removeChild(a);
+            URL.revokeObjectURL(url);
+        }
+
+        function triggerDatabaseImport() {
+            const input = document.createElement('input');
+            input.type = 'file';
+            input.accept = '.json,.enc';
+            input.onchange = (e) => {
+                const file = e.target.files[0];
+                if (!file) return;
+                
+                const reader = new FileReader();
+                reader.onload = async (event) => {
+                    const content = event.target.result;
+                    try {
+                        const isPending = checkAndLoadData(content);
+                        if (isPending) {
+                            showToast("🔓 Файл зашифрован. Введите пароль для разблокировки!");
+                        } else {
+                            await saveToFilesystem();
+                            renderIdeas();
+                            if (typeof renderFeed === 'function') renderFeed();
+                            if (typeof renderChatList === 'function') renderChatList();
+                            if (typeof renderCollaborations === 'function') renderCollaborations();
+                            if (typeof updateProfileUI === 'function') updateProfileUI();
+                            if (typeof updateSandboxSelector === 'function') updateSandboxSelector();
+                            showToast("📤 База данных успешно импортирована!");
+                        }
+                    } catch (err) {
+                        console.error("Ошибка при импорте базы данных:", err);
+                        alert("Ошибка импорта! Убедитесь, что файл имеет верный формат.");
+                    }
+                };
+                reader.readAsText(file);
+            };
+            input.click();
         }

@@ -1611,3 +1611,41 @@ function playTtsMessage(btn, text) {
     
     window.speechSynthesis.speak(utterance);
 }
+
+async function shareContent(title, text) {
+    if (navigator.share) {
+        try {
+            await navigator.share({
+                title: title,
+                text: text
+            });
+            showToast("📤 Успешно отправлено!");
+        } catch (err) {
+            console.log("Шеринг отменен или произошла ошибка:", err);
+        }
+    } else {
+        try {
+            await navigator.clipboard.writeText(text);
+            showToast("📋 Текст скопирован в буфер обмена!");
+        } catch (err) {
+            console.error("Не удалось скопировать текст:", err);
+            alert("Не поддерживается шеринг. Скопировано вручную:\n\n" + text);
+        }
+    }
+}
+
+function shareColliderResult() {
+    const title = document.getElementById('result-title').innerText;
+    const desc = document.getElementById('result-desc').innerText;
+    const text = `LiveFolder Collider Concept:\n\n${title}\n\n${desc}`;
+    shareContent(title, text);
+}
+
+function shareBrainAnswer() {
+    const panel = document.getElementById('brain-answer-panel');
+    if (!panel) return;
+    let text = panel.innerText || "";
+    // Clean up text
+    text = text.replace("📤 Поделиться", "").trim();
+    shareContent("Ответ ИИ-Мозга LiveFolder", text);
+}

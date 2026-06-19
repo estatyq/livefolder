@@ -1201,3 +1201,44 @@
             border-color: var(--accent-gold);
             box-shadow: 0 0 10px rgba(245, 158, 11, 0.5);
         }
+
+        /* BENTO GRID LAYOUT */
+        .bento-grid {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 1rem;
+            width: 100%;
+        }
+        
+        .bento-card {
+            background: rgba(255, 255, 255, 0.02);
+            border: 1px solid var(--border-color);
+            border-radius: 14px;
+            padding: 1.25rem;
+            transition: var(--transition-smooth);
+            box-shadow: 0 4px 15px rgba(0,0,0,0.25);
+            backdrop-filter: var(--glass-blur);
+        }
+        
+        .bento-card:hover {
+            transform: translateY(-2px);
+            background: rgba(255, 255, 255, 0.04);
+            box-shadow: 0 6px 20px rgba(0,0,0,0.4);
+        }
+        
+        .bento-span-2 {
+            grid-column: span 2;
+        }
+        
+        .bento-span-1 {
+            grid-column: span 1;
+        }
+        
+        @media (max-width: 768px) {
+            .bento-grid {
+                grid-template-columns: 1fr;
+            }
+            .bento-span-2 {
+                grid-column: span 1;
+            }
+        }
