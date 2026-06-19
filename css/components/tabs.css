@@ -540,6 +540,11 @@
                 justify-items: center;
                 gap: 3rem;
             }
+            /* Коллайдер: панель выбора и карточка результата в одну колонку,
+               иначе на узких экранах оба блока сплющены. */
+            .collider-container {
+                grid-template-columns: 1fr;
+            }
         }
 
         .oracle-intro {
