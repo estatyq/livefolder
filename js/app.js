@@ -41,7 +41,11 @@
             if (subModelSelect) subModelSelect.value = subscriptionModel;
             
             setAiConnectionMode(aiConnectionMode);
-            updateQuotaUI();
+            if (typeof syncUserBudget === 'function') {
+                syncUserBudget();
+            } else {
+                updateQuotaUI();
+            }
 
             apiProxyUrl = localStorage.getItem('api_proxy_url') || "";
             const proxyUrlInput = document.getElementById('api-proxy-url-input');

@@ -10,23 +10,32 @@
         let webgpuModelStatus = localStorage.getItem('webgpu_model_status') || 'not_downloaded'; // not_downloaded, downloading, loaded
         let rewardAdQuota = parseInt(localStorage.getItem('reward_ad_quota') || '0', 10);
 
+        // Инициализация clientId для биллинга
+        let clientId = localStorage.getItem('client_id');
+        if (!clientId) {
+            clientId = 'client_' + Math.random().toString(36).substring(2) + Date.now().toString(36);
+            localStorage.setItem('client_id', clientId);
+        }
+
+        let userBudget = {
+            plan: 'free',
+            spent: 0.0,
+            adBudget: 0.0,
+            limit: 0.0
+        };
+
         function updateQuotaUI() {
-            const limitMap = {
-                'auto': 50,
-                'grok-4.1-fast': 50,
-                'claude-5-fable': 40,
-                'gpt-5-5': 60,
-                'gemini-3-5-pro': 80,
-                'grok-4-3': 30
-            };
-            const limit = limitMap[subscriptionModel] || 40;
             const usedSpan = document.getElementById('sub-quota-text');
             const barFill = document.getElementById('sub-quota-bar-fill');
             const adText = document.getElementById('ad-quota-text');
+            const estimateDiv = document.getElementById('sub-quota-estimate');
+            
+            const spent = userBudget.spent || 0.0;
+            const limit = userBudget.limit || 0.0;
             
             if (usedSpan && barFill) {
-                usedSpan.innerText = `${subscriptionUsage} / ${limit}`;
-                const pct = Math.min(100, (subscriptionUsage / limit) * 100);
+                usedSpan.innerText = `$${spent.toFixed(4)} / $${limit.toFixed(2)}`;
+                const pct = limit > 0 ? Math.min(100, (spent / limit) * 100) : 0;
                 barFill.style.width = `${pct}%`;
                 if (pct >= 90) {
                     barFill.style.background = 'var(--accent-rose)';
@@ -34,8 +43,97 @@
                     barFill.style.background = 'linear-gradient(90deg, var(--accent-emerald) 0%, var(--accent-purple) 100%)';
                 }
             }
+
+            if (estimateDiv) {
+                const remaining = Math.max(0, limit - spent);
+                const heavyRemaining = Math.floor(remaining / 0.03);
+                const lightRemaining = Math.floor(remaining / 0.0005);
+                estimateDiv.innerText = `Осталось: ~${heavyRemaining} тяжелых или ~${lightRemaining} легких запросов`;
+            }
+
             if (adText) {
-                adText.innerText = `${rewardAdQuota} запросов`;
+                adText.innerText = `$${(userBudget.adBudget || 0.0).toFixed(2)}`;
+            }
+
+            // Sync dropdown values if they exist
+            const planSelect = document.getElementById('sub-plan-select');
+            if (planSelect && planSelect.value !== userBudget.plan) {
+                planSelect.value = userBudget.plan || 'free';
+            }
+            
+            const modelSelect = document.getElementById('sub-model-select');
+            if (modelSelect && modelSelect.value !== subscriptionModel) {
+                modelSelect.value = subscriptionModel;
+            }
+        }
+
+        async function syncUserBudget() {
+            try {
+                const host = typeof apiProxyUrl !== 'undefined' ? apiProxyUrl : '';
+                const url = (host && host.startsWith('http') ? host : window.location.origin) + `/api/budget?clientId=${clientId}`;
+                const response = await fetch(url);
+                if (response.ok) {
+                    userBudget = await response.json();
+                    filterAvailableModels(userBudget.plan || 'free');
+                    updateQuotaUI();
+                }
+            } catch (e) {
+                console.error("Failed to sync user budget:", e);
+            }
+        }
+
+        function filterAvailableModels(plan) {
+            const modelSelect = document.getElementById('sub-model-select');
+            if (!modelSelect) return;
+            
+            const planAllowedModels = {
+                'free': ['auto', 'gemini-3.5-flash'],
+                'pro': ['auto', 'gemini-3.5-flash', 'gemini-3.5-pro', 'grok-4.1-fast'],
+                'max': ['auto', 'gemini-3.5-flash', 'gemini-3.5-pro', 'gpt-5-5', 'grok-4.1-fast', 'grok-4.3', 'claude-5-fable'],
+                'ultra': ['auto', 'gemini-3.5-flash', 'gemini-3.5-pro', 'gpt-5-5', 'grok-4.1-fast', 'grok-4.3', 'claude-5-fable']
+            };
+
+            const allowed = planAllowedModels[plan] || ['auto', 'gemini-3.5-flash'];
+            
+            for (let i = 0; i < modelSelect.options.length; i++) {
+                const opt = modelSelect.options[i];
+                if (allowed.includes(opt.value)) {
+                    opt.disabled = false;
+                    opt.style.display = 'block';
+                } else {
+                    opt.disabled = true;
+                    opt.style.display = 'none';
+                }
+            }
+
+            if (!allowed.includes(subscriptionModel)) {
+                subscriptionModel = 'auto';
+                localStorage.setItem('subscription_model', 'auto');
+                modelSelect.value = 'auto';
+            }
+        }
+
+        async function onSubPlanChange(plan) {
+            try {
+                const host = typeof apiProxyUrl !== 'undefined' ? apiProxyUrl : '';
+                const url = (host && host.startsWith('http') ? host : window.location.origin) + '/api/select-plan';
+                const response = await fetch(url, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ clientId, plan })
+                });
+                if (response.ok) {
+                    userBudget = await response.json();
+                    filterAvailableModels(userBudget.plan || 'free');
+                    updateQuotaUI();
+                    showToast(`Тариф сменен на ${plan.toUpperCase()}`);
+                } else {
+                    const err = await response.text();
+                    showToast(`Ошибка смены тарифа: ${err}`);
+                }
+            } catch (e) {
+                console.error("Failed to change sub plan:", e);
+                showToast("Ошибка смены тарифа.");
             }
         }
 
@@ -528,28 +626,6 @@ document.getElementById('action-btn').addEventListener('click', () => {
             let modelToUse = localStorage.getItem('gemini_api_model') || "gemini-3.5-flash";
             
             if (aiConnectionMode === 'subscription') {
-                incrementSubscriptionUsage();
-                let systemPrefix = "";
-                if (subscriptionModel === 'claude-5-fable') {
-                    systemPrefix = "[System: Выступай в роли ИИ-модели Claude Fable 5 от Anthropic. Твой стиль — исключительно глубокий, лаконичный, точный, слегка академичный, но живой и профессиональный. Отвечай на русском языке.]\n\n";
-                    modelToUse = "gemini-3.5-pro";
-                } else if (subscriptionModel === 'gpt-5-5') {
-                    systemPrefix = "[System: Выступай в роли ИИ-модели GPT-5.5 от OpenAI. Твой стиль — структурированный, уверенный, прагматичный, прямой, с использованием списков и четких формулировок. Отвечай на русском языке.]\n\n";
-                    modelToUse = "gemini-3.5-pro";
-                } else if (subscriptionModel === 'grok-4-3') {
-                    systemPrefix = "[System: Выступай в роли ИИ-модели Grok 4.3 от xAI. Твой стиль — остроумный, ироничный, харизматичный, с долей легкого бунтарства, но при этом чрезвычайно информативный и содержательный. Отвечай на русском языке.]\n\n";
-                    modelToUse = "gemini-3.5-pro";
-                } else if (subscriptionModel === 'gemini-3-5-pro') {
-                    systemPrefix = "[System: Выступай в роли ИИ-модели Gemini 3.5 Pro от Google. Твой стиль — дружелюбный, исследовательский, с глубоким контекстным пониманием и структурированными креативными идеями. Отвечай на русском языке.]\n\n";
-                    modelToUse = "gemini-3.5-pro";
-                } else if (subscriptionModel === 'grok-4.1-fast') {
-                    systemPrefix = "[System: Выступай в роли ИИ-модели Grok 4.1 Fast от xAI. Твой стиль — быстрый, лаконичный, точный, с нативным веб-поиском. Отвечай на русском языке.]\n\n";
-                    modelToUse = "gemini-3.5-flash";
-                } else {
-                    modelToUse = "gemini-3.5-flash";
-                }
-                promptText = systemPrefix + promptText;
-
                 try {
                     const host = typeof apiProxyUrl !== 'undefined' ? apiProxyUrl : '';
                     const url = (host && host.startsWith('http') ? host : window.location.origin) + '/api/ai';
@@ -561,10 +637,16 @@ document.getElementById('action-btn').addEventListener('click', () => {
                         },
                         body: JSON.stringify({
                             prompt: promptText,
-                            model: modelToUse,
+                            model: subscriptionModel,
+                            clientId: clientId,
                             useSearch: localStorage.getItem('gemini_use_search') === 'true'
                         })
                     });
+
+                    if (response.status === 402) {
+                        showToast("⚠️ Лимит использования исчерпан. Пожалуйста, обновите тариф или посмотрите рекламу.");
+                        throw new Error("Quota exceeded (402 Payment Required)");
+                    }
 
                     if (!response.ok) {
                         const errText = await response.text();
@@ -575,6 +657,12 @@ document.getElementById('action-btn').addEventListener('click', () => {
                     if (data.error) {
                         throw new Error(data.error);
                     }
+
+                    if (data.budget) {
+                        userBudget = data.budget;
+                        updateQuotaUI();
+                    }
+
                     return data.text;
                 } catch (e) {
                     console.error("Subscription API call failed, falling back to simulation:", e);
@@ -1153,21 +1241,36 @@ ${context}
                         claimBtn.style.opacity = '1';
                         claimBtn.style.background = 'var(--accent-emerald)';
                         claimBtn.style.cursor = 'pointer';
-                        claimBtn.innerText = "Забрать награду (+15 Grok) 🏆";
+                        claimBtn.innerText = "Забрать награду (+$0.15 баланса) 🏆";
                     }
                 }
             }, 1000);
         }
 
-        function claimAdReward() {
+        async function claimAdReward() {
             try { SoundSynth.playClick(); } catch(e) {}
             const modal = document.getElementById('watch-ad-modal');
             if (modal) modal.classList.remove('active');
             
-            rewardAdQuota += 15;
-            localStorage.setItem('reward_ad_quota', rewardAdQuota);
-            updateQuotaUI();
-            
-            showToast("🎉 Начислено 15 бесплатных запросов к Grok!");
+            try {
+                const host = typeof apiProxyUrl !== 'undefined' ? apiProxyUrl : '';
+                const url = (host && host.startsWith('http') ? host : window.location.origin) + '/api/watch-ad';
+                const response = await fetch(url, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ clientId })
+                });
+                if (response.ok) {
+                    userBudget = await response.json();
+                    updateQuotaUI();
+                    showToast("🎉 Начислено +$0.15 к вашему лимиту!");
+                } else {
+                    const err = await response.text();
+                    showToast(`Не удалось зачислить награду: ${err}`);
+                }
+            } catch (e) {
+                console.error("Failed to claim ad reward:", e);
+                showToast("Ошибка соединения при начислении награды");
+            }
         }
 
