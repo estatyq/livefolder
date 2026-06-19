@@ -677,36 +677,26 @@
                 <!-- Контент: Интерактивная Карта -->
                 <div id="feed-map-view" style="display: none; width: 100%;">
                     <div id="world-map-container" class="garden-container" style="position: relative; width: 100%; background: rgba(5, 8, 22, 0.75); border: 1px solid var(--border-color); border-radius: 20px; overflow: hidden; box-shadow: inset 0 0 40px rgba(0,0,0,0.85); backdrop-filter: var(--glass-blur); display: flex; flex-direction: column;">
-                        <!-- Сама интерактивная SVG/HTML карта -->
+                        <!-- Интерактивная Canvas-карта (ultra) -->
                         <div id="world-map-canvas-container" style="position: relative; flex-grow: 1; min-height: 0; background: radial-gradient(circle at center, #0a1128 0%, #030712 100%);">
-                            <!-- Фоновая сетка координат -->
-                            <div style="position: absolute; inset: 0; background-image: radial-gradient(rgba(255,255,255,0.03) 1px, transparent 1px), linear-gradient(rgba(255,255,255,0.01) 1px, transparent 1px), linear-gradient(90deg, rgba(255,255,255,0.01) 1px, transparent 1px); background-size: 20px 20px, 100px 100px, 100px 100px; pointer-events: none;"></div>
-                            
-                            <!-- SVG Карта с контурами континентов и точками -->
-                            <svg id="world-map-svg" viewBox="0 0 1000 500" style="width: 100%; height: 100%; display: block;">
-                                <!-- Стилизованные схематичные континенты -->
-                                <g id="map-continents" fill="rgba(255,255,255,0.02)" stroke="rgba(255,255,255,0.06)" stroke-width="1.5" stroke-dasharray="2, 5">
-                                    <!-- Северная Америка -->
-                                    <path d="M 100 100 L 250 80 L 300 150 L 220 250 L 200 300 L 150 220 Z" />
-                                    <!-- Южная Америка -->
-                                    <path d="M 220 280 L 280 320 L 320 380 L 300 480 L 250 450 L 200 330 Z" />
-                                    <!-- Евразия -->
-                                    <path d="M 400 80 L 600 50 L 850 80 L 900 150 L 800 280 L 700 250 L 600 300 L 500 220 L 450 180 Z" />
-                                    <!-- Африка -->
-                                    <path d="M 450 230 L 550 220 L 600 300 L 580 380 L 520 420 L 480 300 Z" />
-                                    <!-- Австралия -->
-                                    <path d="M 800 350 L 880 340 L 900 390 L 820 420 Z" />
-                                    <!-- Гренландия -->
-                                    <path d="M 320 40 L 400 30 L 380 70 L 340 80 Z" />
-                                </g>
-                                
-                                <!-- Линии синапсов между проектами -->
-                                <g id="map-connections" stroke="rgba(139, 92, 246, 0.25)" stroke-width="1.5" stroke-dasharray="3, 6" fill="none"></g>
-                                
-                                <!-- Точки проектов на карте -->
-                                <g id="map-markers"></g>
-                            </svg>
-                            
+                            <!-- Живая карта проектов на canvas -->
+                            <canvas id="projectMapCanvas" style="position: absolute; inset: 0; width: 100%; height: 100%; display: block; cursor: grab; touch-action: none;"></canvas>
+
+                            <!-- HUD: оверлей поверх карты (клики проходят сквозь, кроме контролов) -->
+                            <div class="map-hud" style="position: absolute; inset: 0; pointer-events: none; z-index: 20;">
+                                <!-- Заголовок + счётчик проектов -->
+                                <div class="map-hud-title">
+                                    <span data-i18n="map_title">🗺️ Карта Проектов</span>
+                                    <span class="map-hud-count"><b id="map-count">0</b> <span data-i18n="map_count_suffix">проектов</span></span>
+                                </div>
+                                <!-- Сброс вида -->
+                                <button class="map-hud-reset" onclick="resetMapView()" style="pointer-events: auto;" data-i18n="map_reset">⤢ Сбросить вид</button>
+                                <!-- Легенда категорий (рендерится в JS) -->
+                                <div id="map-legend" class="map-legend" style="pointer-events: auto;"></div>
+                                <!-- Ярлык при наведении -->
+                                <div id="map-hover-label" class="map-hover-label" style="display: none;"></div>
+                            </div>
+
                             <!-- Детализация выбранного города/проекта на карте -->
                             <div id="map-card-popup" style="position: absolute; bottom: 20px; right: 20px; background: rgba(11, 15, 25, 0.95); border: 1px solid rgba(139, 92, 246, 0.3); border-radius: 12px; padding: 1.25rem; width: 300px; display: none; box-shadow: 0 15px 35px rgba(0,0,0,0.8); backdrop-filter: blur(12px); z-index: 100; color: var(--text-main);">
                                 <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 0.5rem;">

@@ -6,40 +6,84 @@ let feedSortMode = 'likes'; // 'likes' or 'newest'
 let feedSpamFilterMode = 'safe'; // 'safe', 'strict', or 'all'
 let showSpamList = false; // toggling display of spam cards
 
-// Обогащаем feedProjects географическими координатами и вакансиями/заказами
-function enrichFeedProjects() {
-    const locationsData = [
-        {
-            location: "Берлин", x: 500, y: 140,
-            collaborations: [{ id: "c1", role: "UX-Дизайнер", desc: "Проработка пиксель-арт эмоций для OLED дисплея" }],
-            orders: [{ id: "o1", task: "Написать прошивку для ESP32 чтения датчика влажности", budget: 100, status: "open" }]
-        },
-        {
-            location: "Стокгольм", x: 520, y: 110,
-            collaborations: [{ id: "c2", role: "PM / Проджект-менеджер", desc: "Координация запуска закрытого бета-теста на 50 пользователей" }],
-            orders: [{ id: "o2", task: "Интегрировать API Stripe Connect Escrow", budget: 250, status: "open" }]
-        },
-        {
-            location: "Санкт-Петербург", x: 560, y: 120,
-            collaborations: [{ id: "c3", role: "Актер озвучивания (Баритон)", desc: "Озвучивание текстов Петра Великого (около 15 минут)" }],
-            orders: [{ id: "o3", task: "Шумоочистка и монтаж аудиодорожек", budget: 50, status: "open" }]
-        }
-    ];
+// Таблица городов мира (реальные lat/lng) — для детерминированного гео-разброса
+// проектов по карте. nx/ny считаются эквидистантной проекцией (см. mapLonLatToNorm).
+const MAP_CITIES = [
+    { name: "Нью-Йорк",        lat: 40.71,  lng: -74.01 },
+    { name: "Сан-Франциско",   lat: 37.77,  lng: -122.42 },
+    { name: "Лос-Анджелес",    lat: 34.05,  lng: -118.24 },
+    { name: "Чикаго",          lat: 41.88,  lng: -87.63 },
+    { name: "Торонто",         lat: 43.65,  lng: -79.38 },
+    { name: "Мехико",          lat: 19.43,  lng: -99.13 },
+    { name: "Богота",          lat: 4.71,   lng: -74.07 },
+    { name: "Лима",            lat: -12.05, lng: -77.04 },
+    { name: "Сан-Паулу",       lat: -23.55, lng: -46.63 },
+    { name: "Буэнос-Айрес",    lat: -34.60, lng: -58.38 },
+    { name: "Лондон",          lat: 51.51,  lng: -0.13 },
+    { name: "Париж",           lat: 48.86,  lng: 2.35 },
+    { name: "Берлин",          lat: 52.52,  lng: 13.40 },
+    { name: "Амстердам",       lat: 52.37,  lng: 4.90 },
+    { name: "Мадрид",          lat: 40.42,  lng: -3.70 },
+    { name: "Рим",             lat: 41.90,  lng: 12.50 },
+    { name: "Стокгольм",       lat: 59.33,  lng: 18.07 },
+    { name: "Варшава",         lat: 52.23,  lng: 21.01 },
+    { name: "Стамбул",         lat: 41.01,  lng: 28.98 },
+    { name: "Москва",          lat: 55.75,  lng: 37.62 },
+    { name: "Санкт-Петербург", lat: 59.94,  lng: 30.31 },
+    { name: "Каир",            lat: 30.04,  lng: 31.24 },
+    { name: "Лагос",           lat: 6.52,   lng: 3.38 },
+    { name: "Найроби",         lat: -1.29,  lng: 36.82 },
+    { name: "Йоханнесбург",    lat: -26.20, lng: 28.05 },
+    { name: "Дубай",           lat: 25.20,  lng: 55.27 },
+    { name: "Тель-Авив",       lat: 32.07,  lng: 34.78 },
+    { name: "Мумбаи",          lat: 19.08,  lng: 72.88 },
+    { name: "Бангалор",        lat: 12.97,  lng: 77.59 },
+    { name: "Сингапур",        lat: 1.35,   lng: 103.82 },
+    { name: "Бангкок",         lat: 13.76,  lng: 100.50 },
+    { name: "Пекин",           lat: 39.90,  lng: 116.41 },
+    { name: "Шанхай",          lat: 31.23,  lng: 121.47 },
+    { name: "Гонконг",         lat: 22.32,  lng: 114.17 },
+    { name: "Сеул",            lat: 37.55,  lng: 126.98 },
+    { name: "Токио",           lat: 35.68,  lng: 139.69 },
+    { name: "Сидней",          lat: -33.87, lng: 151.21 },
+    { name: "Окленд",          lat: -36.85, lng: 174.76 }
+];
 
-    if (typeof feedProjects !== 'undefined') {
-        feedProjects.forEach((proj, idx) => {
-            const loc = locationsData[idx] || {
-                location: "Париж", x: 470, y: 160,
-                collaborations: [{ id: "c_gen_" + idx, role: "Дизайнер", desc: "Создание брендбука проекта" }],
-                orders: [{ id: "o_gen_" + idx, task: "Оптимизация рендеринга графики", budget: 120, status: "open" }]
-            };
-            proj.location = proj.location || loc.location;
-            proj.x = proj.x || loc.x;
-            proj.y = proj.y || loc.y;
-            proj.collaborations = proj.collaborations || loc.collaborations;
-            proj.orders = proj.orders || loc.orders;
-        });
+// Эквидистантная (цилиндрическая) проекция lat/lng -> нормализованные 0..1 координаты карты
+function mapLonLatToNorm(lng, lat) {
+    return { nx: (lng + 180) / 360, ny: (90 - lat) / 180 };
+}
+
+// Детерминированный строковый хэш (FNV-подобный) — стабильное место проекта между перезагрузками
+function mapHash(str) {
+    let h = 2166136261;
+    str = String(str || "anon");
+    for (let i = 0; i < str.length; i++) {
+        h ^= str.charCodeAt(i);
+        h = Math.imul(h, 16777619);
     }
+    return (h >>> 0);
+}
+
+// Обогащаем feedProjects гео-координатами (детерминированно) + демо-вакансиями/заказами
+function enrichFeedProjects() {
+    if (typeof feedProjects === 'undefined') return;
+
+    feedProjects.forEach((proj, idx) => {
+        const seed = mapHash(proj.id || proj.creator || ('proj' + idx));
+        const city = MAP_CITIES[seed % MAP_CITIES.length];
+        const base = mapLonLatToNorm(city.lng, city.lat);
+        // Стабильный микро-разброс вокруг города (чтобы проекты одного города не слипались)
+        const jx = (((seed >>> 8) & 0xff) / 255 - 0.5) * 0.018;
+        const jy = (((seed >>> 16) & 0xff) / 255 - 0.5) * 0.018;
+
+        proj.location = proj.location || city.name;
+        proj._nx = base.nx + jx;
+        proj._ny = base.ny + jy;
+
+        proj.collaborations = proj.collaborations || [{ id: "c_gen_" + idx, role: "Дизайнер", desc: "Создание брендбука проекта" }];
+        proj.orders = proj.orders || [{ id: "o_gen_" + idx, task: "Оптимизация рендеринга графики", budget: 120, status: "open" }];
+    });
 }
 
 // Запускаем обогащение при загрузке скрипта
@@ -141,6 +185,9 @@ function changeFeedView(view, btn) {
     // Скрыть popup карты при переключении вида
     const popup = document.getElementById('map-card-popup');
     if (popup) popup.style.display = 'none';
+
+    // Останавливаем цикл карты при уходе с неё (на карте он перезапустится ниже)
+    if (view !== 'map' && typeof stopProjectMap === 'function') stopProjectMap();
 
     // Запуск рендеринга
     if (view === 'list') {
@@ -338,103 +385,458 @@ function createFeedCard(item, isSpam = false) {
     return card;
 }
 
-function renderWorldMap() {
-    const svg = document.getElementById('world-map-svg');
-    const markersGroup = document.getElementById('map-markers');
-    const connectionsGroup = document.getElementById('map-connections');
-    if (!svg || !markersGroup || !connectionsGroup) return;
+// ===================== ULTRA «Карта Проектов» (canvas-движок) =====================
+// Живая интерактивная карта мира: гео-разброс проектов, неоновые маркеры, бегущие
+// импульсы по связям, parallax-звёзды, pan/zoom, HUD с легендой. По духу — как Сад идей.
 
-    markersGroup.innerHTML = "";
-    connectionsGroup.innerHTML = "";
+let projectMapCanvas = null, projectMapCtx = null;
+let mapAnimationId = null;
+let mapInitDone = false;
+let mapNodes = [];                 // { item, nx, ny, sx, sy, r, color, phase }
+let mapStars = [];                 // фоновое звёздное небо (parallax)
+let mapDots = [];                  // точки-силуэты континентов (нормализованные, считаются 1 раз)
+let mapPulses = [];                // бегущие огоньки по связям
+let mapView = { scale: 1, offsetX: 0, offsetY: 0 };
+let mapHoverNode = null;
+let mapSelectedId = null;
+let mapActiveCategory = null;      // активный фильтр легенды (null = все)
+let mapDpr = 1;
+let mapTick = 0;
 
-    // Отрисовка упругих связей-синапсов между ближайшими идеями на карте
-    for (let i = 0; i < feedProjects.length; i++) {
-        for (let j = i + 1; j < feedProjects.length; j++) {
-            const p1 = feedProjects[i];
-            const p2 = feedProjects[j];
-            if (p1.x && p1.y && p2.x && p2.y) {
-                const dx = p2.x - p1.x;
-                const dy = p2.y - p1.y;
-                const dist = Math.sqrt(dx * dx + dy * dy);
-                
-                // Соединяем линией, если расстояние меньше 300px
-                if (dist < 300) {
-                    const line = document.createElementNS("http://www.w3.org/2000/svg", "line");
-                    line.setAttribute("x1", p1.x);
-                    line.setAttribute("y1", p1.y);
-                    line.setAttribute("x2", p2.x);
-                    line.setAttribute("y2", p2.y);
-                    line.setAttribute("stroke", "rgba(139, 92, 246, 0.12)");
-                    connectionsGroup.appendChild(line);
+// Упрощённые контуры континентов в координатах [lng, lat] — для силуэта-точек и заливки
+const MAP_CONTINENTS = [
+    [[-168,66],[-150,71],[-95,71],[-82,52],[-64,48],[-78,26],[-97,18],[-106,23],[-124,40],[-140,58],[-165,60]], // С. Америка
+    [[-55,60],[-22,70],[-18,76],[-45,80],[-58,68]],                                                              // Гренландия
+    [[-81,9],[-60,6],[-48,-2],[-35,-7],[-40,-23],[-58,-35],[-72,-53],[-76,-30],[-81,-12]],                       // Ю. Америка
+    [[-10,36],[-2,43],[2,51],[12,54],[24,55],[30,46],[20,40],[8,37]],                                            // Европа
+    [[-17,28],[2,33],[12,33],[33,31],[44,12],[51,4],[41,-3],[37,-26],[20,-35],[12,-18],[-5,5],[-16,16]],         // Африка
+    [[26,42],[40,48],[60,62],[100,73],[145,72],[170,67],[160,55],[140,48],[125,38],[122,30],[108,18],[95,8],[78,8],[72,22],[58,38],[44,40],[33,38]], // Азия
+    [[114,-22],[131,-12],[142,-11],[151,-25],[146,-38],[129,-32],[115,-34]],                                     // Австралия
+    [[-9,50],[2,52],[2,59],[-6,58]]                                                                              // Британия (мелочь для узнаваемости)
+];
+
+function mapHexToRgba(hex, a) {
+    const h = (hex || "#10b981").replace('#', '');
+    const n = parseInt(h.length === 3 ? h.split('').map(c => c + c).join('') : h, 16);
+    return `rgba(${(n >> 16) & 255}, ${(n >> 8) & 255}, ${n & 255}, ${a})`;
+}
+
+// Точка внутри полигона (ray casting), полигон в [lng,lat]
+function mapPointInPoly(lng, lat, poly) {
+    let inside = false;
+    for (let i = 0, j = poly.length - 1; i < poly.length; j = i++) {
+        const xi = poly[i][0], yi = poly[i][1], xj = poly[j][0], yj = poly[j][1];
+        if (((yi > lat) !== (yj > lat)) && (lng < (xj - xi) * (lat - yi) / (yj - yi) + xi)) inside = !inside;
+    }
+    return inside;
+}
+
+// Один раз: сетка точек-силуэта суши (нормализованные координаты)
+function buildMapDots() {
+    mapDots = [];
+    for (let lat = 80; lat >= -56; lat -= 3.2) {
+        for (let lng = -178; lng <= 178; lng += 3.2) {
+            for (let c = 0; c < MAP_CONTINENTS.length; c++) {
+                if (mapPointInPoly(lng, lat, MAP_CONTINENTS[c])) {
+                    const p = mapLonLatToNorm(lng, lat);
+                    mapDots.push({ nx: p.nx, ny: p.ny });
+                    break;
                 }
             }
         }
     }
+}
 
-    // Отрисовка маркеров проектов
-    feedProjects.forEach(item => {
-        if (!item.x || !item.y) return;
+function buildMapStars() {
+    mapStars = [];
+    for (let i = 0; i < 140; i++) {
+        mapStars.push({
+            nx: Math.random(),
+            ny: Math.random(),
+            z: 0.25 + Math.random() * 0.75,           // глубина -> размер + parallax
+            tw: Math.random() * Math.PI * 2            // фаза мерцания
+        });
+    }
+}
 
+// Нормализованные 0..1 -> экранные CSS-пиксели с учётом вида (scale/offset)
+function mapToScreen(nx, ny) {
+    const W = projectMapCanvas.clientWidth, H = projectMapCanvas.clientHeight;
+    const baseX = nx * W;
+    const baseY = ny * H * 0.9 + H * 0.05;            // небольшие вертикальные поля
+    const cx = W / 2, cy = H / 2;
+    return {
+        x: (baseX - cx) * mapView.scale + cx + mapView.offsetX,
+        y: (baseY - cy) * mapView.scale + cy + mapView.offsetY
+    };
+}
+
+// Пересобрать узлы из feedProjects (на init и при изменениях ленты)
+function rebuildMapNodes() {
+    mapNodes = [];
+    if (typeof feedProjects === 'undefined') return;
+    feedProjects.forEach((item, i) => {
+        if (typeof item._nx !== 'number') return;     // на случай, если enrich ещё не отработал
         const color = categoryColors[item.category] || "#10b981";
-
-        // Группа маркера
-        const g = document.createElementNS("http://www.w3.org/2000/svg", "g");
-        g.setAttribute("class", "map-marker-node");
-        g.setAttribute("style", `color: ${color};`);
-        g.onclick = () => showMapPopup(item.id);
-
-        // Всплывающая подсказка-текст при наведении на маркер в SVG
-        const title = document.createElementNS("http://www.w3.org/2000/svg", "title");
-        title.textContent = `${item.creator}: ${item.text.substring(0, 40)}... (📍 ${item.location})`;
-        g.appendChild(title);
-
-        // Пульсирующее внешнее кольцо (нативная SMIL-анимация)
-        const pulse = document.createElementNS("http://www.w3.org/2000/svg", "circle");
-        pulse.setAttribute("cx", item.x);
-        pulse.setAttribute("cy", item.y);
-        pulse.setAttribute("r", "4");
-        pulse.setAttribute("fill", "none");
-        pulse.setAttribute("stroke", color);
-        pulse.setAttribute("stroke-width", "1.5");
-
-        const animRadius = document.createElementNS("http://www.w3.org/2000/svg", "animate");
-        animRadius.setAttribute("attributeName", "r");
-        animRadius.setAttribute("from", "4");
-        animRadius.setAttribute("to", "24");
-        animRadius.setAttribute("dur", "2.5s");
-        animRadius.setAttribute("repeatCount", "indefinite");
-        pulse.appendChild(animRadius);
-
-        const animOpacity = document.createElementNS("http://www.w3.org/2000/svg", "animate");
-        animOpacity.setAttribute("attributeName", "opacity");
-        animOpacity.setAttribute("from", "0.9");
-        animOpacity.setAttribute("to", "0");
-        animOpacity.setAttribute("dur", "2.5s");
-        animOpacity.setAttribute("repeatCount", "indefinite");
-        pulse.appendChild(animOpacity);
-
-        g.appendChild(pulse);
-
-        // Внешнее кольцо подсветки
-        const ring = document.createElementNS("http://www.w3.org/2000/svg", "circle");
-        ring.setAttribute("cx", item.x);
-        ring.setAttribute("cy", item.y);
-        ring.setAttribute("r", "8");
-        ring.setAttribute("fill", "rgba(0,0,0,0.4)");
-        ring.setAttribute("stroke", color);
-        ring.setAttribute("stroke-width", "2");
-        g.appendChild(ring);
-
-        // Ядро маркера
-        const core = document.createElementNS("http://www.w3.org/2000/svg", "circle");
-        core.setAttribute("cx", item.x);
-        core.setAttribute("cy", item.y);
-        core.setAttribute("r", "4");
-        core.setAttribute("fill", color);
-        g.appendChild(core);
-
-        markersGroup.appendChild(g);
+        const likes = item.likes || 0;
+        mapNodes.push({
+            item, nx: item._nx, ny: item._ny, sx: 0, sy: 0,
+            r: 4 + Math.min(8, likes / 18),
+            color, phase: (mapHash(item.id || ('n' + i)) % 1000) / 1000 * Math.PI * 2
+        });
     });
+}
+
+function resizeMapCanvas() {
+    if (!projectMapCanvas) return;
+    mapDpr = window.devicePixelRatio || 1;
+    const w = projectMapCanvas.clientWidth, h = projectMapCanvas.clientHeight;
+    projectMapCanvas.width = Math.max(1, Math.round(w * mapDpr));
+    projectMapCanvas.height = Math.max(1, Math.round(h * mapDpr));
+    projectMapCtx.setTransform(mapDpr, 0, 0, mapDpr, 0, 0);
+}
+
+function resetMapView() {
+    try { SoundSynth.playClick(); } catch (e) {}
+    mapView = { scale: 1, offsetX: 0, offsetY: 0 };
+}
+
+// Лёгкий доступ к переводу для строк, рендерящихся из JS (с фолбэком)
+function mapT(key, fallback) {
+    const lang = localStorage.getItem('life_folder_lang') || 'ru';
+    return (typeof Translations !== 'undefined' && Translations[lang] && Translations[lang][key]) || fallback;
+}
+
+function renderMapLegend() {
+    const box = document.getElementById('map-legend');
+    if (!box) return;
+    const counts = {};
+    mapNodes.forEach(n => { const c = n.item.category || '—'; counts[c] = (counts[c] || 0) + 1; });
+    const cats = Object.keys(counts).sort((a, b) => counts[b] - counts[a]);
+
+    let html = `<button class="map-legend-chip${mapActiveCategory === null ? ' active' : ''}" onclick="toggleMapCategory(null)">`
+             + `<span class="map-legend-dot" style="background:linear-gradient(135deg,#a78bfa,#34d399);"></span>`
+             + `${escapeHTML(mapT('map_legend_all', 'Все'))} <b>${mapNodes.length}</b></button>`;
+    cats.forEach(cat => {
+        const color = categoryColors[cat] || "#10b981";
+        const active = mapActiveCategory === cat;
+        html += `<button class="map-legend-chip${active ? ' active' : ''}" onclick="toggleMapCategory('${escAttr(cat)}')">`
+             + `<span class="map-legend-dot" style="background:${color};box-shadow:0 0 8px ${color};"></span>`
+             + `${escapeHTML(cat)} <b>${counts[cat]}</b></button>`;
+    });
+    box.innerHTML = html;
+
+    const countEl = document.getElementById('map-count');
+    if (countEl) countEl.innerText = mapNodes.length;
+}
+
+function toggleMapCategory(cat) {
+    try { SoundSynth.playClick(); } catch (e) {}
+    mapActiveCategory = (cat === mapActiveCategory) ? null : cat;
+    renderMapLegend();
+}
+
+function mapNodeActive(node) {
+    return mapActiveCategory === null || node.item.category === mapActiveCategory;
+}
+
+// Точка входа (имя сохранено ради существующих вызовов в changeFeedView/like/fork)
+function renderWorldMap() {
+    projectMapCanvas = document.getElementById('projectMapCanvas');
+    if (!projectMapCanvas) return;
+    projectMapCtx = projectMapCanvas.getContext('2d');
+
+    if (typeof enrichFeedProjects === 'function') enrichFeedProjects();
+    rebuildMapNodes();
+    renderMapLegend();
+
+    if (!mapInitDone) {
+        buildMapDots();
+        buildMapStars();
+        attachMapListeners();
+        window.addEventListener('resize', () => { if (currentFeedView === 'map') resizeMapCanvas(); });
+        mapInitDone = true;
+    }
+    resizeMapCanvas();
+
+    if (!mapAnimationId) animateProjectMap();
+}
+
+function stopProjectMap() {
+    if (mapAnimationId) { cancelAnimationFrame(mapAnimationId); mapAnimationId = null; }
+}
+
+function animateProjectMap() {
+    // Крутим цикл только пока открыта именно карта Мастерской Мира
+    const activeTab = document.querySelector('.tab-content.active');
+    if (!projectMapCanvas || !activeTab || activeTab.id !== 'tab-feed' || currentFeedView !== 'map') {
+        stopProjectMap();
+        return;
+    }
+    mapAnimationId = requestAnimationFrame(animateProjectMap);
+    mapTick++;
+
+    const ctx = projectMapCtx;
+    const W = projectMapCanvas.clientWidth, H = projectMapCanvas.clientHeight;
+    ctx.clearRect(0, 0, W, H);
+
+    // 1) Звёздное небо с parallax (смещается слабее самой карты)
+    for (const s of mapStars) {
+        const px = s.nx * W + mapView.offsetX * s.z * 0.4;
+        const py = s.ny * H + mapView.offsetY * s.z * 0.4;
+        const wx = ((px % W) + W) % W, wy = ((py % H) + H) % H;
+        const tw = 0.35 + 0.45 * (0.5 + 0.5 * Math.sin(mapTick * 0.03 + s.tw));
+        ctx.beginPath();
+        ctx.arc(wx, wy, s.z * 1.3, 0, Math.PI * 2);
+        ctx.fillStyle = `rgba(180, 200, 255, ${tw * s.z})`;
+        ctx.fill();
+    }
+
+    // 2) Силуэт континентов (точки-сетка) + мягкая заливка
+    ctx.fillStyle = "rgba(120, 150, 230, 0.10)";
+    for (const d of mapDots) {
+        const p = mapToScreen(d.nx, d.ny);
+        if (p.x < -20 || p.x > W + 20 || p.y < -20 || p.y > H + 20) continue;
+        ctx.fillRect(p.x, p.y, 1.6 * mapView.scale, 1.6 * mapView.scale);
+    }
+
+    // 3) Связи между близкими проектами + бегущие импульсы
+    const thr = 0.16;
+    for (let i = 0; i < mapNodes.length; i++) {
+        const a = mapNodes[i];
+        if (!mapNodeActive(a)) continue;
+        for (let j = i + 1; j < mapNodes.length; j++) {
+            const b = mapNodes[j];
+            if (!mapNodeActive(b)) continue;
+            const dx = a.nx - b.nx, dy = a.ny - b.ny;
+            const dist = Math.sqrt(dx * dx + dy * dy);
+            if (dist >= thr) continue;
+            const pa = mapToScreen(a.nx, a.ny), pb = mapToScreen(b.nx, b.ny);
+            const alpha = (1 - dist / thr) * 0.32;
+            const grad = ctx.createLinearGradient(pa.x, pa.y, pb.x, pb.y);
+            grad.addColorStop(0, mapHexToRgba(a.color, alpha));
+            grad.addColorStop(1, mapHexToRgba(b.color, alpha));
+            ctx.strokeStyle = grad;
+            ctx.lineWidth = 1;
+            ctx.setLineDash([4, 7]);
+            ctx.lineDashOffset = -mapTick * 0.6;
+            ctx.beginPath(); ctx.moveTo(pa.x, pa.y); ctx.lineTo(pb.x, pb.y); ctx.stroke();
+            ctx.setLineDash([]);
+            // изредка запускаем импульс
+            if (mapPulses.length < 60 && Math.random() < 0.004) {
+                mapPulses.push({ a, b, t: 0, speed: 0.012 + Math.random() * 0.02, color: a.color });
+            }
+        }
+    }
+
+    // импульсы
+    for (let i = mapPulses.length - 1; i >= 0; i--) {
+        const pl = mapPulses[i];
+        pl.t += pl.speed;
+        if (pl.t >= 1 || !mapNodeActive(pl.a) || !mapNodeActive(pl.b)) { mapPulses.splice(i, 1); continue; }
+        const pa = mapToScreen(pl.a.nx, pl.a.ny), pb = mapToScreen(pl.b.nx, pl.b.ny);
+        const x = pa.x + (pb.x - pa.x) * pl.t, y = pa.y + (pb.y - pa.y) * pl.t;
+        ctx.beginPath(); ctx.arc(x, y, 2.2, 0, Math.PI * 2);
+        ctx.fillStyle = mapHexToRgba(pl.color, 0.9);
+        ctx.shadowColor = pl.color; ctx.shadowBlur = 10;
+        ctx.fill(); ctx.shadowBlur = 0;
+    }
+
+    // 4) Маркеры проектов
+    for (const n of mapNodes) {
+        const p = mapToScreen(n.nx, n.ny);
+        n.sx = p.x; n.sy = p.y;
+        const dim = !mapNodeActive(n);
+        const baseA = dim ? 0.18 : 1;
+        const isHover = mapHoverNode === n;
+        const isSel = mapSelectedId === n.item.id;
+        const r = (n.r + (isHover ? 3 : 0)) * Math.max(0.8, Math.min(1.4, mapView.scale));
+
+        // мягкое свечение
+        const glow = ctx.createRadialGradient(p.x, p.y, 0, p.x, p.y, r * 5);
+        glow.addColorStop(0, mapHexToRgba(n.color, 0.45 * baseA));
+        glow.addColorStop(1, mapHexToRgba(n.color, 0));
+        ctx.fillStyle = glow;
+        ctx.beginPath(); ctx.arc(p.x, p.y, r * 5, 0, Math.PI * 2); ctx.fill();
+
+        // пульсирующее кольцо
+        const pulseR = r + 4 + 8 * (0.5 + 0.5 * Math.sin(mapTick * 0.05 + n.phase));
+        ctx.strokeStyle = mapHexToRgba(n.color, 0.25 * baseA);
+        ctx.lineWidth = 1.2;
+        ctx.beginPath(); ctx.arc(p.x, p.y, pulseR, 0, Math.PI * 2); ctx.stroke();
+
+        // кольцо выбора/наведения
+        if ((isSel || isHover) && !dim) {
+            ctx.strokeStyle = "rgba(255,255,255,0.85)";
+            ctx.lineWidth = 2;
+            ctx.beginPath(); ctx.arc(p.x, p.y, r + 6, 0, Math.PI * 2); ctx.stroke();
+        }
+
+        // ядро
+        ctx.beginPath(); ctx.arc(p.x, p.y, r, 0, Math.PI * 2);
+        ctx.fillStyle = mapHexToRgba(n.color, baseA);
+        ctx.shadowColor = n.color; ctx.shadowBlur = dim ? 0 : 12;
+        ctx.fill(); ctx.shadowBlur = 0;
+        ctx.lineWidth = 1.5;
+        ctx.strokeStyle = `rgba(255,255,255,${0.7 * baseA})`;
+        ctx.beginPath(); ctx.arc(p.x, p.y, r, 0, Math.PI * 2); ctx.stroke();
+    }
+}
+
+// ---- Взаимодействие: hover / click / drag / zoom (мышь + тач) ----
+let mapDrag = { active: false, moved: false, startX: 0, startY: 0, ox: 0, oy: 0 };
+let mapPinch = { active: false, dist: 0, scale: 1 };
+
+function mapEventPos(e) {
+    const rect = projectMapCanvas.getBoundingClientRect();
+    const src = (e.touches && e.touches[0]) ? e.touches[0] : e;
+    return { x: src.clientX - rect.left, y: src.clientY - rect.top };
+}
+
+function mapPickNode(x, y) {
+    let best = null, bestD = 16 * 16;
+    for (const n of mapNodes) {
+        if (!mapNodeActive(n)) continue;
+        const dx = n.sx - x, dy = n.sy - y, d = dx * dx + dy * dy;
+        if (d < bestD) { bestD = d; best = n; }
+    }
+    return best;
+}
+
+function mapZoomAt(factor, cx, cy) {
+    const newScale = Math.max(0.5, Math.min(4, mapView.scale * factor));
+    const k = newScale / mapView.scale;
+    // удерживаем точку (cx,cy) на месте при зуме
+    mapView.offsetX = cx - (cx - mapView.offsetX) * k;
+    mapView.offsetY = cy - (cy - mapView.offsetY) * k;
+    mapView.scale = newScale;
+}
+
+function positionMapPopup(node) {
+    const popup = document.getElementById('map-card-popup');
+    const container = document.getElementById('world-map-canvas-container');
+    if (!popup || !container || !node) return;
+    const cw = container.clientWidth, ch = container.clientHeight;
+    const pw = 300, ph = popup.offsetHeight || 200;
+    let left = node.sx + 18, top = node.sy - ph / 2;
+    if (left + pw > cw - 10) left = node.sx - pw - 18;
+    left = Math.max(10, Math.min(cw - pw - 10, left));
+    top = Math.max(10, Math.min(ch - ph - 10, top));
+    popup.style.left = left + 'px';
+    popup.style.top = top + 'px';
+    popup.style.right = 'auto';
+    popup.style.bottom = 'auto';
+}
+
+function attachMapListeners() {
+    const cv = projectMapCanvas;
+    if (!cv) return;
+
+    cv.addEventListener('mousemove', (e) => {
+        const pos = mapEventPos(e);
+        if (mapDrag.active) {
+            mapView.offsetX = mapDrag.ox + (pos.x - mapDrag.startX);
+            mapView.offsetY = mapDrag.oy + (pos.y - mapDrag.startY);
+            if (Math.abs(pos.x - mapDrag.startX) + Math.abs(pos.y - mapDrag.startY) > 4) mapDrag.moved = true;
+            return;
+        }
+        const n = mapPickNode(pos.x, pos.y);
+        mapHoverNode = n;
+        const label = document.getElementById('map-hover-label');
+        if (n && label) {
+            label.style.display = 'block';
+            label.innerHTML = `📍 ${escapeHTML(n.item.location || '—')} · ${escapeHTML(n.item.creator || '@аноним')}`;
+            label.style.left = Math.min(pos.x + 14, cv.clientWidth - 180) + 'px';
+            label.style.top = (pos.y + 14) + 'px';
+        } else if (label) {
+            label.style.display = 'none';
+        }
+        cv.style.cursor = n ? 'pointer' : 'grab';
+    });
+
+    cv.addEventListener('mousedown', (e) => {
+        const pos = mapEventPos(e);
+        mapDrag = { active: true, moved: false, startX: pos.x, startY: pos.y, ox: mapView.offsetX, oy: mapView.offsetY };
+        cv.style.cursor = 'grabbing';
+    });
+
+    window.addEventListener('mouseup', (e) => {
+        if (!mapDrag.active) return;
+        const wasMoved = mapDrag.moved;
+        mapDrag.active = false;
+        if (cv) cv.style.cursor = 'grab';
+        if (wasMoved || !projectMapCanvas) return;
+        const pos = mapEventPos(e);
+        const n = mapPickNode(pos.x, pos.y);
+        if (n) {
+            mapSelectedId = n.item.id;
+            showMapPopup(n.item.id);
+            positionMapPopup(n);
+        } else {
+            mapSelectedId = null;
+            const popup = document.getElementById('map-card-popup');
+            if (popup) popup.style.display = 'none';
+        }
+    });
+
+    cv.addEventListener('mouseleave', () => {
+        mapHoverNode = null;
+        const label = document.getElementById('map-hover-label');
+        if (label) label.style.display = 'none';
+    });
+
+    cv.addEventListener('wheel', (e) => {
+        e.preventDefault();
+        const pos = mapEventPos(e);
+        mapZoomAt(e.deltaY < 0 ? 1.12 : 1 / 1.12, pos.x, pos.y);
+    }, { passive: false });
+
+    // Тач: 1 палец — pan/tap, 2 пальца — pinch-zoom
+    cv.addEventListener('touchstart', (e) => {
+        if (e.touches.length === 2) {
+            const dx = e.touches[0].clientX - e.touches[1].clientX;
+            const dy = e.touches[0].clientY - e.touches[1].clientY;
+            mapPinch = { active: true, dist: Math.hypot(dx, dy), scale: mapView.scale };
+        } else if (e.touches.length === 1) {
+            const pos = mapEventPos(e);
+            mapDrag = { active: true, moved: false, startX: pos.x, startY: pos.y, ox: mapView.offsetX, oy: mapView.offsetY };
+        }
+    }, { passive: true });
+
+    cv.addEventListener('touchmove', (e) => {
+        if (mapPinch.active && e.touches.length === 2) {
+            const dx = e.touches[0].clientX - e.touches[1].clientX;
+            const dy = e.touches[0].clientY - e.touches[1].clientY;
+            const d = Math.hypot(dx, dy);
+            const rect = cv.getBoundingClientRect();
+            const cx = (e.touches[0].clientX + e.touches[1].clientX) / 2 - rect.left;
+            const cy = (e.touches[0].clientY + e.touches[1].clientY) / 2 - rect.top;
+            const target = Math.max(0.5, Math.min(4, mapPinch.scale * (d / mapPinch.dist)));
+            mapZoomAt(target / mapView.scale, cx, cy);
+        } else if (mapDrag.active && e.touches.length === 1) {
+            const pos = mapEventPos(e);
+            mapView.offsetX = mapDrag.ox + (pos.x - mapDrag.startX);
+            mapView.offsetY = mapDrag.oy + (pos.y - mapDrag.startY);
+            if (Math.abs(pos.x - mapDrag.startX) + Math.abs(pos.y - mapDrag.startY) > 6) mapDrag.moved = true;
+        }
+    }, { passive: true });
+
+    cv.addEventListener('touchend', (e) => {
+        if (mapPinch.active && e.touches.length < 2) mapPinch.active = false;
+        if (mapDrag.active && e.touches.length === 0) {
+            const wasMoved = mapDrag.moved;
+            mapDrag.active = false;
+            if (!wasMoved) {
+                const n = mapPickNode(mapDrag.startX, mapDrag.startY);
+                if (n) { mapSelectedId = n.item.id; showMapPopup(n.item.id); positionMapPopup(n); }
+                else {
+                    mapSelectedId = null;
+                    const popup = document.getElementById('map-card-popup');
+                    if (popup) popup.style.display = 'none';
+                }
+            }
+        }
+    }, { passive: true });
 }
 
 function showMapPopup(id) {

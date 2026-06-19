@@ -1323,27 +1323,64 @@
             transform: translateY(-2px);
         }
 
-        /* КАРТА И КОЛЛАБОРАЦИИ (МАСТЕРСКАЯ МИРА) */
-        @keyframes mapPulse {
-            0% { r: 5; opacity: 0.9; }
-            50% { r: 15; opacity: 0.4; }
-            100% { r: 25; opacity: 0; }
+        /* КАРТА И КОЛЛАБОРАЦИИ (МАСТЕРСКАЯ МИРА) — ULTRA canvas-карта */
+        #world-map-container { height: clamp(420px, 64vh, 760px); }
+        #projectMapCanvas { cursor: grab; }
+        #projectMapCanvas:active { cursor: grabbing; }
+
+        /* HUD-заголовок (слева сверху) */
+        .map-hud-title {
+            position: absolute; top: 14px; left: 16px;
+            display: flex; flex-direction: column; gap: 2px;
+            font-weight: 700; font-size: 0.95rem; color: var(--text-main);
+            text-shadow: 0 2px 8px rgba(0,0,0,0.8); pointer-events: none;
         }
-        .map-pulse-ring {
-            transform-origin: center;
-            animation: mapPulse 2.5s infinite ease-out;
-            pointer-events: none;
+        .map-hud-count { font-size: 0.72rem; font-weight: 600; color: var(--text-muted); }
+        .map-hud-count b { color: var(--accent-emerald); }
+
+        /* Кнопка сброса вида (справа сверху) */
+        .map-hud-reset {
+            position: absolute; top: 14px; right: 16px;
+            padding: 6px 12px; font-size: 0.75rem; font-weight: 600;
+            color: var(--text-main); cursor: pointer;
+            background: rgba(11, 15, 25, 0.7); backdrop-filter: blur(8px);
+            border: 1px solid rgba(139, 92, 246, 0.35); border-radius: 8px;
+            transition: background 0.2s, transform 0.15s, border-color 0.2s;
         }
-        .map-marker-node {
-            cursor: pointer;
-            transition: transform 0.2s ease, filter 0.2s ease;
+        .map-hud-reset:hover {
+            background: rgba(139, 92, 246, 0.22); border-color: rgba(139, 92, 246, 0.6);
+            transform: translateY(-1px);
         }
-        .map-marker-node:hover {
-            transform: scale(1.25);
-            filter: drop-shadow(0 0 8px currentColor);
+
+        /* Легенда категорий (слева снизу) */
+        .map-legend {
+            position: absolute; bottom: 14px; left: 16px; right: 16px;
+            display: flex; flex-wrap: wrap; gap: 6px; align-items: center;
+            max-height: 40%; overflow: auto;
         }
-        .map-marker-node:hover circle {
-            fill: #ffffff !important;
+        .map-legend-chip {
+            display: inline-flex; align-items: center; gap: 6px;
+            padding: 4px 10px; font-size: 0.72rem; font-weight: 600;
+            color: var(--text-muted); cursor: pointer;
+            background: rgba(11, 15, 25, 0.72); backdrop-filter: blur(8px);
+            border: 1px solid rgba(255,255,255,0.08); border-radius: 999px;
+            transition: color 0.2s, border-color 0.2s, background 0.2s, transform 0.12s;
+        }
+        .map-legend-chip:hover { transform: translateY(-1px); color: var(--text-main); }
+        .map-legend-chip.active {
+            color: #ffffff; border-color: rgba(167, 139, 250, 0.7);
+            background: rgba(139, 92, 246, 0.22);
+        }
+        .map-legend-chip b { color: var(--text-main); font-weight: 700; }
+        .map-legend-dot { width: 9px; height: 9px; border-radius: 50%; flex-shrink: 0; }
+
+        /* Ярлык при наведении на маркер */
+        .map-hover-label {
+            position: absolute; z-index: 30; pointer-events: none;
+            padding: 5px 10px; font-size: 0.72rem; font-weight: 600; white-space: nowrap;
+            color: var(--text-main); background: rgba(11, 15, 25, 0.92);
+            border: 1px solid rgba(139, 92, 246, 0.4); border-radius: 8px;
+            box-shadow: 0 8px 20px rgba(0,0,0,0.6); backdrop-filter: blur(8px);
         }
         .collab-card {
             background: rgba(17, 24, 39, 0.45);
