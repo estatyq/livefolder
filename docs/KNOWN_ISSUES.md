@@ -28,6 +28,19 @@
 | 10 | `db.js connectFolder` / `app.js` welcome | «Подключить папку» падало с непонятным алертом в Firefox/Safari/мобилке (нет `showDirectoryPicker`); отмена диалога тоже пугала «демо-режимом» | Добавлен feature-detect `window.showDirectoryPicker`; понятный toast; отмена (`AbortError`) больше не алертит; кнопка «Подключить папку» прячется на неподдерживаемых браузерах |
 | 11 | `css/layout.css`, `base.css` | Контент упирался в 1200px — на широких экранах блоки «обрубками» с пустым пространством по бокам | Ширина увеличена до 1440px, сайдбар 260px |
 | 12 | `css/layout.css` + `index.html` | Внутренние 2-колоночные сетки (дайджесты `300px 1fr`, sandbox IDE `140px 1fr`, коллаб `2fr 1fr`, чаты `280px 1fr`) не схлопывались на мобиле → наезжали/обрезались | На ≤768px складываются в одну колонку (`!important`, т.к. инлайн-стили); мессенджер получил адаптивную высоту |
+| 13 | `app.js` `addThought()` | **Потеря данных:** `input.value=""` стоял ДО `await saveToFilesystem()`. Если сохранение падало (`QuotaExceededError` localStorage — частый случай с аудио-base64 / большим архивом), текст уже стёрт, запись не отрисована и не записана на диск → мысль терялась | Очистка поля только после успешного `await`; при ошибке — откат `ideas` по `pushedId`, текст остаётся, тост. Кнопки блокируются на время операции (`setArchiveBusy`) → нет дублей |
+| 14 | `index.html` `tab-archive` | Блоки «Записать мысль» и «Спросить Цифровой Мозг» дублировали один UI-паттерн (панель + один инпут) | Объединены в один блок: общее поле, две кнопки (Сохранить / Спросить мозг). `askDigitalBrain()` берёт текст из `thought-input`, сохраняет вопрос как мысль (`category:"Вопросы"`, `isQuestion:true`); вопросы исключены из базы знаний мозга |
+
+## iOS-подготовка (сессия 2026-06-20)
+
+| # | Файл | Что сделано / грабли |
+|---|---|---|
+| i1 | `css/base.css`, `css/layout.css` | Добавлены `env(safe-area-inset-*)` в шапку/контейнеры/мобильный сайдбар. `env()` = 0 без вырезов → безопасно для Android/десктопа. Глобальный `viewport-fit=cover` уже стоял |
+| i2 | `ios/App/App/Info.plist` | Добавлены `NSMicrophoneUsageDescription` (**без неё iOS крашит** при доступе к микрофону для аудио-заметок), `NSSpeechRecognition/Camera/PhotoLibrary`. `UIViewControllerBasedStatusBarAppearance=false` + `UIStatusBarStyleLightContent` (светлый статус-бар под тёмную тему) |
+| i3 | `app.js` `applyPlatformQuirks()` | **Грабли:** `applyTheme()` делает `document.body.className=""` → класс платформы на `<body>` затрётся. Класс вешается на `document.documentElement`. **WKWebView на iOS не имеет `webkitSpeechRecognition`** → кнопки голосового ввода текстом (`.speech-input-btn`: архив `#mic-btn`, чат `#chat-dict-btn`) прячутся, если API недоступен. Аудиозапись `🎤` (MediaRecorder) работает и остаётся |
+
+> Синк в iOS-проект: `npx cap copy ios` (НЕ `cap sync` — он дёргает `pod install`, требующий macOS/CocoaPods).
+> Реальный запуск/тест на устройстве невозможен на Windows — нужен Mac + Xcode + iPhone.
 
 ## Ложные срабатывания (проверено — НЕ баги)
 Авто-анализ ранее предлагал эти «баги»; ручная проверка показала, что они корректны:
