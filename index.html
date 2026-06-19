@@ -869,6 +869,143 @@
                 </div>
             </section>
 
+            <!-- ВКЛАДКА: ПОДПИСКА -->
+            <section id="tab-subscription" class="tab-content">
+                <!-- Premium Header Hero Card -->
+                <div class="premium-hero-card">
+                    <div class="premium-hero-glow"></div>
+                    <div class="premium-hero-content">
+                        <h2 class="premium-hero-title"><span data-i18n="sub_title">✨ LiveFolder PRO Подписка</span></h2>
+                        <p class="premium-hero-subtitle" data-i18n="sub_desc">Умный роутер моделей ИИ, расширенный лимит запросов и приоритетный доступ без задержек.</p>
+                    </div>
+                </div>
+
+                <!-- Tariff Cards Grid -->
+                <div class="subscription-tariffs-grid">
+                    <!-- Tariff Card Free -->
+                    <div class="tariff-card select-card-free" onclick="selectPlanCard('free')">
+                        <div class="tariff-badge">FREE</div>
+                        <div class="tariff-icon">🆓</div>
+                        <h3 class="tariff-name" data-i18n="sub_free_title">Free Тариф</h3>
+                        <div class="tariff-price">$0.00 <span class="tariff-period">/мес</span></div>
+                        <p class="tariff-desc" data-i18n="sub_free_desc">Подходит для ознакомления или работы со своим API-ключом.</p>
+                        <div class="tariff-limit"><span data-i18n="sub_limit_label">Лимит: </span>$0.00</div>
+                        <button class="tariff-select-btn" data-i18n="sub_select_btn">Выбрать</button>
+                    </div>
+                    
+                    <!-- Tariff Card Pro -->
+                    <div class="tariff-card select-card-pro" onclick="selectPlanCard('pro')">
+                        <div class="tariff-badge pro">POPULAR</div>
+                        <div class="tariff-icon">⭐</div>
+                        <h3 class="tariff-name" data-i18n="sub_pro_title">Pro Тариф</h3>
+                        <div class="tariff-price">$4.99 <span class="tariff-period">/мес</span></div>
+                        <p class="tariff-desc" data-i18n="sub_pro_desc">Идеально для ежедневной работы. Claude Flash, Grok Fast и роутер.</p>
+                        <div class="tariff-limit"><span data-i18n="sub_limit_label">Лимит: </span>$3.50</div>
+                        <button class="tariff-select-btn" data-i18n="sub_select_btn">Выбрать</button>
+                    </div>
+
+                    <!-- Tariff Card Max -->
+                    <div class="tariff-card select-card-max" onclick="selectPlanCard('max')">
+                        <div class="tariff-badge max">POWER</div>
+                        <div class="tariff-icon">💎</div>
+                        <h3 class="tariff-name" data-i18n="sub_max_title">Max Тариф</h3>
+                        <div class="tariff-price">$19.99 <span class="tariff-period">/мес</span></div>
+                        <p class="tariff-desc" data-i18n="sub_max_desc">Для продвинутых пользователей. Claude Opus, GPT-5.5, Grok 4.3.</p>
+                        <div class="tariff-limit"><span data-i18n="sub_limit_label">Лимит: </span>$15.00</div>
+                        <button class="tariff-select-btn" data-i18n="sub_select_btn">Выбрать</button>
+                    </div>
+
+                    <!-- Tariff Card Ultra -->
+                    <div class="tariff-card select-card-ultra" onclick="selectPlanCard('ultra')">
+                        <div class="tariff-badge ultra">UNLIMITED</div>
+                        <div class="tariff-icon">🚀</div>
+                        <h3 class="tariff-name" data-i18n="sub_ultra_title">Ultra Тариф</h3>
+                        <div class="tariff-price">$99.99 <span class="tariff-period">/мес</span></div>
+                        <p class="tariff-desc" data-i18n="sub_ultra_desc">Для разработчиков и команд. Максимальные лимиты и приоритет.</p>
+                        <div class="tariff-limit"><span data-i18n="sub_limit_label">Лимит: </span>$75.00</div>
+                        <button class="tariff-select-btn" data-i18n="sub_select_btn">Выбрать</button>
+                    </div>
+                </div>
+
+                <!-- Hidden standard select element to maintain JS compatibility -->
+                <div style="display: none;">
+                    <select id="sub-plan-select" onchange="onSubPlanChange(this.value)">
+                        <option value="free">free</option>
+                        <option value="pro">pro</option>
+                        <option value="max">max</option>
+                        <option value="ultra">ultra</option>
+                    </select>
+                </div>
+
+                <!-- Details Grid -->
+                <div class="card-grid" style="grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 1.5rem; width: 100%; margin-top: 1.5rem;">
+                    
+                    <!-- API Config Card -->
+                    <div class="ideation-card premium-card" style="padding: 1.5rem; display: flex; flex-direction: column; gap: 1.25rem; position: relative; overflow: hidden;">
+                        <h3 class="card-title" data-i18n="sub_model_card_title" style="margin-bottom: 0.5rem; border-bottom: 1px solid rgba(255,255,255,0.06); padding-bottom: 0.5rem; color: #fff;">🧠 Выбор модели & Прокси</h3>
+                        
+                        <div>
+                            <label style="font-size: 0.8rem; color: var(--text-muted); margin-bottom: 0.5rem; display: block;" data-i18n="settings_sub_model">Выбранная модель:</label>
+                            <div class="custom-select-wrapper">
+                                <select id="sub-model-select" class="sandbox-select" style="padding: 0.6rem; font-size: 0.85rem; width: 100%; height: auto;" onchange="onSubModelChange(this.value)">
+                                    <option value="auto">🧠 Auto-Mode (Умный роутер)</option>
+                                    <option value="opus-4.8">🧠 Claude Opus 4.8</option>
+                                    <option value="gpt-5-5">🖤 GPT-5.5</option>
+                                    <option value="gemini-3.5-pro">💙 Gemini 3.5 Pro</option>
+                                    <option value="gemini-3.5-flash">💚 Gemini 3.5 Flash</option>
+                                    <option value="grok-4.1-fast">⚡ Grok 4.1 Fast</option>
+                                    <option value="grok-4.3">🤍 Grok 4.3</option>
+                                </select>
+                            </div>
+                            <div class="model-info-helper" data-i18n="sub_model_card_desc" style="font-size: 0.75rem; color: var(--text-muted); margin-top: 0.5rem; line-height: 1.4;">
+                                * Доступность моделей зависит от вашего тарифного плана. Auto-Mode автоматически выбирает оптимальную модель для вашей задачи.
+                            </div>
+                        </div>
+
+                        <div>
+                            <label style="font-size: 0.8rem; color: var(--text-muted); margin-bottom: 0.5rem; display: block; margin-top: 0.5rem;" data-i18n="sub_api_proxy_label">Адрес API-прокси (для мобильных устройств):</label>
+                            <input type="text" id="api-proxy-url-input" class="api-input" style="padding: 0.6rem; font-size: 0.85rem; width: 100%; box-sizing: border-box; border-radius: 8px;" placeholder="Например: https://livefolder.ru" oninput="saveApiProxyUrl(this.value)">
+                        </div>
+                    </div>
+
+                    <!-- Quota Status Card -->
+                    <div class="ideation-card premium-card" style="padding: 1.5rem; display: flex; flex-direction: column; gap: 1.25rem; position: relative; overflow: hidden;">
+                        <h3 class="card-title" data-i18n="sub_quota_card_title" style="margin-bottom: 0.5rem; border-bottom: 1px solid rgba(255,255,255,0.06); padding-bottom: 0.5rem; color: #fff;">📊 Лимиты и баланс</h3>
+                        
+                        <div id="sub-quota-container" style="font-size: 0.75rem; color: var(--text-muted);">
+                            <div style="display: flex; justify-content: space-between; font-size: 0.85rem; margin-bottom: 0.5rem;">
+                                <span data-i18n="sub_spent_label">Израсходовано лимита:</span>
+                                <span id="sub-quota-text" style="font-weight: bold; color: var(--text-main);">$0.00 / $0.00</span>
+                            </div>
+                            
+                            <div class="sub-quota-bar-bg" style="background: rgba(255,255,255,0.05); height: 12px; border-radius: 6px; overflow: hidden; margin-bottom: 0.75rem; border: 1px solid rgba(255,255,255,0.03);">
+                                <div id="sub-quota-bar-fill" class="sub-quota-bar-fill" style="background: linear-gradient(90deg, var(--accent-emerald) 0%, var(--accent-purple) 100%); width: 0%; height: 100%; transition: width 0.3s ease; border-radius: 6px;"></div>
+                            </div>
+                            
+                            <div id="sub-quota-estimate" style="font-size: 0.75rem; color: var(--text-muted); line-height: 1.4; margin-bottom: 1rem; font-style: italic;">
+                                Осталось: ~0 тяжелых или ~0 легких запросов
+                            </div>
+                        </div>
+
+                        <!-- Ad Rewards Block -->
+                        <div class="ad-rewards-box" style="background: rgba(16, 185, 129, 0.03); border: 1px dashed rgba(16, 185, 129, 0.2); padding: 1rem; border-radius: 12px; display: flex; flex-direction: column; gap: 0.75rem;">
+                            <div style="display: flex; justify-content: space-between; align-items: center;">
+                                <span style="font-size: 0.8rem; font-weight: 600; color: var(--accent-emerald);" data-i18n="sub_ad_bonus_title">🎁 Бонус за просмотр спонсоров:</span>
+                                <span id="ad-quota-text" style="font-size: 0.85rem; font-weight: bold; color: var(--accent-emerald); background: rgba(16, 185, 129, 0.1); padding: 2px 8px; border-radius: 6px;">$0.00</span>
+                            </div>
+                            
+                            <p style="font-size: 0.75rem; color: var(--text-muted); line-height: 1.35; margin: 0;" data-i18n="sub_ad_bonus_desc">
+                                Вы можете бесплатно увеличить свой доступный лимит, посмотрев короткий рекламный ролик (+ $0.15 за просмотр).
+                            </p>
+                            
+                            <button id="watchRewardAdBtn" class="watch-ad-btn-pulse" onclick="watchRewardAd()" style="width: 100%; padding: 0.6rem; border-radius: 8px; font-weight: bold; font-size: 0.8rem; border: none; cursor: pointer; color: #fff; background: linear-gradient(135deg, #10b981 0%, #059669 100%); box-shadow: 0 4px 15px rgba(16, 185, 129, 0.3); transition: all 0.25s ease;" data-i18n="sub_watch_ad_btn">
+                                📺 Смотреть рекламу (+$0.15 к балансу)
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
             <!-- ВКЛАДКА: НАСТРОЙКИ -->
             <section id="tab-settings" class="tab-content">
                 <div class="card-grid" style="grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 1.5rem; width: 100%;">

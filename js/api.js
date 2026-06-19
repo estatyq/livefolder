@@ -65,6 +65,23 @@
             if (modelSelect && modelSelect.value !== subscriptionModel) {
                 modelSelect.value = subscriptionModel;
             }
+
+            // Highlight tariff cards visually
+            document.querySelectorAll('.tariff-card').forEach(card => {
+                card.classList.remove('active');
+                const btn = card.querySelector('.tariff-select-btn');
+                if (btn) {
+                    btn.innerText = (typeof _t !== 'undefined') ? _t('sub_select_btn') : 'Выбрать';
+                }
+            });
+            const activeCard = document.querySelector(`.select-card-${userBudget.plan || 'free'}`);
+            if (activeCard) {
+                activeCard.classList.add('active');
+                const btn = activeCard.querySelector('.tariff-select-btn');
+                if (btn) {
+                    btn.innerText = (typeof _t !== 'undefined') ? _t('sub_btn_active') : 'Выбран';
+                }
+            }
         }
 
         async function syncUserBudget() {
@@ -1272,6 +1289,19 @@ ${context}
             } catch (e) {
                 console.error("Failed to claim ad reward:", e);
                 showToast("Ошибка соединения при начислении награды");
+            }
+        }
+
+        function saveApiProxyUrl(val) {
+            localStorage.setItem('api_proxy_url', val.trim());
+            apiProxyUrl = val.trim();
+        }
+
+        function selectPlanCard(plan) {
+            const planSelect = document.getElementById('sub-plan-select');
+            if (planSelect) {
+                planSelect.value = plan;
+                onSubPlanChange(plan);
             }
         }
 
