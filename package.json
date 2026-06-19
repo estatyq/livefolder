@@ -4,7 +4,7 @@
   "description": "LiveFolder - Second Brain App",
   "main": "index.html",
   "scripts": {
-    "build": "powershell -Command \"Remove-Item -Path www -Recurse -Force -ErrorAction SilentlyContinue; New-Item -ItemType Directory -Path www -Force; Copy-Item -Path index.html -Destination www; Copy-Item -Path css, js -Destination www -Recurse\"",
+    "build": "node build.js",
     "sync": "npm run build && npx cap sync",
     "android": "npx cap open android",
     "ios": "npx cap open ios"
