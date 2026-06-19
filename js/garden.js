@@ -10,6 +10,7 @@ let gardenPulses = [];
 let gardenDraggedNode = null;
 let gardenAnimationId = null;
 let gardenHoveredNode = null;
+let gardenSelectedNode = null;
 let gardenMouseX = 0;
 let gardenMouseY = 0;
 let gardenIsMouseIn = false;
@@ -236,6 +237,17 @@ class IdeaNode {
             ctx.fillText(this.idea.category.toUpperCase(), this.x, this.y - currentRadius - 8);
         }
 
+        // Рисуем светящуюся белую рамку вокруг выбранной ноды
+        if (typeof gardenSelectedNode !== 'undefined' && gardenSelectedNode === this) {
+            ctx.strokeStyle = "#ffffff";
+            ctx.lineWidth = 1.8;
+            ctx.shadowBlur = 12;
+            ctx.shadowColor = this.color;
+            ctx.beginPath();
+            ctx.arc(this.x, this.y, currentRadius + 5, 0, Math.PI * 2);
+            ctx.stroke();
+        }
+
         ctx.restore();
     }
 }
@@ -290,10 +302,30 @@ function updateNodeVisibility() {
     const searchInput = document.getElementById('search-input');
     const searchVal = searchInput ? searchInput.value.toLowerCase() : "";
     
+    // Получаем текущую категорию фильтрации
+    const filterCat = (typeof currentFilterCategory !== 'undefined') ? currentFilterCategory : "Все";
+    
     const recentIdeaIds = new Set();
+    
+    // Фильтруем идеи по категории перед ограничением количества
+    const filteredIdeas = ideas.filter(idea => {
+        if (filterCat === "Все") return true;
+        let ideaCat = idea.category;
+        if (ideaCat === "Идея") ideaCat = "Идеи";
+        else if (ideaCat === "Проект") ideaCat = "Проекты";
+        else if (ideaCat === "Воспоминание") ideaCat = "Жизнь";
+        else if (ideaCat === "Инсайт") ideaCat = "Шаблоны";
+        
+        let targetCat = filterCat;
+        if (targetCat === "Идея") targetCat = "Идеи";
+        else if (targetCat === "Проект") targetCat = "Проекты";
+        
+        return ideaCat === targetCat;
+    });
+
     if (!searchVal) {
-        // Показываем последние 80 мыслей, чтобы граф выглядел заполненным, но не перегружал систему
-        const sorted = [...ideas].sort((a, b) => new Date(b.createdAt) - new Date(a.createdAt));
+        // Показываем последние 80 мыслей из отфильтрованных
+        const sorted = [...filteredIdeas].sort((a, b) => new Date(b.createdAt) - new Date(a.createdAt));
         sorted.slice(0, 80).forEach(idea => recentIdeaIds.add(idea.id));
     }
 
@@ -301,12 +333,28 @@ function updateNodeVisibility() {
 
     gardenNodes.forEach(node => {
         const matchesSearch = searchVal && node.idea.text.toLowerCase().includes(searchVal);
+        
+        let matchesCategory = true;
+        if (filterCat !== "Все") {
+            let ideaCat = node.idea.category;
+            if (ideaCat === "Идея") ideaCat = "Идеи";
+            else if (ideaCat === "Проект") ideaCat = "Проекты";
+            else if (ideaCat === "Воспоминание") ideaCat = "Жизнь";
+            else if (ideaCat === "Инсайт") ideaCat = "Шаблоны";
+            
+            let targetCat = filterCat;
+            if (targetCat === "Идея") targetCat = "Идеи";
+            else if (targetCat === "Проект") targetCat = "Проекты";
+            
+            matchesCategory = (ideaCat === targetCat);
+        }
+
         let shouldShow = false;
 
         if (searchVal) {
-            shouldShow = matchesSearch;
+            shouldShow = matchesSearch && matchesCategory;
         } else {
-            shouldShow = recentIdeaIds.has(node.idea.id);
+            shouldShow = matchesCategory && recentIdeaIds.has(node.idea.id);
         }
 
         const target = shouldShow ? 1.0 : 0.0;
@@ -463,6 +511,7 @@ function handleGardenClick() {
     
     // Если это был чистый клик без перетаскивания
     if (dragDist < 5 && gardenHoveredNode) {
+        gardenSelectedNode = gardenHoveredNode; // Выбираем ноду
         flipOracleCard(gardenHoveredNode.idea);
     }
 }
@@ -762,3 +811,27 @@ function changeGardenMode(mode) {
         }
     }
 }
+
+function filterFromGardenLegend(catName) {
+    try { SoundSynth.playClick(); } catch(e) {}
+    
+    if (currentFilterCategory === catName) {
+        currentFilterCategory = "Все";
+    } else {
+        currentFilterCategory = catName;
+    }
+    
+    // Обновляем визуальный выбор в легенде и чипсах таймлайна
+    if (typeof renderCategoryPills === 'function') {
+        renderCategoryPills();
+    }
+    
+    // Синхронизируем фильтр таймлайна
+    if (typeof renderIdeas === 'function') {
+        renderIdeas();
+    }
+    
+    // Обновляем ноды на Canvas
+    updateNodeVisibility();
+}
+window.filterFromGardenLegend = filterFromGardenLegend;

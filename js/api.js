@@ -850,6 +850,7 @@ document.getElementById('action-btn').addEventListener('click', () => {
                 
                 // Выбираем мысль
                 const idea = specificIdea || ideas[Math.floor(Math.random() * ideas.length)];
+                card.dataset.ideaId = idea.id;
                 
                 document.getElementById('oracle-badge').innerText = idea.category;
                 document.getElementById('oracle-badge').dataset.cat = idea.category;

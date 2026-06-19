@@ -917,3 +917,51 @@
                 font-size: 0.95rem;
             }
         }
+
+/* --- ДИНАМИЧЕСКИЕ КАТЕГОРИИ И СПИСКИ --- */
+.category-pill {
+    display: inline-flex !important;
+    align-items: center;
+    gap: 0.35rem;
+    padding-right: 0.5rem !important; /* Даем место для крестика */
+}
+
+.delete-cat-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 14px;
+    height: 14px;
+    border-radius: 50%;
+    background: rgba(255, 255, 255, 0.1);
+    font-size: 8px;
+    color: var(--text-muted);
+    cursor: pointer;
+    transition: all 0.2s ease;
+    margin-left: 0.25rem;
+}
+
+.delete-cat-btn:hover {
+    background: var(--accent-rose) !important;
+    color: #fff !important;
+}
+
+/* Пульсация карточки мысли при поиске/переходе */
+@keyframes card-pulse {
+    0% {
+        box-shadow: 0 0 0 0 rgba(245, 158, 11, 0.7);
+        border-color: var(--accent-gold);
+    }
+    70% {
+        box-shadow: 0 0 0 15px rgba(245, 158, 11, 0);
+        border-color: var(--accent-gold);
+    }
+    100% {
+        box-shadow: 0 0 0 0 rgba(245, 158, 11, 0);
+    }
+}
+
+.thought-card.highlight-pulse {
+    animation: card-pulse 1.8s ease-out;
+    border-color: var(--accent-gold) !important;
+}

@@ -46,6 +46,11 @@ if (fs.existsSync(path.join(__dirname, 'js'))) {
     copyDirRecursive(path.join(__dirname, 'js'), path.join(wwwDir, 'js'));
 }
 
+if (fs.existsSync(path.join(__dirname, 'icon.png'))) {
+    console.log('Copying icon.png...');
+    fs.copyFileSync(path.join(__dirname, 'icon.png'), path.join(wwwDir, 'icon.png'));
+}
+
 
 
 console.log('Build completed successfully!');

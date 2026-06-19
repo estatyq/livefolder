@@ -1128,6 +1128,11 @@ function suggestGithubRepoName() {
 }
 
 async function pushProjectToGitHub() {
+    // Запрашиваем разрешение на системные уведомления
+    if (typeof Notification !== 'undefined' && Notification.permission === 'default') {
+        Notification.requestPermission();
+    }
+
     const token = localStorage.getItem('github_pat');
     if (!token) {
         showToast("⚠️ Пожалуйста, подключите аккаунт GitHub.");
@@ -1344,6 +1349,18 @@ async function pushProjectToGitHub() {
         document.getElementById('github-success-actions').style.display = 'flex';
         showToast("🚀 Проект успешно экспортирован на GitHub!");
 
+        // Отправка системного уведомления
+        if (typeof Notification !== 'undefined' && Notification.permission === 'granted') {
+            const notification = new Notification("Экспорт на GitHub завершен! 🎉", {
+                body: `Проект успешно скопирован в репозиторий ${owner}/${repoName} (${branch}). Нажмите, чтобы открыть.`,
+                icon: "icon.png"
+            });
+            notification.onclick = function() {
+                window.open(`https://github.com/${owner}/${repoName}`, '_blank');
+                notification.close();
+            };
+        }
+
     } catch (err) {
         console.error(err);
         document.getElementById('github-status-spinner').style.display = 'none';
@@ -1353,5 +1370,13 @@ async function pushProjectToGitHub() {
         document.getElementById('github-status-desc').innerText = err.message;
         document.getElementById('github-error-actions').style.display = 'flex';
         showToast(`❌ Ошибка: ${err.message}`);
+
+        // Отправка системного уведомления об ошибке
+        if (typeof Notification !== 'undefined' && Notification.permission === 'granted') {
+            new Notification("Ошибка экспорта на GitHub ❌", {
+                body: `Не удалось экспортировать проект в репозиторий ${repoName || 'unknown'}. Ошибка: ${err.message}`,
+                icon: "icon.png"
+            });
+        }
     }
 }

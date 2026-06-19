@@ -1589,6 +1589,9 @@ function getLocalizedCategoryName(catName) {
         'Инсайт': 'cat_templates',
         'Результаты': 'cat_results'
     };
-    const key = keyMap[catName] || 'cat_all';
-    return _t(key);
+    const key = keyMap[catName];
+    if (key) {
+        return _t(key);
+    }
+    return catName;
 }

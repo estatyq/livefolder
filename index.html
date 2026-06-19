@@ -50,10 +50,10 @@
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Outfit:wght@300;400;600;700;800&family=JetBrains+Mono:wght@400;700&display=swap" rel="stylesheet">
     
-    <link rel="stylesheet" href="css/base.css?v=2">
-    <link rel="stylesheet" href="css/layout.css?v=2">
-    <link rel="stylesheet" href="css/components/cards.css?v=2">
-    <link rel="stylesheet" href="css/components/tabs.css?v=2">
+    <link rel="stylesheet" href="css/base.css?v=3">
+    <link rel="stylesheet" href="css/layout.css?v=3">
+    <link rel="stylesheet" href="css/components/cards.css?v=3">
+    <link rel="stylesheet" href="css/components/tabs.css?v=3">
 </head>
 <body>
 
@@ -132,20 +132,17 @@
                     </div>
                     
                     <div class="quick-add-controls">
-                        <div class="category-select-group" style="display: flex; flex-wrap: wrap; gap: 0.5rem;">
-                            <button class="category-pill selected" data-cat="Проекты" onclick="selectCategory(this)">🛠️ Проекты</button>
-                            <button class="category-pill" data-cat="Идеи" onclick="selectCategory(this)">💡 Идеи</button>
-                            <button class="category-pill" data-cat="Обо мне" onclick="selectCategory(this)">👤 Обо мне</button>
-                            <button class="category-pill" data-cat="Здоровье" onclick="selectCategory(this)">🌿 Здоровье</button>
-                            <button class="category-pill" data-cat="Семья" onclick="selectCategory(this)">🏠 Семья</button>
-                            <button class="category-pill" data-cat="Жизнь" onclick="selectCategory(this)">🌟 Жизнь</button>
-                            <button class="category-pill" data-cat="Шаблоны" onclick="selectCategory(this)">📄 Шаблоны</button>
-                            <button class="category-pill" data-cat="Результаты" onclick="selectCategory(this)">🏆 Результаты</button>
+                        <div class="category-select-group" id="quick-add-categories" style="display: flex; flex-wrap: wrap; gap: 0.5rem;">
+                            <!-- Будет отрендерено динамически -->
                         </div>
                         <div style="display: flex; align-items: center; gap: 1rem; flex-wrap: wrap;">
                             <label style="font-size: 0.75rem; color: var(--text-muted); display: flex; align-items: center; gap: 0.4rem; cursor: pointer; user-select: none;">
                                 <input type="checkbox" id="ai-classify-check" checked>
                                 🧠 <span data-i18n="ai_sort_label">ИИ-сортировка</span>
+                            </label>
+                            <label style="font-size: 0.75rem; color: var(--text-muted); display: flex; align-items: center; gap: 0.4rem; cursor: pointer; user-select: none;">
+                                <input type="checkbox" id="plan-mode-check">
+                                📋 <span data-i18n="plan_mode_label">План / Список</span>
                             </label>
                             <button class="submit-btn" onclick="addThought()" data-i18n="save_btn">Сохранить в папку</button>
                         </div>
@@ -169,16 +166,8 @@
 
                 <div class="filter-bar" style="margin-bottom: 1.5rem; display: flex; flex-direction: column; gap: 1rem;">
                     <input type="text" id="search-input" class="search-input" placeholder="Поиск в библиотеке..." oninput="filterThoughts()">
-                    <div class="filter-group" style="display: flex; flex-wrap: wrap; gap: 0.4rem;">
-                        <button class="filter-btn active" data-filter="Все" onclick="filterCategory('Все', this)">Все</button>
-                        <button class="filter-btn" data-filter="Обо мне" onclick="filterCategory('Обо мне', this)">👤 Обо мне</button>
-                        <button class="filter-btn" data-filter="Здоровье" onclick="filterCategory('Здоровье', this)">🌿 Здоровье</button>
-                        <button class="filter-btn" data-filter="Семья" onclick="filterCategory('Семья', this)">🏠 Семья</button>
-                        <button class="filter-btn" data-filter="Идеи" onclick="filterCategory('Идеи', this)">💡 Идеи</button>
-                        <button class="filter-btn" data-filter="Проекты" onclick="filterCategory('Проекты', this)">🛠️ Проекты</button>
-                        <button class="filter-btn" data-filter="Жизнь" onclick="filterCategory('Жизнь', this)">🌟 Жизнь</button>
-                        <button class="filter-btn" data-filter="Шаблоны" onclick="filterCategory('Шаблоны', this)">📄 Шаблоны</button>
-                        <button class="filter-btn" data-filter="Результаты" onclick="filterCategory('Результаты', this)">🏆 Результаты</button>
+                    <div class="filter-group" id="timeline-filter-categories" style="display: flex; flex-wrap: wrap; gap: 0.4rem;">
+                        <!-- Будет отрендерено динамически -->
                     </div>
                 </div>
 
@@ -204,15 +193,8 @@
                                     <button id="btn-mode-float" class="filter-btn active" style="padding: 4px 12px; font-size: 0.75rem; border: none; border-radius: 6px; background: rgba(255, 255, 255, 0.08); font-weight: 600; color: #ffffff; cursor: pointer;" onclick="changeGardenMode('float')">🌱 Сад Идей</button>
                                     <button id="btn-mode-brain" class="filter-btn" style="padding: 4px 12px; font-size: 0.75rem; border: none; border-radius: 6px; background: transparent; font-weight: 600; color: var(--text-muted); cursor: pointer;" onclick="changeGardenMode('brain')">🧠 Цифровой Мозг</button>
                                 </div>
-                                <div class="garden-legend" style="display: flex; gap: 0.4rem; font-size: 0.65rem; flex-wrap: wrap; pointer-events: none;">
-                                    <span style="display:inline-flex; align-items:center; gap:0.2rem; background:rgba(59, 130, 246, 0.1); color:#3b82f6; padding:2px 6px; border-radius:10px; border:1px solid rgba(59, 130, 246, 0.2); font-weight: 500;">👤 Обо мне</span>
-                                    <span style="display:inline-flex; align-items:center; gap:0.2rem; background:rgba(16, 185, 129, 0.1); color:#10b981; padding:2px 6px; border-radius:10px; border:1px solid rgba(16, 185, 129, 0.2); font-weight: 500;">🌿 Здоровье</span>
-                                    <span style="display:inline-flex; align-items:center; gap:0.2rem; background:rgba(20, 184, 166, 0.1); color:#14b8a6; padding:2px 6px; border-radius:10px; border:1px solid rgba(20, 184, 166, 0.2); font-weight: 500;">🏠 Семья</span>
-                                    <span style="display:inline-flex; align-items:center; gap:0.2rem; background:rgba(244, 63, 94, 0.1); color:#f43f5e; padding:2px 6px; border-radius:10px; border:1px solid rgba(244, 63, 94, 0.2); font-weight: 500;">💡 Идеи</span>
-                                    <span style="display:inline-flex; align-items:center; gap:0.2rem; background:rgba(234, 179, 8, 0.1); color:#eab308; padding:2px 6px; border-radius:10px; border:1px solid rgba(234, 179, 8, 0.2); font-weight: 500;">🛠️ Проекты</span>
-                                    <span style="display:inline-flex; align-items:center; gap:0.2rem; background:rgba(236, 72, 153, 0.1); color:#ec4899; padding:2px 6px; border-radius:10px; border:1px solid rgba(236, 72, 153, 0.2); font-weight: 500;">🌟 Жизнь</span>
-                                    <span style="display:inline-flex; align-items:center; gap:0.2rem; background:rgba(139, 92, 246, 0.1); color:#8b5cf6; padding:2px 6px; border-radius:10px; border:1px solid rgba(139, 92, 246, 0.2); font-weight: 500;">📄 Шаблоны</span>
-                                    <span style="display:inline-flex; align-items:center; gap:0.2rem; background:rgba(249, 115, 22, 0.1); color:#f97316; padding:2px 6px; border-radius:10px; border:1px solid rgba(249, 115, 22, 0.2); font-weight: 500;">🏆 Результаты</span>
+                                <div class="garden-legend" id="garden-legend-categories" style="display: flex; gap: 0.4rem; font-size: 0.65rem; flex-wrap: wrap;">
+                                    <!-- Будет отрендерено динамически -->
                                 </div>
                             </div>
                             
@@ -246,8 +228,9 @@
                                                 ИИ-Совет: Загрузка креативного ракурса...
                                             </div>
                                         </div>
-                                        <div class="oracle-card-footer">
-                                            Нажмите на карту, чтобы закрыть
+                                        <div class="oracle-card-footer" style="display: flex; flex-direction: column; gap: 0.5rem; align-items: center;">
+                                            <span style="font-size: 0.7rem; opacity: 0.6;">Нажмите на карту, чтобы закрыть</span>
+                                            <button onclick="goToThoughtInArchive(event)" style="padding: 4px 10px; font-size: 0.7rem; background: rgba(245, 158, 11, 0.1); border: 1px solid var(--accent-gold); border-radius: 6px; color: var(--accent-gold); cursor: pointer; transition: all 0.2s;" onmouseover="this.style.background='var(--accent-gold)'; this.style.color='#000';" onmouseout="this.style.background='rgba(245, 158, 11, 0.1)'; this.style.color='var(--accent-gold)';">📂 Найти в Архиве</button>
                                         </div>
                                     </div>
                                 </div>

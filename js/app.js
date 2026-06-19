@@ -75,9 +75,11 @@
             if (savedNick && (!profile.nickname || profile.nickname === "@username")) profile.nickname = savedNick;
             if (savedAvatar && (!profile.avatar || profile.avatar === "👤")) profile.avatar = savedAvatar;
 
-            selectedCategoryVal = "Проекты";
+            loadCategories();
+            selectedCategoryVal = categories.length > 0 ? categories[0].name : "Проекты";
             updateProfileUI();
 
+            renderCategoryPills();
             renderIdeas();
             updateSandboxSelector();
 
@@ -228,6 +230,7 @@
                 
                 const card = document.createElement('div');
                 card.className = "thought-card";
+                card.id = `thought-card-${idea.id}`;
                 card.innerHTML = `
                     <div class="thought-meta">
                         <div class="meta-left">
@@ -239,7 +242,7 @@
                             <button class="action-icon-btn delete" onclick="deleteThought('${idea.id}')">🗑️</button>
                         </div>
                     </div>
-                    <div class="thought-text">${escapeHTML(idea.text)}</div>
+                    ${renderThoughtText(idea)}
                     ${idea.audioData ? `
                         <div style="margin-top: 0.75rem; width: 100%;">
                             <audio src="${idea.audioData}" controls style="width: 100%; height: 36px;"></audio>
@@ -282,6 +285,59 @@
             );
         }
 
+        function renderThoughtText(idea) {
+            const isPlan = idea.isPlan || idea.text.includes('[ ]') || idea.text.includes('[x]') || idea.text.includes('[X]');
+            if (!isPlan) {
+                return `<div class="thought-text" style="white-space: pre-wrap;">${escapeHTML(idea.text)}</div>`;
+            }
+
+            const lines = idea.text.split('\n');
+            let html = '<div class="thought-text checklist-container">';
+            lines.forEach((line, idx) => {
+                const match = line.match(/^(\s*(?:[-*]\s*)?\[([ xX])\]\s*)(.*)$/);
+                if (match) {
+                    const checkedChar = match[2].toLowerCase();
+                    const content = match[3];
+                    const isChecked = checkedChar === 'x';
+                    html += `
+                        <div class="checklist-item ${isChecked ? 'checked' : ''}" style="display: flex; align-items: flex-start; gap: 0.5rem; margin: 0.35rem 0;">
+                            <input type="checkbox" ${isChecked ? 'checked' : ''} 
+                                   style="margin-top: 0.2rem; cursor: pointer; width: 14px; height: 14px;" 
+                                   onchange="toggleChecklistItem('${idea.id}', ${idx}, this.checked)">
+                            <span style="${isChecked ? 'text-decoration: line-through; opacity: 0.55;' : ''}">${escapeHTML(content)}</span>
+                        </div>
+                    `;
+                } else {
+                    html += `<div class="checklist-text-line" style="margin: 0.25rem 0; min-height: 1em;">${escapeHTML(line)}</div>`;
+                }
+            });
+            html += '</div>';
+            return html;
+        }
+
+        async function toggleChecklistItem(ideaId, lineIndex, isChecked) {
+            try { SoundSynth.playClick(); } catch(e) {}
+            const idea = ideas.find(i => i.id === ideaId);
+            if (!idea) return;
+
+            const lines = idea.text.split('\n');
+            if (lineIndex < 0 || lineIndex >= lines.length) return;
+
+            const line = lines[lineIndex];
+            const match = line.match(/^(\s*(?:[-*]\s*)?\[)([ xX])(\]\s*.*)$/);
+            if (match) {
+                const prefix = match[1];
+                const suffix = match[3];
+                const newChar = isChecked ? 'x' : ' ';
+                lines[lineIndex] = `${prefix}${newChar}${suffix}`;
+                idea.text = lines.join('\n');
+
+                await saveToFilesystem();
+                renderIdeas();
+            }
+        }
+        window.toggleChecklistItem = toggleChecklistItem;
+
         // ДОБАВЛЕНИЕ МЫСЛИ
         async function addThought() {
             const input = document.getElementById('thought-input');
@@ -291,6 +347,24 @@
             let finalOutputText = text;
             if (!finalOutputText && lastRecordedAudioData) {
                 finalOutputText = "🎙️ Голосовая заметка";
+            }
+
+            // Проверяем, включен ли режим плана
+            const planCheck = document.getElementById('plan-mode-check');
+            let isPlan = false;
+            if (planCheck && planCheck.checked) {
+                isPlan = true;
+                const lines = finalOutputText.split('\n');
+                const processedLines = lines.map(line => {
+                    const trimmed = line.trim();
+                    if (!trimmed) return line;
+                    // Если строка уже начинается с чекбокса типа [ ] или [x], не трогаем
+                    if (/^(?:\*|-)?\s*\[[ xX]\]/.test(trimmed)) {
+                        return line;
+                    }
+                    return `[ ] ${line}`;
+                });
+                finalOutputText = processedLines.join('\n');
             }
 
             // Проверяем, включена ли авто-классификация
@@ -307,7 +381,8 @@
                 text: finalOutputText,
                 category: category,
                 createdAt: new Date().toISOString(),
-                status: (category === 'Проекты' || category === 'Идеи' || category === 'Проект' || category === 'Идея') ? 'growing' : 'active'
+                status: (category === 'Проекты' || category === 'Идеи' || category === 'Проект' || category === 'Идея') ? 'growing' : 'active',
+                isPlan: isPlan
             };
             if (lastRecordedAudioData) {
                 newThought.audioData = lastRecordedAudioData;
@@ -315,6 +390,7 @@
 
             ideas.push(newThought);
             input.value = "";
+            if (planCheck) planCheck.checked = false;
             
             deleteArchiveAudioPreview();
             await saveToFilesystem();
@@ -564,3 +640,231 @@
             if (preview) preview.src = "";
             document.getElementById('archive-audio-preview-container').style.display = 'none';
         }
+
+        // --- ДИНАМИЧЕСКИЕ КАТЕГОРИИ ---
+        let categories = [];
+        const DEFAULT_CATEGORIES = [
+            { name: "Проекты", icon: "🛠️", color: "#eab308" },
+            { name: "Идеи", icon: "💡", color: "#f43f5e" },
+            { name: "Обо мне", icon: "👤", color: "#3b82f6" },
+            { name: "Здоровье", icon: "🌿", color: "#10b981" },
+            { name: "Семья", icon: "🏠", color: "#14b8a6" },
+            { name: "Жизнь", icon: "🌟", color: "#ec4899" },
+            { name: "Шаблоны", icon: "📄", color: "#8b5cf6" },
+            { name: "Результаты", icon: "🏆", color: "#f97316" }
+        ];
+
+        const CATEGORY_COLORS_POOL = [
+            "#3b82f6", // blue
+            "#10b981", // emerald
+            "#14b8a6", // teal
+            "#f43f5e", // rose
+            "#eab308", // yellow
+            "#ec4899", // pink
+            "#8b5cf6", // purple
+            "#f97316", // orange
+            "#06b6d4", // cyan
+            "#84cc16", // lime
+            "#a855f7"  // purple-light
+        ];
+
+        function hexToRgb(hex) {
+            hex = hex.replace('#', '');
+            if (hex.length === 3) {
+                hex = hex.split('').map(c => c + c).join('');
+            }
+            const num = parseInt(hex, 16);
+            return `${(num >> 16) & 255}, ${(num >> 8) & 255}, ${num & 255}`;
+        }
+
+        function loadCategories() {
+            const stored = localStorage.getItem('life_folder_custom_categories');
+            if (stored) {
+                try {
+                    categories = JSON.parse(stored);
+                } catch (e) {
+                    categories = [...DEFAULT_CATEGORIES];
+                }
+            } else {
+                categories = [...DEFAULT_CATEGORIES];
+            }
+            // Регистрируем цвета категорий в garden.js
+            categories.forEach(cat => {
+                if (cat.color && typeof categoryColors !== 'undefined') {
+                    categoryColors[cat.name] = cat.color;
+                    // Также добавляем варианты в единственном числе
+                    if (cat.name === 'Идеи') categoryColors['Идея'] = cat.color;
+                    if (cat.name === 'Проекты') categoryColors['Проект'] = cat.color;
+                }
+            });
+        }
+
+        function saveCategories() {
+            localStorage.setItem('life_folder_custom_categories', JSON.stringify(categories));
+        }
+
+        function renderCategoryPills() {
+            // 1. Быстрый выбор категорий при добавлении мысли
+            const quickAddGroup = document.getElementById('quick-add-categories');
+            if (quickAddGroup) {
+                quickAddGroup.innerHTML = categories.map(cat => {
+                    const isSelected = selectedCategoryVal === cat.name;
+                    return `
+                        <button class="category-pill ${isSelected ? 'selected' : ''}" 
+                                data-cat="${cat.name}" 
+                                style="position: relative;"
+                                onclick="selectCategory(this)">
+                            <span>${cat.icon} ${getLocalizedCategoryName(cat.name)}</span>
+                            <span class="delete-cat-btn" onclick="deleteCategoryPrompt(event, '${cat.name}')" title="Удалить категорию">✕</span>
+                        </button>
+                    `;
+                }).join('') + `
+                    <button class="category-pill add-cat-btn" 
+                            onclick="addNewCategoryPrompt()" 
+                            style="background: rgba(255,255,255,0.05); border: 1px dashed rgba(255,255,255,0.2); font-weight: bold;" 
+                            title="Добавить категорию">➕</button>
+                `;
+            }
+
+            // 2. Рендеринг в панели фильтров таймлайна
+            const filterGroup = document.getElementById('timeline-filter-categories');
+            if (filterGroup) {
+                const activeFilter = typeof currentFilterCategory !== 'undefined' ? currentFilterCategory : 'Все';
+                filterGroup.innerHTML = `
+                    <button class="filter-btn ${activeFilter === 'Все' ? 'active' : ''}" data-filter="Все" onclick="filterCategory('Все', this)">Все</button>
+                ` + categories.map(cat => {
+                    const isActive = activeFilter === cat.name;
+                    return `
+                        <button class="filter-btn ${isActive ? 'active' : ''}" data-filter="${cat.name}" onclick="filterCategory('${cat.name}', this)">
+                            ${cat.icon} ${getLocalizedCategoryName(cat.name)}
+                        </button>
+                    `;
+                }).join('');
+            }
+
+            // 3. Рендеринг в Легенде Сада Идей (таб Оракула)
+            const gardenLegend = document.getElementById('garden-legend-categories');
+            if (gardenLegend) {
+                const activeFilter = typeof currentFilterCategory !== 'undefined' ? currentFilterCategory : 'Все';
+                gardenLegend.innerHTML = categories.map(cat => {
+                    const isActive = activeFilter === cat.name;
+                    const catColor = (typeof categoryColors !== 'undefined' && categoryColors[cat.name]) ? categoryColors[cat.name] : '#a78bfa';
+                    const rgb = hexToRgb(catColor);
+                    const bg = isActive ? `rgba(${rgb}, 0.25)` : `rgba(${rgb}, 0.08)`;
+                    const border = isActive ? `1px solid ${catColor}` : `1px solid rgba(${rgb}, 0.15)`;
+                    const opacity = (activeFilter === 'Все' || isActive) ? '1' : '0.55';
+
+                    return `
+                        <span onclick="filterFromGardenLegend('${cat.name}')" 
+                              style="display:inline-flex; align-items:center; gap:0.2rem; background:${bg}; color:${catColor}; padding:3px 8px; border-radius:10px; border:${border}; font-weight: 500; cursor: pointer; transition: all 0.2s ease; opacity: ${opacity}; user-select: none;">
+                            ${cat.icon} ${getLocalizedCategoryName(cat.name)}
+                        </span>
+                    `;
+                }).join('');
+            }
+        }
+
+        function addNewCategoryPrompt() {
+            try { SoundSynth.playClick(); } catch(e) {}
+            const inputStr = prompt("Введите название новой категории (например: 🍳 Еда):");
+            if (!inputStr) return;
+
+            const trimmed = inputStr.trim();
+            if (!trimmed) return;
+
+            // Извлечение эмодзи и имени
+            const emojiMatch = trimmed.match(/^([\u2700-\u27BF]|[\uE000-\uF8FF]|\uD83C[\uDC00-\uDFFF]|\uD83D[\uDC00-\uDFFF]|[\u2011-\u26FF]|\uD83E[\uDC00-\uDFFF])\s*(.*)$/);
+
+            let icon = "🏷️";
+            let name = trimmed;
+            if (emojiMatch) {
+                icon = emojiMatch[1];
+                name = emojiMatch[2].trim();
+            }
+
+            if (categories.some(c => c.name.toLowerCase() === name.toLowerCase())) {
+                alert("Категория с таким названием уже существует!");
+                return;
+            }
+
+            const color = CATEGORY_COLORS_POOL[categories.length % CATEGORY_COLORS_POOL.length];
+
+            categories.push({ name, icon, color });
+            
+            if (typeof categoryColors !== 'undefined') {
+                categoryColors[name] = color;
+            }
+
+            saveCategories();
+            renderCategoryPills();
+            showToast(`Категория "${name}" добавлена!`);
+        }
+
+        function deleteCategoryPrompt(event, catName) {
+            if (event) event.stopPropagation();
+            try { SoundSynth.playClick(); } catch(e) {}
+
+            if (categories.length <= 1) {
+                alert("Должна остаться хотя бы одна категория!");
+                return;
+            }
+
+            if (!confirm(`Вы уверены, что хотите удалить категорию "${catName}"? Это не удалит мысли, но они потеряют категорию.`)) return;
+
+            categories = categories.filter(c => c.name !== catName);
+
+            if (selectedCategoryVal === catName) {
+                selectedCategoryVal = categories[0].name;
+            }
+            if (currentFilterCategory === catName) {
+                currentFilterCategory = "Все";
+            }
+
+            saveCategories();
+            renderCategoryPills();
+            renderIdeas();
+            if (typeof updateNodeVisibility === 'function') {
+                updateNodeVisibility();
+            }
+            showToast(`Категория "${catName}" удалена.`);
+        }
+
+        function goToThoughtInArchive(event) {
+            if (event) event.stopPropagation();
+            try { SoundSynth.playClick(); } catch(e) {}
+
+            const card = document.getElementById('oracle-card');
+            if (!card) return;
+            const ideaId = card.dataset.ideaId;
+            if (!ideaId) return;
+
+            // Переключаем на вкладку Архив
+            const navArchiveBtn = document.getElementById('nav-archive-btn') || document.querySelector('[onclick*="archive"]');
+            switchTab('archive', navArchiveBtn);
+
+            // Сбрасываем поисковый инпут
+            const searchInput = document.getElementById('search-input');
+            if (searchInput) searchInput.value = "";
+
+            // Сбрасываем фильтр категорий в "Все"
+            filterCategory('Все');
+
+            // Скроллим к карточке
+            setTimeout(() => {
+                const el = document.getElementById(`thought-card-${ideaId}`);
+                if (el) {
+                    el.scrollIntoView({ behavior: 'smooth', block: 'center' });
+                    el.classList.add('highlight-pulse');
+                    setTimeout(() => el.classList.remove('highlight-pulse'), 2000);
+                }
+            }, 150);
+        }
+
+        // Экспортируем функции в глобальную область видимости
+        window.loadCategories = loadCategories;
+        window.renderCategoryPills = renderCategoryPills;
+        window.addNewCategoryPrompt = addNewCategoryPrompt;
+        window.deleteCategoryPrompt = deleteCategoryPrompt;
+        window.selectCategory = selectCategory;
+        window.filterCategory = filterCategory;
+        window.goToThoughtInArchive = goToThoughtInArchive;
