@@ -459,6 +459,7 @@
         .cat-tag[data-cat="Воспоминание"] { background: rgba(59, 130, 246, 0.1); color: #3b82f6; }
         .cat-tag[data-cat="Инсайт"] { background: var(--accent-purple-glow); color: var(--accent-purple); }
         .cat-tag[data-cat="Проект"] { background: var(--accent-gold-glow); color: var(--accent-gold); }
+        .cat-tag[data-cat="Вопросы"] { background: rgba(168, 85, 247, 0.12); color: #c084fc; }
 
         .card-actions {
             display: flex;

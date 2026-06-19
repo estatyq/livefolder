@@ -254,7 +254,8 @@
                 else if (ideaCat === 'Жизнь') emoji = '🌟';
                 else if (ideaCat === 'Шаблоны') emoji = '📄';
                 else if (ideaCat === 'Результаты') emoji = '🏆';
-                
+                else if (ideaCat === 'Вопросы') emoji = '❓';
+
                 const card = document.createElement('div');
                 card.className = "thought-card";
                 card.id = `thought-card-${idea.id}`;
