@@ -353,6 +353,10 @@ function initGarden() {
         gardenCanvas.addEventListener('mouseup', handleGardenMouseUp);
         gardenCanvas.addEventListener('mouseleave', handleGardenMouseLeave);
         gardenCanvas.addEventListener('click', handleGardenClick);
+        
+        gardenCanvas.addEventListener('touchstart', handleGardenTouchStart, { passive: false });
+        gardenCanvas.addEventListener('touchmove', handleGardenTouchMove, { passive: false });
+        gardenCanvas.addEventListener('touchend', handleGardenTouchEnd, { passive: false });
         gardenListenersAdded = true;
     }
     
@@ -460,6 +464,87 @@ function handleGardenClick() {
     if (dragDist < 5 && gardenHoveredNode) {
         flipOracleCard(gardenHoveredNode.idea);
     }
+}
+
+function handleGardenTouchStart(e) {
+    if (e.touches.length === 0) return;
+    const touch = e.touches[0];
+    const rect = gardenCanvas.getBoundingClientRect();
+    const mx = touch.clientX - rect.left;
+    const my = touch.clientY - rect.top;
+    
+    gardenMouseX = mx;
+    gardenMouseY = my;
+    gardenDragStartX = mx;
+    gardenDragStartY = my;
+    gardenIsMouseIn = true;
+    
+    let nearestNode = null;
+    let minDist = 35;
+    
+    gardenNodes.forEach(node => {
+        if (node.opacity < 0.1) return;
+        const dx = mx - node.x;
+        const dy = my - node.y;
+        const dist = Math.sqrt(dx * dx + dy * dy);
+        if (dist < minDist) {
+            minDist = dist;
+            nearestNode = node;
+        }
+    });
+
+    if (nearestNode) {
+        gardenDraggedNode = nearestNode;
+        try { SoundSynth.playClick(); } catch(err) {}
+    }
+    if (e.cancelable) e.preventDefault();
+}
+
+function handleGardenTouchMove(e) {
+    if (e.touches.length === 0) return;
+    const touch = e.touches[0];
+    const rect = gardenCanvas.getBoundingClientRect();
+    gardenMouseX = touch.clientX - rect.left;
+    gardenMouseY = touch.clientY - rect.top;
+    gardenIsMouseIn = true;
+    
+    if (gardenDraggedNode) {
+        gardenDraggedNode.x = gardenMouseX;
+        gardenDraggedNode.y = gardenMouseY;
+        gardenDraggedNode.vx = 0;
+        gardenDraggedNode.vy = 0;
+    } else {
+        let foundNode = null;
+        for (let node of gardenNodes) {
+            if (node.opacity < 0.1) continue;
+            const dx = gardenMouseX - node.x;
+            const dy = gardenMouseY - node.y;
+            const dist = Math.sqrt(dx * dx + dy * dy);
+            if (dist < node.radius + 20) {
+                foundNode = node;
+                break;
+            }
+        }
+        gardenHoveredNode = foundNode;
+    }
+    updateGardenTooltip();
+    if (e.cancelable) e.preventDefault();
+}
+
+function handleGardenTouchEnd(e) {
+    const dx = gardenMouseX - gardenDragStartX;
+    const dy = gardenMouseY - gardenDragStartY;
+    const dragDist = Math.sqrt(dx*dx + dy*dy);
+    
+    if (dragDist < 8 && gardenHoveredNode) {
+        flipOracleCard(gardenHoveredNode.idea);
+    }
+    
+    gardenDraggedNode = null;
+    gardenIsMouseIn = false;
+    gardenHoveredNode = null;
+    updateGardenTooltip();
+    if (e.cancelable) e.preventDefault();
 }
 
 function updateGardenTooltip() {
