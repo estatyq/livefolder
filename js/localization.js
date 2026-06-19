@@ -8,7 +8,9 @@ const Translations = {
         nav_sandbox: "🛠️ Магический Кодер",
         nav_feed: "🌐 Мастерская Мира",
         nav_messages: "💬 Сообщения",
+        nav_radar: "📡 Радар",
         nav_settings: "⚙️ Настройки",
+        nav_subscription: "✨ PRO Подписка",
         
         logo_title: "LiveFolder",
         logo_subtitle: "Личная библиотека мыслей & генератор идей",
@@ -111,7 +113,9 @@ const Translations = {
         nav_sandbox: "🛠️ Magic Coder",
         nav_feed: "🌐 World Workshop",
         nav_messages: "💬 Messages",
+        nav_radar: "📡 Radar",
         nav_settings: "⚙️ Settings",
+        nav_subscription: "✨ PRO Subscription",
         
         logo_title: "LiveFolder",
         logo_subtitle: "Personal thought library & idea generator",
@@ -468,6 +472,7 @@ const Translations = {
         nav_sandbox: "🛠️ Codeur Magique",
         nav_feed: "🌐 Atelier du Monde",
         nav_messages: "💬 Messages",
+        nav_radar: "📡 Radar",
         nav_settings: "⚙️ Paramètres",
         
         logo_title: "LiveFolder",

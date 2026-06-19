@@ -174,6 +174,11 @@
                 if (typeof loadProjectFiles === 'function') loadProjectFiles();
                 if (typeof switchSandboxMobileTab === 'function') switchSandboxMobileTab('chat');
             }
+
+            if (tabId === 'radar') {
+                // Радар (бывший «Синдикат новостей») — перерисовываем ниши и историю сводок
+                if (typeof initDigests === 'function') initDigests();
+            }
         }
 
         // РЕНДЕРИНГ МЫСЛЕЙ
