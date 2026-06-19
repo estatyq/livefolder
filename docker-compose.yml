@@ -1,0 +1,13 @@
+version: '3.8'
+
+services:
+  livefolder:
+    build: .
+    container_name: livefolder-app
+    restart: unless-stopped
+    ports:
+      - "3080:3000" # Проброс портов: ХОСТ_ПОРТ:КОНТЕЙНЕР_ПОРТ (меняйте 3080 на любой свободный)
+    environment:
+      - PORT=3000 # Внутри контейнера всегда запускаем на 3000
+    env_file:
+      - .env # Автоматически подключает GEMINI_API_KEY и другие ключи из файла .env
