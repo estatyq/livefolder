@@ -132,7 +132,7 @@ const MODELS_CONFIG = {
     },
     'grok-4.3': {
         provider: 'xai',
-        physicalId: 'grok-beta',
+        physicalId: 'grok-4.3',
         inputPrice: 2.00 / 1000000,
         outputPrice: 10.00 / 1000000
     },
