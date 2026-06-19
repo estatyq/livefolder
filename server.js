@@ -128,7 +128,8 @@ const server = http.createServer((req, res) => {
     }
 
     // 2. Serve static files
-    let filePath = path.join(WWW_DIR, req.url === '/' ? 'index.html' : req.url);
+    const urlPath = req.url.split('?')[0];
+    let filePath = path.join(WWW_DIR, urlPath === '/' ? 'index.html' : urlPath);
     
     // Prevent directory traversal attacks
     if (!filePath.startsWith(WWW_DIR)) {
