@@ -571,6 +571,33 @@
             }
         }
 
+        /* ===== iOS SAFE-AREA (чёлка / «домашняя» полоса / альбомный вырез) =====
+           env(safe-area-inset-*) = 0 на устройствах без вырезов, поэтому
+           эти правила безопасны для Android и десктопа. */
+        .header-container {
+            padding-left: max(2rem, env(safe-area-inset-left, 0px));
+            padding-right: max(2rem, env(safe-area-inset-right, 0px));
+        }
+        .app-container {
+            padding-bottom: env(safe-area-inset-bottom, 0px);
+        }
+        @media (max-width: 768px) {
+            .header-container {
+                padding-left: max(1rem, env(safe-area-inset-left, 0px));
+                padding-right: max(1rem, env(safe-area-inset-right, 0px));
+            }
+            .app-container {
+                padding-left: max(1rem, env(safe-area-inset-left, 0px));
+                padding-right: max(1rem, env(safe-area-inset-right, 0px));
+                padding-bottom: calc(1.5rem + env(safe-area-inset-bottom, 0px));
+            }
+            /* Выдвижной сайдбар-драйвер на всю высоту — уводим из-под чёлки и нижней полосы */
+            .sidebar {
+                padding-top: calc(2.5rem + env(safe-area-inset-top, 0px));
+                padding-bottom: calc(1.5rem + env(safe-area-inset-bottom, 0px));
+            }
+        }
+
         /* --- СОЦИАЛЬНЫЙ ХАБ И ЧАТЫ --- */
         .chats-container {
             display: grid;

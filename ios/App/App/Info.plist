@@ -46,10 +46,20 @@
 		<string>UIInterfaceOrientationLandscapeRight</string>
 	</array>
 	<key>UIViewControllerBasedStatusBarAppearance</key>
-	<true/>
+	<false/>
+	<key>UIStatusBarStyle</key>
+	<string>UIStatusBarStyleLightContent</string>
 	<key>UIFileSharingEnabled</key>
 	<true/>
 	<key>LSSupportsOpeningDocumentsInPlace</key>
 	<true/>
+	<key>NSMicrophoneUsageDescription</key>
+	<string>LiveFolder использует микрофон для записи голосовых заметок и аудио-мыслей в ваш архив.</string>
+	<key>NSSpeechRecognitionUsageDescription</key>
+	<string>LiveFolder распознаёт речь, чтобы преобразовать ваши голосовые заметки в текст.</string>
+	<key>NSCameraUsageDescription</key>
+	<string>LiveFolder может использовать камеру для прикрепления изображений к вашим заметкам.</string>
+	<key>NSPhotoLibraryUsageDescription</key>
+	<string>LiveFolder может прикреплять изображения из вашей галереи к заметкам.</string>
 </dict>
 </plist>

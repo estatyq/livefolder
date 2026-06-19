@@ -81,6 +81,8 @@
             position: sticky;
             top: 0;
             z-index: 100;
+            /* iOS: уводим контент шапки из-под чёлки/статус-бара (env() = 0 без выреза) */
+            padding-top: env(safe-area-inset-top, 0px);
         }
 
         .header-container {

@@ -116,7 +116,29 @@
                     addThought();
                 }
             });
+
+            // iOS/WKWebView: метим платформу и прячем недоступные фичи (голосовой ввод текста)
+            applyPlatformQuirks();
         });
+
+        // Определяем платформу и скрываем фичи, которых нет в текущей среде.
+        // Класс вешаем на documentElement, т.к. applyTheme() обнуляет body.className.
+        function applyPlatformQuirks() {
+            let platform = 'web';
+            try {
+                if (window.Capacitor && typeof window.Capacitor.getPlatform === 'function') {
+                    platform = window.Capacitor.getPlatform();
+                }
+            } catch (e) {}
+            document.documentElement.classList.add(`platform-${platform}`);
+
+            // SpeechRecognition (голосовой ввод текстом) отсутствует в WKWebView на iOS
+            // и в части браузеров — прячем кнопку, чтобы не обещать недоступное.
+            const speechOK = !!(window.SpeechRecognition || window.webkitSpeechRecognition);
+            if (!speechOK) {
+                document.querySelectorAll('.speech-input-btn').forEach(el => { el.style.display = 'none'; });
+            }
+        }
 
         function switchTab(tabId, btn) {
             try {

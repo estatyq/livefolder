@@ -115,7 +115,7 @@
                     <div class="quick-add-wrapper" style="position: relative; width: 100%;">
                         <textarea id="thought-input" class="quick-add-textarea" placeholder="Что у вас в голове прямо сейчас? Опишите идею, наблюдение или проект..." style="padding-right: 5.5rem;"></textarea>
                         <button id="audio-record-btn" class="mic-btn" style="right: 56px;" onclick="toggleAudioRecording(event)" title="Записать аудио-заметку">🎤</button>
-                        <button id="mic-btn" class="mic-btn" onclick="toggleVoiceInput(event)" title="Голосовой ввод (текстом)">🎙️</button>
+                        <button id="mic-btn" class="mic-btn speech-input-btn" onclick="toggleVoiceInput(event)" title="Голосовой ввод (текстом)">🎙️</button>
                     </div>
                     
                     <!-- Панель аудио-записи в архиве -->
@@ -806,7 +806,7 @@
                                     <!-- Панель ввода сообщения -->
                                     <div style="padding: 0.75rem 1rem; border-top: 1px solid var(--border-color); display: flex; gap: 0.4rem; align-items: center; background: rgba(0,0,0,0.15); position: relative;">
                                         <button id="chat-mic-btn" class="filter-btn" style="padding: 0.5rem; border-radius: 50%; width: 36px; height: 36px; display: flex; align-items: center; justify-content: center; font-size: 1rem; flex-shrink: 0;" onclick="toggleChatVoiceMessage()" title="Записать голосовое сообщение">🎤</button>
-                                        <button id="chat-dict-btn" class="filter-btn" style="padding: 0.5rem; border-radius: 50%; width: 36px; height: 36px; display: flex; align-items: center; justify-content: center; font-size: 1rem; flex-shrink: 0;" onclick="toggleChatDictation(event)" title="Диктовать текст">🎙️</button>
+                                        <button id="chat-dict-btn" class="filter-btn speech-input-btn" style="padding: 0.5rem; border-radius: 50%; width: 36px; height: 36px; display: flex; align-items: center; justify-content: center; font-size: 1rem; flex-shrink: 0;" onclick="toggleChatDictation(event)" title="Диктовать текст">🎙️</button>
                                         <input id="chat-message-input" type="text" class="api-input" style="margin-bottom: 0; flex-grow: 1; padding: 0.6rem;" placeholder="Напишите сообщение..." onkeydown="if(event.key==='Enter') sendChatMessage()" data-i18n="chat_input_placeholder">
                                         <button class="api-save-btn" style="width: auto; padding: 0.6rem 1.2rem; display: flex; align-items: center; justify-content: center; font-size: 0.85rem; font-weight: 600; flex-shrink: 0;" onclick="sendChatMessage()" data-i18n="chat_send_btn">Отправить</button>
                                         
