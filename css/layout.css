@@ -557,6 +557,18 @@
                 height: auto;
                 min-height: 70vh;
             }
+
+            /* Панель рекомендаций (260px) на телефоне сжимала чат до нечитаемого —
+               прячем вторичную панель и её кнопку, чат занимает всю ширину. */
+            #chat-recommendations-pane,
+            #chat-info-btn {
+                display: none !important;
+            }
+
+            /* Канвас Сада не должен занимать пол-экрана на телефоне */
+            .garden-container {
+                height: 360px !important;
+            }
         }
 
         /* --- СОЦИАЛЬНЫЙ ХАБ И ЧАТЫ --- */
