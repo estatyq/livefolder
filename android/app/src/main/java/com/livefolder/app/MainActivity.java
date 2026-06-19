@@ -1,4 +1,4 @@
-package com.lifefolder.app;
+package com.livefolder.app;
 
 import com.getcapacitor.BridgeActivity;
 

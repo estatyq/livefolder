@@ -50,22 +50,22 @@
                 try {
                     await checkAndroidPermissions();
                     
-                    // Создаем директорию LifeFolder в Документах, если её нет
+                    // Создаем директорию LiveFolder в Документах, если её нет
                     try {
                         await Filesystem.mkdir({
-                            path: 'LifeFolder',
+                            path: 'LiveFolder',
                             directory: 'DOCUMENTS',
                             recursive: true
                         });
                     } catch (mkdirError) {
-                        console.log("Папка LifeFolder уже существует или создана:", mkdirError);
+                        console.log("Папка LiveFolder уже существует или создана:", mkdirError);
                     }
 
                     // Читаем library.json на Android
                     let text = '';
                     try {
                         const fileData = await Filesystem.readFile({
-                            path: 'LifeFolder/library.json',
+                            path: 'LiveFolder/library.json',
                             directory: 'DOCUMENTS',
                             encoding: 'utf8'
                         });
@@ -96,14 +96,14 @@
                     // Читаем справочники из папки references на Android
                     try {
                         const readdirResult = await Filesystem.readdir({
-                            path: 'LifeFolder/references',
+                            path: 'LiveFolder/references',
                             directory: 'DOCUMENTS'
                         });
                         referencesContext = "";
                         for (const fileEntry of readdirResult.files) {
                             try {
                                 const refFileData = await Filesystem.readFile({
-                                    path: `LifeFolder/references/${fileEntry.name}`,
+                                    path: `LiveFolder/references/${fileEntry.name}`,
                                     directory: 'DOCUMENTS',
                                     encoding: 'utf8'
                                 });
@@ -119,7 +119,7 @@
                         // Создаем директорию references
                         try {
                             await Filesystem.mkdir({
-                                path: 'LifeFolder/references',
+                                path: 'LiveFolder/references',
                                 directory: 'DOCUMENTS',
                                 recursive: true
                             });
@@ -238,9 +238,9 @@
             // Generate library.md content
             let mdContent = "";
             if (isEncrypted) {
-                mdContent = `# 🔒 LifeFolder (Зашифрованный архив)\n\nДанный архив зашифрован паролем. Для просмотра и редактирования откройте приложение LifeFolder.\n\n`;
+                mdContent = `# 🔒 LiveFolder (Зашифрованный архив)\n\nДанный архив зашифрован паролем. Для просмотра и редактирования откройте приложение LiveFolder.\n\n`;
             } else {
-                mdContent = `# 📖 LifeFolder (Архив мыслей)\n\nЭтот файл обновляется автоматически. Вы можете редактировать его в блокноте.\n\n---\n\n`;
+                mdContent = `# 📖 LiveFolder (Архив мыслей)\n\nЭтот файл обновляется автоматически. Вы можете редактировать его в блокноте.\n\n---\n\n`;
                 ideas.forEach(idea => {
                     const dateStr = new Date(idea.createdAt).toLocaleString('ru-RU', { hour12: false }).replace(',', '');
                     let emoji = '📝';
@@ -265,7 +265,7 @@
                 try {
                     // Запись в JSON на Android
                     await Filesystem.writeFile({
-                        path: 'LifeFolder/library.json',
+                        path: 'LiveFolder/library.json',
                         directory: 'DOCUMENTS',
                         data: dataToSave,
                         encoding: 'utf8'
@@ -273,7 +273,7 @@
 
                     // Запись в MD на Android
                     await Filesystem.writeFile({
-                        path: 'LifeFolder/library.md',
+                        path: 'LiveFolder/library.md',
                         directory: 'DOCUMENTS',
                         data: mdContent,
                         encoding: 'utf8'
@@ -354,7 +354,7 @@
         }
 
         function encryptRC4(text, password) {
-            const salt = "lifefolder-rc4-salt";
+            const salt = "livefolder-rc4-salt";
             const stretchedKey = stretchKeyRC4(password, salt, 1000);
             const encrypted = rc4(stretchedKey, text);
             return btoa(unescape(encodeURIComponent(encrypted)));
@@ -362,7 +362,7 @@
 
         function decryptRC4(ciphertext, password) {
             try {
-                const salt = "lifefolder-rc4-salt";
+                const salt = "livefolder-rc4-salt";
                 const stretchedKey = stretchKeyRC4(password, salt, 1000);
                 const encrypted = decodeURIComponent(escape(atob(ciphertext)));
                 return rc4(stretchedKey, encrypted);

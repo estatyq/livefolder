@@ -1,7 +1,7 @@
 {
-  "name": "lifefolder",
+  "name": "livefolder",
   "version": "1.0.0",
-  "description": "LifeFolder - Second Brain App",
+  "description": "LiveFolder - Second Brain App",
   "main": "index.html",
   "scripts": {
     "build": "powershell -Command \"Remove-Item -Path www -Recurse -Force -ErrorAction SilentlyContinue; New-Item -ItemType Directory -Path www -Force; Copy-Item -Path index.html -Destination www; Copy-Item -Path css, js -Destination www -Recurse\"",
