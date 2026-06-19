@@ -64,9 +64,14 @@
                 </div>
             </div>
             
-            <div class="storage-status" onclick="connectFolder()">
-                <span id="status-dot" class="status-dot"></span>
-                <span id="status-text">Локальное демо (Кликните для выбора папки)</span>
+            <div style="display: flex; gap: 10px; align-items: center; justify-content: flex-end; flex-wrap: wrap;">
+                <button id="ambient-toggle-btn" style="padding: 0.4rem 0.8rem; margin: 0; font-size: 0.75rem; border-radius: 6px; background: rgba(255,255,255,0.05); border: 1px solid rgba(255,255,255,0.1); color: var(--text-muted); cursor: pointer; font-family: 'Inter', sans-serif; transition: all 0.25s ease;" onclick="toggleAmbientMusic()">
+                    🎵 Звуки космоса: Выкл
+                </button>
+                <div class="storage-status" onclick="connectFolder()">
+                    <span id="status-dot" class="status-dot"></span>
+                    <span id="status-text">Локальное демо (Кликните для выбора папки)</span>
+                </div>
             </div>
         </div>
     </header>
