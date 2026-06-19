@@ -144,6 +144,14 @@ const server = http.createServer((req, res) => {
     fs.readFile(filePath, (error, content) => {
         if (error) {
             if (error.code === 'ENOENT') {
+                // Если у файла есть расширение (это статика, а не роут), возвращаем 404
+                const hasExtension = path.extname(urlPath) !== '';
+                if (hasExtension) {
+                    res.writeHead(404, { 'Content-Type': 'application/json' });
+                    res.end(JSON.stringify({ error: `File not found: ${urlPath}` }));
+                    return;
+                }
+
                 // If static file doesn't exist, serve index.html (fallback for SPA routing)
                 fs.readFile(path.join(WWW_DIR, 'index.html'), (err, indexContent) => {
                     if (err) {
