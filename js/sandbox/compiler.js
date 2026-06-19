@@ -999,3 +999,359 @@ window.addEventListener('message', (event) => {
         }
     }
 });
+
+// ===================================================
+// ГИТХАБ ИНТЕГРАЦИЯ ДЛЯ ВЫГРУЗКИ НАБРОСКОВ И ПРОЕКТОВ
+// ===================================================
+
+function openGitHubModal() {
+    try { SoundSynth.playClick(); } catch(e) {}
+    const modal = document.getElementById('github-modal');
+    if (modal) {
+        modal.classList.add('active');
+        showGitHubView();
+    }
+}
+
+function closeGitHubModal() {
+    try { SoundSynth.playClick(); } catch(e) {}
+    const modal = document.getElementById('github-modal');
+    if (modal) {
+        modal.classList.remove('active');
+    }
+}
+
+function resetGitHubModalStatus() {
+    showGitHubView();
+}
+
+function retryGitHubPush() {
+    pushProjectToGitHub();
+}
+
+async function connectGitHub() {
+    const tokenInput = document.getElementById('github-token-input');
+    const token = tokenInput ? tokenInput.value.trim() : '';
+    if (!token) {
+        showToast("⚠️ Введите Personal Access Token (PAT).");
+        return;
+    }
+
+    showToast("Проверка токена...");
+    try {
+        const res = await fetch('https://api.github.com/user', {
+            headers: {
+                'Authorization': `token ${token}`,
+                'Accept': 'application/vnd.github.v3+json'
+            }
+        });
+        
+        if (!res.ok) {
+            throw new Error(`Неверный токен: ${res.statusText}`);
+        }
+
+        const userData = await res.json();
+        localStorage.setItem('github_pat', token);
+        localStorage.setItem('github_username', userData.login);
+        localStorage.setItem('github_avatar', userData.avatar_url);
+
+        showToast(`Успешно подключено: @${userData.login}`);
+        showGitHubView();
+    } catch (err) {
+        showToast(`❌ Ошибка авторизации: ${err.message}`);
+    }
+}
+
+function disconnectGitHub() {
+    localStorage.removeItem('github_pat');
+    localStorage.removeItem('github_username');
+    localStorage.removeItem('github_avatar');
+    showToast("GitHub аккаунт отключен");
+    showGitHubView();
+}
+
+function showGitHubView() {
+    const token = localStorage.getItem('github_pat');
+    const unauthView = document.getElementById('github-view-unauth');
+    const authView = document.getElementById('github-view-auth');
+    const statusView = document.getElementById('github-view-status');
+
+    if (statusView) statusView.style.display = 'none';
+
+    if (token) {
+        if (unauthView) unauthView.style.display = 'none';
+        if (authView) authView.style.display = 'flex';
+
+        const username = localStorage.getItem('github_username') || 'username';
+        const avatar = localStorage.getItem('github_avatar') || '';
+        
+        const usernameEl = document.getElementById('github-user-name');
+        const avatarEl = document.getElementById('github-user-avatar');
+        if (usernameEl) usernameEl.innerText = username;
+        if (avatarEl) avatarEl.src = avatar;
+
+        suggestGithubRepoName();
+    } else {
+        if (unauthView) unauthView.style.display = 'flex';
+        if (authView) authView.style.display = 'none';
+    }
+}
+
+function suggestGithubRepoName() {
+    const idea = ideas.find(i => i.id === currentSandboxProjectId);
+    const repoInput = document.getElementById('github-repo-input');
+    if (!repoInput) return;
+
+    if (idea) {
+        let text = idea.text || 'my-project';
+        
+        // Транслитерация кириллицы
+        const ru = {
+            'а':'a', 'б':'b', 'в':'v', 'г':'g', 'д':'d', 'е':'e', 'ё':'e', 'ж':'zh', 'з':'z', 'и':'i', 'й':'y', 'к':'k', 'л':'l', 'м':'m', 'н':'n', 'о':'o', 'п':'p', 'р':'r', 'с':'s', 'т':'t', 'у':'u', 'ф':'f', 'х':'h', 'ц':'c', 'ч':'ch', 'ш':'sh', 'щ':'shch', 'ь':'', 'ы':'y', 'ъ':'', 'э':'e', 'ю':'yu', 'я':'ya',
+            'А':'A', 'Б':'B', 'В':'V', 'Г':'G', 'Д':'D', 'Е':'E', 'Ё':'E', 'Ж':'Zh', 'З':'Z', 'И':'I', 'Й':'Y', 'К':'K', 'Л':'L', 'М':'M', 'Н':'N', 'О':'O', 'П':'P', 'Р':'R', 'С':'S', 'Т':'T', 'У':'U', 'Ф':'F', 'Х':'H', 'Ц':'C', 'Ч':'Ch', 'Ш':'Sh', 'Щ':'Shch', 'Ь':'', 'Ы':'Y', 'Ъ':'', 'Э':'E', 'Ю':'Yu', 'Я':'Ya'
+        };
+        let slug = text.split('').map(char => ru[char] || char).join('');
+        
+        slug = slug.toLowerCase()
+            .replace(/[^a-z0-9\s-]/g, '') // убираем недопустимые символы
+            .trim()
+            .replace(/[\s-]+/g, '-')     // заменяем пробелы и дефисы на один дефис
+            .substring(0, 40);           // ограничиваем длину
+
+        slug = slug.replace(/^-+|-+$/g, ''); // убираем дефисы по краям
+
+        if (!slug || slug === '-') slug = 'livefolder-project';
+        repoInput.value = slug;
+    } else {
+        repoInput.value = 'livefolder-project';
+    }
+}
+
+async function pushProjectToGitHub() {
+    const token = localStorage.getItem('github_pat');
+    if (!token) {
+        showToast("⚠️ Пожалуйста, подключите аккаунт GitHub.");
+        return;
+    }
+
+    const repoInput = document.getElementById('github-repo-input');
+    const repoName = repoInput ? repoInput.value.trim().toLowerCase().replace(/[^a-z0-9_-]/g, '-') : '';
+    if (!repoName) {
+        showToast("⚠️ Пожалуйста, введите корректное имя репозитория.");
+        return;
+    }
+
+    const idea = ideas.find(i => i.id === currentSandboxProjectId);
+    if (!idea || !idea.projectFiles) {
+        showToast("⚠️ Нет активного проекта для экспорта.");
+        return;
+    }
+
+    const isPrivate = document.getElementById('github-private-check').checked;
+    const branch = document.getElementById('github-branch-input').value.trim() || 'main';
+    const commitMsg = document.getElementById('github-commit-message').value.trim() || 'Upload prototype from LiveFolder';
+
+    // Показываем панель статуса
+    document.getElementById('github-view-auth').style.display = 'none';
+    document.getElementById('github-view-status').style.display = 'flex';
+    document.getElementById('github-status-spinner').style.display = 'block';
+    document.getElementById('github-status-icon').style.display = 'none';
+    document.getElementById('github-success-actions').style.display = 'none';
+    document.getElementById('github-error-actions').style.display = 'none';
+    
+    document.getElementById('github-status-title').innerText = "Выгрузка на GitHub...";
+    document.getElementById('github-status-desc').innerText = "Инициализация...";
+
+    const updateStep = (id, status, text) => {
+        const el = document.getElementById(id);
+        if (!el) return;
+        if (status === 'active') {
+            el.innerHTML = `⏳ ${text}`;
+            el.style.color = 'var(--accent-purple)';
+        } else if (status === 'success') {
+            el.innerHTML = `✅ ${text}`;
+            el.style.color = 'var(--accent-emerald)';
+        } else if (status === 'error') {
+            el.innerHTML = `❌ ${text}`;
+            el.style.color = 'var(--accent-rose)';
+        } else {
+            el.innerHTML = `🔘 ${text}`;
+            el.style.color = 'var(--text-muted)';
+        }
+    };
+
+    updateStep('step-gh-auth', 'active', 'Авторизация на GitHub...');
+    updateStep('step-gh-repo', 'pending', 'Подготовка репозитория...');
+    updateStep('step-gh-files', 'pending', 'Создание дерева файлов...');
+    updateStep('step-gh-commit', 'pending', 'Публикация коммита...');
+
+    const headers = {
+        'Authorization': `token ${token}`,
+        'Accept': 'application/vnd.github.v3+json',
+        'Content-Type': 'application/json'
+    };
+
+    try {
+        // 1. Получаем имя пользователя
+        const userRes = await fetch('https://api.github.com/user', { headers });
+        if (!userRes.ok) throw new Error(`Ошибка авторизации: ${userRes.status} ${userRes.statusText}`);
+        const userData = await userRes.json();
+        const owner = userData.login;
+        updateStep('step-gh-auth', 'success', `Авторизован: @${owner}`);
+
+        // 2. Проверяем репозиторий
+        updateStep('step-gh-repo', 'active', 'Подготовка репозитория...');
+        let repoExists = false;
+        const checkRepoRes = await fetch(`https://api.github.com/repos/${owner}/${repoName}`, { headers });
+        if (checkRepoRes.ok) {
+            repoExists = true;
+            updateStep('step-gh-repo', 'success', `Репозиторий найден: ${repoName}`);
+        } else if (checkRepoRes.status === 404) {
+            // Создаем новый репозиторий
+            document.getElementById('github-status-desc').innerText = `Создание репозитория ${repoName}...`;
+            const createRepoRes = await fetch('https://api.github.com/user/repos', {
+                method: 'POST',
+                headers,
+                body: JSON.stringify({
+                    name: repoName,
+                    private: isPrivate,
+                    description: `Prototype built in LiveFolder: ${idea.text.substring(0, 100)}`
+                })
+            });
+            if (!createRepoRes.ok) {
+                const errData = await createRepoRes.json().catch(() => ({}));
+                throw new Error(`Не удалось создать репозиторий: ${errData.message || createRepoRes.statusText}`);
+            }
+            updateStep('step-gh-repo', 'success', `Репозиторий создан: ${repoName}`);
+        } else {
+            throw new Error(`Ошибка при проверке репозитория: ${checkRepoRes.statusText}`);
+        }
+
+        // 3. Получаем SHA ветки
+        document.getElementById('github-status-desc').innerText = 'Получение ссылки на ветку...';
+        let baseTreeSha = null;
+        let parentCommitSha = null;
+        let isNewBranch = false;
+
+        const refRes = await fetch(`https://api.github.com/repos/${owner}/${repoName}/git/ref/heads/${branch}`, { headers });
+        if (refRes.ok) {
+            const refData = await refRes.json();
+            parentCommitSha = refData.object.sha;
+            
+            // Получаем SHA дерева предыдущего коммита
+            const commitRes = await fetch(`https://api.github.com/repos/${owner}/${repoName}/git/commits/${parentCommitSha}`, { headers });
+            if (commitRes.ok) {
+                const commitData = await commitRes.json();
+                baseTreeSha = commitData.tree.sha;
+            }
+        } else if (refRes.status === 404 || !repoExists) {
+            isNewBranch = true;
+        } else {
+            throw new Error(`Ошибка получения ветки: ${refRes.statusText}`);
+        }
+
+        // 4. Создаем дерево файлов
+        updateStep('step-gh-files', 'active', 'Создание дерева файлов...');
+        document.getElementById('github-status-desc').innerText = 'Загрузка дерева файлов...';
+        
+        const treeItems = Object.entries(idea.projectFiles).map(([filename, content]) => {
+            return {
+                path: filename,
+                mode: '100644',
+                type: 'blob',
+                content: content
+            };
+        });
+
+        const treeBody = { tree: treeItems };
+        if (baseTreeSha) {
+            treeBody.base_tree = baseTreeSha;
+        }
+
+        const treeRes = await fetch(`https://api.github.com/repos/${owner}/${repoName}/git/trees`, {
+            method: 'POST',
+            headers,
+            body: JSON.stringify(treeBody)
+        });
+        if (!treeRes.ok) {
+            const errData = await treeRes.json().catch(() => ({}));
+            throw new Error(`Не удалось создать дерево файлов: ${errData.message || treeRes.statusText}`);
+        }
+        const treeData = await treeRes.json();
+        const newTreeSha = treeData.sha;
+        updateStep('step-gh-files', 'success', `Файлы упакованы (${treeItems.length} шт.)`);
+
+        // 5. Создаем коммит
+        updateStep('step-gh-commit', 'active', 'Публикация коммита...');
+        document.getElementById('github-status-desc').innerText = 'Запись коммита...';
+        const commitBody = {
+            message: commitMsg,
+            tree: newTreeSha
+        };
+        if (parentCommitSha) {
+            commitBody.parents = [parentCommitSha];
+        }
+
+        const newCommitRes = await fetch(`https://api.github.com/repos/${owner}/${repoName}/git/commits`, {
+            method: 'POST',
+            headers,
+            body: JSON.stringify(commitBody)
+        });
+        if (!newCommitRes.ok) {
+            throw new Error(`Не удалось создать коммит: ${newCommitRes.statusText}`);
+        }
+        const newCommitData = await newCommitRes.json();
+        const newCommitSha = newCommitData.sha;
+
+        // 6. Обновляем ветку
+        document.getElementById('github-status-desc').innerText = 'Обновление указателя ветки...';
+        let refUpdateUrl = `https://api.github.com/repos/${owner}/${repoName}/git/refs/heads/${branch}`;
+        let refMethod = 'PATCH';
+        let refBody = { sha: newCommitSha, force: true };
+
+        if (isNewBranch) {
+            refUpdateUrl = `https://api.github.com/repos/${owner}/${repoName}/git/refs`;
+            refMethod = 'POST';
+            refBody = {
+                ref: `refs/heads/${branch}`,
+                sha: newCommitSha
+            };
+        }
+
+        const updateRefRes = await fetch(refUpdateUrl, {
+            method: refMethod,
+            headers,
+            body: JSON.stringify(refBody)
+        });
+        if (!updateRefRes.ok) {
+            const errData = await updateRefRes.json().catch(() => ({}));
+            throw new Error(`Не удалось обновить ветку: ${errData.message || updateRefRes.statusText}`);
+        }
+        updateStep('step-gh-commit', 'success', `Выгружено на ветку ${branch}!`);
+
+        // Завершение с успехом
+        document.getElementById('github-status-spinner').style.display = 'none';
+        document.getElementById('github-status-icon').style.display = 'block';
+        document.getElementById('github-status-icon').innerText = '🎉';
+        document.getElementById('github-status-title').innerText = "Успешно отправлено!";
+        document.getElementById('github-status-desc').innerText = `Проект скопирован в репозиторий ${owner}/${repoName}.`;
+        
+        const repoLink = document.getElementById('github-repo-link');
+        if (repoLink) {
+            repoLink.href = `https://github.com/${owner}/${repoName}`;
+            repoLink.style.display = 'inline-block';
+        }
+        document.getElementById('github-success-actions').style.display = 'flex';
+        showToast("🚀 Проект успешно экспортирован на GitHub!");
+
+    } catch (err) {
+        console.error(err);
+        document.getElementById('github-status-spinner').style.display = 'none';
+        document.getElementById('github-status-icon').style.display = 'block';
+        document.getElementById('github-status-icon').innerText = '❌';
+        document.getElementById('github-status-title').innerText = "Ошибка экспорта";
+        document.getElementById('github-status-desc').innerText = err.message;
+        document.getElementById('github-error-actions').style.display = 'flex';
+        showToast(`❌ Ошибка: ${err.message}`);
+    }
+}

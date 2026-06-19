@@ -46,4 +46,6 @@ if (fs.existsSync(path.join(__dirname, 'js'))) {
     copyDirRecursive(path.join(__dirname, 'js'), path.join(wwwDir, 'js'));
 }
 
+
+
 console.log('Build completed successfully!');
