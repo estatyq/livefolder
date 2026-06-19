@@ -520,3 +520,105 @@
                 width: 100%;
             }
         }
+
+        /* --- СОЦИАЛЬНЫЙ ХАБ И ЧАТЫ --- */
+        .chats-container {
+            display: grid;
+            grid-template-columns: 280px 1fr;
+            gap: 0;
+            height: 550px;
+            background: rgba(5, 8, 22, 0.45);
+            border: 1px solid var(--border-color);
+            border-radius: 20px;
+            overflow: hidden;
+            backdrop-filter: var(--glass-blur);
+        }
+
+        .chat-list-item {
+            display: flex;
+            align-items: center;
+            gap: 0.75rem;
+            padding: 0.75rem 1rem;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.03);
+            cursor: pointer;
+            transition: var(--transition-smooth);
+            user-select: none;
+        }
+
+        .chat-list-item:hover {
+            background: rgba(255, 255, 255, 0.03);
+        }
+
+        .chat-list-item.active {
+            background: rgba(139, 92, 246, 0.08);
+            border-left: 3px solid var(--accent-purple);
+        }
+
+        .chat-bubble {
+            max-width: 70%;
+            padding: 0.6rem 0.9rem;
+            border-radius: 12px;
+            font-size: 0.85rem;
+            line-height: 1.4;
+            word-break: break-word;
+            animation: bubbleFadeIn 0.25s ease-out forwards;
+        }
+
+        @keyframes bubbleFadeIn {
+            from { opacity: 0; transform: translateY(5px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        .chat-bubble.sent {
+            align-self: flex-end;
+            background: var(--accent-purple);
+            color: #ffffff;
+            border-bottom-right-radius: 4px;
+            box-shadow: 0 4px 12px rgba(139, 92, 246, 0.25);
+        }
+
+        .chat-bubble.received {
+            align-self: flex-start;
+            background: rgba(255, 255, 255, 0.06);
+            color: var(--text-main);
+            border-bottom-left-radius: 4px;
+            border: 1px solid rgba(255, 255, 255, 0.04);
+        }
+
+        /* КОММЕНТАРИИ */
+        .comments-section {
+            animation: slideDown 0.3s ease-out forwards;
+        }
+
+        @keyframes slideDown {
+            from { opacity: 0; max-height: 0; }
+            to { opacity: 1; max-height: 400px; }
+        }
+
+        /* АДАПТИВНОСТЬ ДЛЯ МОБИЛЬНОГО ЧАТА */
+        @media (max-width: 768px) {
+            .chats-container {
+                grid-template-columns: 1fr;
+                height: 500px;
+            }
+            
+            .chat-list-pane {
+                display: flex;
+            }
+            
+            .chat-room-pane {
+                display: none;
+            }
+            
+            .chats-container.chat-open .chat-list-pane {
+                display: none;
+            }
+            
+            .chats-container.chat-open .chat-room-pane {
+                display: flex;
+            }
+            
+            #chat-back-btn {
+                display: inline-block !important;
+            }
+        }

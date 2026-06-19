@@ -340,9 +340,10 @@
                     
                     <!-- Переключатели видов фида -->
                     <div class="feed-modes" style="display: flex; gap: 0.25rem; background: rgba(255,255,255,0.03); padding: 3px; border-radius: 8px; border: 1px solid rgba(255,255,255,0.06);">
-                        <button id="btn-feed-list" class="filter-btn active" style="padding: 6px 14px; font-size: 0.8rem; border: none; border-radius: 6px; background: rgba(255, 255, 255, 0.08); font-weight: 600; color: #ffffff; cursor: pointer;" onclick="changeFeedView('list', this)">🌐 Лента Идей</button>
-                        <button id="btn-feed-map" class="filter-btn" style="padding: 6px 14px; font-size: 0.8rem; border: none; border-radius: 6px; background: transparent; font-weight: 600; color: var(--text-muted); cursor: pointer;" onclick="changeFeedView('map', this)">🗺️ Карта Проектов</button>
-                        <button id="btn-feed-collab" class="filter-btn" style="padding: 6px 14px; font-size: 0.8rem; border: none; border-radius: 6px; background: transparent; font-weight: 600; color: var(--text-muted); cursor: pointer;" onclick="changeFeedView('collab', this)">🤝 Заказы & Соавторство</button>
+                        <button id="btn-feed-list" class="filter-btn active" style="padding: 6px 14px; font-size: 0.8rem; border: none; border-radius: 6px; background: rgba(255, 255, 255, 0.08); font-weight: 600; color: #ffffff; cursor: pointer;" onclick="changeFeedView('list', this)" data-i18n="feed_tab_list">🌐 Лента Идей</button>
+                        <button id="btn-feed-map" class="filter-btn" style="padding: 6px 14px; font-size: 0.8rem; border: none; border-radius: 6px; background: transparent; font-weight: 600; color: var(--text-muted); cursor: pointer;" onclick="changeFeedView('map', this)" data-i18n="feed_tab_map">🗺️ Карта Проектов</button>
+                        <button id="btn-feed-collab" class="filter-btn" style="padding: 6px 14px; font-size: 0.8rem; border: none; border-radius: 6px; background: transparent; font-weight: 600; color: var(--text-muted); cursor: pointer;" onclick="changeFeedView('collab', this)" data-i18n="feed_tab_collab">🤝 Заказы & Соавторство</button>
+                        <button id="btn-feed-chats" class="filter-btn" style="padding: 6px 14px; font-size: 0.8rem; border: none; border-radius: 6px; background: transparent; font-weight: 600; color: var(--text-muted); cursor: pointer;" onclick="changeFeedView('chats', this)" data-i18n="feed_btn_chats">💬 Личные сообщения</button>
                     </div>
                 </div>
 
@@ -444,6 +445,57 @@
                                 </div>
                                 
                                 <button class="api-save-btn" onclick="publishCollabOrder()" style="width: 100%;">Опубликовать предложение</button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Контент: Личные сообщения (Мессенджер) -->
+                <div id="feed-chats-view" style="display: none; width: 100%;">
+                    <div class="chats-container">
+                        <!-- Левая панель: список чатов -->
+                        <div class="chat-list-pane" style="border-right: 1px solid var(--border-color); display: flex; flex-direction: column; background: rgba(255, 255, 255, 0.01);">
+                            <div style="padding: 1rem; border-bottom: 1px solid var(--border-color); font-weight: 600; font-size: 0.9rem;" data-i18n="chats_title">💬 Переписки</div>
+                            <div id="chat-list-container" style="flex-grow: 1; overflow-y: auto; display: flex; flex-direction: column;">
+                                <!-- Динамический список чатов -->
+                            </div>
+                        </div>
+
+                        <!-- Правая панель: окно сообщений -->
+                        <div class="chat-room-pane" style="display: flex; flex-direction: column; height: 100%;">
+                            <!-- Дефолтное состояние (чат не выбран) -->
+                            <div id="chat-empty-state" style="display: flex; flex-direction: column; align-items: center; justify-content: center; flex-grow: 1; color: var(--text-muted); gap: 0.5rem; height: 100%;">
+                                <span style="font-size: 2.5rem;">💬</span>
+                                <span style="font-size: 0.85rem;" data-i18n="chat_select_prompt">Выберите чат для начала общения</span>
+                            </div>
+                            
+                            <!-- Окно активного чата -->
+                            <div id="chat-active-window" style="display: none; flex-direction: column; height: 100%;">
+                                <!-- Шапка чата -->
+                                <div style="padding: 0.75rem 1rem; border-bottom: 1px solid var(--border-color); display: flex; align-items: center; justify-content: space-between; background: rgba(255, 255, 255, 0.02);">
+                                    <div style="display: flex; align-items: center; gap: 0.75rem;">
+                                        <button id="chat-back-btn" class="filter-btn" style="display: none; padding: 4px 8px; font-size: 0.75rem;" onclick="closeActiveChat()">← Назад</button>
+                                        <span id="chat-header-avatar" style="font-size: 1.5rem;">👤</span>
+                                        <div>
+                                            <div id="chat-header-name" style="font-weight: 600; font-size: 0.9rem; color: var(--text-main);">Username</div>
+                                            <div style="font-size: 0.75rem; color: var(--accent-emerald); display: flex; align-items: center; gap: 0.25rem;">
+                                                <span style="display: inline-block; width: 6px; height: 6px; background-color: var(--accent-emerald); border-radius: 50%;"></span>
+                                                <span data-i18n="chat_online">в сети</span>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+                                
+                                <!-- Список сообщений -->
+                                <div id="chat-messages-container" style="flex-grow: 1; overflow-y: auto; padding: 1rem; display: flex; flex-direction: column; gap: 0.75rem; height: 350px;">
+                                    <!-- Динамические пузыри сообщений -->
+                                </div>
+                                
+                                <!-- Панель ввода сообщения -->
+                                <div style="padding: 0.75rem 1rem; border-top: 1px solid var(--border-color); display: flex; gap: 0.5rem; align-items: center; background: rgba(0,0,0,0.15);">
+                                    <input id="chat-message-input" type="text" class="api-input" style="margin-bottom: 0; flex-grow: 1; padding: 0.6rem;" placeholder="Напишите сообщение..." onkeydown="if(event.key==='Enter') sendChatMessage()" data-i18n="chat_input_placeholder">
+                                    <button class="api-save-btn" style="width: auto; padding: 0.6rem 1.2rem; display: flex; align-items: center; justify-content: center; font-size: 0.85rem; font-weight: 600;" onclick="sendChatMessage()" data-i18n="chat_send_btn">Отправить</button>
+                                </div>
                             </div>
                         </div>
                     </div>
@@ -560,6 +612,49 @@
                             <button class="api-save-btn" onclick="saveApiKey()" style="width: 100%; padding: 0.6rem; border-radius: 8px; font-weight: 600; cursor: pointer; background: var(--accent-purple); color: #fff; border: none; transition: background 0.2s ease;">Сохранить настройки</button>
                         </div>
                     </div>
+
+                    <!-- Профиль автора -->
+                    <div class="ideation-card" style="padding: 1.5rem; display: flex; flex-direction: column; gap: 1.25rem;">
+                        <h3 class="card-title" data-i18n="settings_profile_title" style="margin-bottom: 0.5rem; border-bottom: 1px solid rgba(255,255,255,0.06); padding-bottom: 0.5rem;">Профиль автора</h3>
+                        
+                        <div>
+                            <label style="font-size: 0.8rem; color: var(--text-muted); margin-bottom: 0.5rem; display: block;" data-i18n="settings_nickname_label">Имя пользователя (Никнейм):</label>
+                            <input id="profile-nickname-input" type="text" class="api-input" style="margin-bottom: 0;" placeholder="@username" onchange="saveProfileSettings()">
+                        </div>
+
+                        <div>
+                            <label style="font-size: 0.8rem; color: var(--text-muted); margin-bottom: 0.5rem; display: block;" data-i18n="settings_avatar_label">Аватар (Emoji):</label>
+                            <select id="profile-avatar-select" class="sandbox-select" style="padding: 0.5rem; font-size: 0.85rem; width: 100%; height: auto;" onchange="saveProfileSettings()">
+                                <option value="👤">👤 Человек (Default)</option>
+                                <option value="🚀">🚀 Ракета (Изобретатель)</option>
+                                <option value="🌿">🌿 Росток (Создатель)</option>
+                                <option value="💡">💡 Лампочка (Креативщик)</option>
+                                <option value="💻">💻 Ноутбук (Программист)</option>
+                                <option value="🎨">🎨 Палитра (Дизайнер)</option>
+                                <option value="🔮">🔮 Оракул (Философ)</option>
+                                <option value="🌌">🌌 Космос (Энтузиаст)</option>
+                            </select>
+                        </div>
+                    </div>
+
+                    <!-- Безопасность и Шифрование -->
+                    <div class="ideation-card" style="padding: 1.5rem; display: flex; flex-direction: column; gap: 1.25rem;">
+                        <h3 class="card-title" data-i18n="settings_crypto_title" style="margin-bottom: 0.5rem; border-bottom: 1px solid rgba(255,255,255,0.06); padding-bottom: 0.5rem;">Безопасность</h3>
+                        
+                        <div style="display: flex; align-items: center; gap: 0.5rem; margin-top: 0.5rem;">
+                            <input id="crypto-enable-check" type="checkbox" onchange="toggleEncryption(this.checked)" style="cursor: pointer; width: auto; height: auto;">
+                            <label for="crypto-enable-check" style="font-size: 0.85rem; color: var(--text-main); cursor: pointer; user-select: none;" data-i18n="settings_crypto_enable">Зашифровать базу данных паролем</label>
+                        </div>
+
+                        <div id="crypto-password-section" style="display: none; flex-direction: column; gap: 0.5rem;">
+                            <label style="font-size: 0.8rem; color: var(--text-muted);" data-i18n="settings_crypto_pwd_label">Новый мастер-пароль:</label>
+                            <div style="display: flex; gap: 0.5rem;">
+                                <input id="crypto-password-input" type="password" class="api-input" style="margin-bottom: 0; padding: 0.5rem;" placeholder="Пароль...">
+                                <button class="api-save-btn" style="width: auto; padding: 0.5rem 1rem;" onclick="setPassword()" data-i18n="settings_crypto_pwd_btn">Установить</button>
+                            </div>
+                            <span style="font-size: 0.7rem; color: var(--accent-gold);">* Запишите этот пароль. Без него восстановить доступ к файлам будет невозможно.</span>
+                        </div>
+                    </div>
                 </div>
             </section>
 
@@ -606,6 +701,61 @@
             </p>
             <button id="welcome-connect-btn" class="modal-btn" onclick="initFolderConnection()" data-i18n="welcome_btn_connect">Подключить папку проекта</button>
             <button id="welcome-demo-btn" class="modal-btn" style="background: rgba(255, 255, 255, 0.05); color: var(--text-main);" onclick="closeWelcomeModal()" data-i18n="welcome_btn_demo">Запустить в демо-режиме</button>
+        </div>
+    </div>
+
+    <!-- МОДАЛЬНОЕ ОКНО РАЗБЛОКИРОВКИ (DECRYPT) -->
+    <div id="decrypt-modal" class="modal">
+        <div class="modal-content" style="max-width: 380px;">
+            <div class="modal-icon">🔒</div>
+            <h3 class="modal-title" data-i18n="decrypt_title">База данных зашифрована</h3>
+            <p class="modal-text" style="font-size: 0.85rem; color: var(--text-muted);" data-i18n="decrypt_desc">
+                Для расшифровки ваших мыслей и переписок введите мастер-пароль.
+            </p>
+            <input id="decrypt-password-input" type="password" class="api-input" style="margin-bottom: 1.25rem; padding: 0.6rem; font-size: 0.9rem;" placeholder="Введите пароль..." onkeydown="if(event.key==='Enter') unlockDatabase()">
+            <button class="modal-btn" style="width: 100%;" onclick="unlockDatabase()" data-i18n="decrypt_btn">Разблокировать</button>
+        </div>
+    </div>
+
+    <!-- МОДАЛЬНОЕ ОКНО ПУБЛИКАЦИИ (PUSH) -->
+    <div id="push-modal" class="modal">
+        <div class="modal-content" style="max-width: 400px;">
+            <div class="modal-icon">🌐</div>
+            <h3 class="modal-title" data-i18n="push_title">Публикация в Мастерскую Мира</h3>
+            <p class="modal-text" style="font-size: 0.85rem; color: var(--text-muted);" data-i18n="push_desc">
+                Ваша мысль будет опубликована в глобальной ленте и на карте проектов. Настройте параметры публикации:
+            </p>
+            
+            <div style="margin-bottom: 1rem; text-align: left; width: 100%;">
+                <label style="font-size: 0.8rem; color: var(--text-muted); margin-bottom: 0.4rem; display: block;" data-i18n="push_cat_label">Категория публикации:</label>
+                <select id="push-category" class="sandbox-select" style="padding: 0.5rem; font-size: 0.85rem; width: 100%;">
+                    <option value="💡 Идеи">💡 Идея (Thought)</option>
+                    <option value="🛠️ Проекты">🛠️ Проект (Project)</option>
+                    <option value="🤝 Соавторство">🤝 Соавторство (Co-authorship)</option>
+                    <option value="💼 Заказ">💼 Заказ (Development Order)</option>
+                </select>
+            </div>
+
+            <div style="margin-bottom: 1.25rem; text-align: left; width: 100%;">
+                <label style="font-size: 0.8rem; color: var(--text-muted); margin-bottom: 0.4rem; display: block;" data-i18n="push_loc_label">Географическая точка (Город):</label>
+                <select id="push-location" class="sandbox-select" style="padding: 0.5rem; font-size: 0.85rem; width: 100%;">
+                    <option value="Силиконовая Долина|140|180">🇺🇸 Силиконовая Долина</option>
+                    <option value="Лондон|460|130">🇬🇧 Лондон</option>
+                    <option value="Париж|470|160">🇫🇷 Париж</option>
+                    <option value="Берлин|500|140">🇩🇪 Берлин</option>
+                    <option value="Стокгольм|520|110">🇸🇪 Стокгольм</option>
+                    <option value="Киев|550|130">🇺🇦 Киев</option>
+                    <option value="Москва|580|130">🇷🇺 Москва</option>
+                    <option value="Токио|820|180">🇯🇵 Токио</option>
+                    <option value="Сеул|800|190">🇰🇷 Сеул</option>
+                    <option value="Сидней|860|400">🇦🇺 Сидней</option>
+                </select>
+            </div>
+
+            <div style="display: flex; gap: 0.5rem; width: 100%;">
+                <button class="modal-btn" style="flex: 1;" onclick="confirmPushIdea()" data-i18n="push_btn_pub">Опубликовать</button>
+                <button class="modal-btn" style="flex: 1; background: rgba(255, 255, 255, 0.05); color: var(--text-main);" onclick="closePushModal()" data-i18n="push_btn_cancel">Отмена</button>
+            </div>
         </div>
     </div>
 

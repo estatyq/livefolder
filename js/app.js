@@ -52,18 +52,23 @@
             } else {
                 const stored = localStorage.getItem('my_life_library');
                 if (stored) {
-                    try {
-                        ideas = JSON.parse(stored);
-                    } catch(e) {
-                        ideas = [...defaultIdeas];
-                    }
+                    checkAndLoadData(stored);
                 } else {
-                    ideas = [...defaultIdeas];
-                    localStorage.setItem('my_life_library', JSON.stringify(ideas));
+                    ideas = typeof defaultIdeas !== 'undefined' ? [...defaultIdeas] : [];
+                    chats = [];
+                    profile = { nickname: "@username", avatar: "👤" };
+                    saveToLocalStorage();
                 }
             }
 
+            // Загрузка профиля (совместимость)
+            const savedNick = localStorage.getItem('life_folder_profile_nickname');
+            const savedAvatar = localStorage.getItem('life_folder_profile_avatar');
+            if (savedNick && (!profile.nickname || profile.nickname === "@username")) profile.nickname = savedNick;
+            if (savedAvatar && (!profile.avatar || profile.avatar === "👤")) profile.avatar = savedAvatar;
+
             selectedCategoryVal = "Проекты";
+            updateProfileUI();
 
             renderIdeas();
             updateSandboxSelector();
@@ -437,4 +442,29 @@
                 sidebar.classList.remove('open');
                 backdrop.classList.remove('active');
             }
+        }
+
+        function updateProfileUI() {
+            const nickInput = document.getElementById('profile-nickname-input');
+            const avatarSelect = document.getElementById('profile-avatar-select');
+            if (nickInput && profile.nickname) {
+                nickInput.value = profile.nickname;
+            }
+            if (avatarSelect && profile.avatar) {
+                avatarSelect.value = profile.avatar;
+            }
+        }
+
+        function saveProfileSettings() {
+            const nickInput = document.getElementById('profile-nickname-input');
+            const avatarSelect = document.getElementById('profile-avatar-select');
+            if (nickInput) profile.nickname = nickInput.value.trim() || "@username";
+            if (avatarSelect) profile.avatar = avatarSelect.value || "👤";
+            
+            localStorage.setItem('life_folder_profile_nickname', profile.nickname);
+            localStorage.setItem('life_folder_profile_avatar', profile.avatar);
+            
+            saveToLocalStorage();
+            saveToFilesystem();
+            showToast("👤 Профиль автора сохранен!");
         }
