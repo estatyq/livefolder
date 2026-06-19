@@ -222,9 +222,10 @@ class IdeaNode {
                 }
             }
         } else {
-            // Режим Сада: свободное хаотичное колыхание
-            this.vx += (Math.random() - 0.5) * 0.04;
-            this.vy += (Math.random() - 0.5) * 0.04;
+            // Режим Сада: мягкий «ветерок» — органичное синусоидальное колыхание
+            // вместо нервного дрожания. У каждого семени своя фаза (glowPhase).
+            this.vx += Math.cos(this.glowPhase * 0.7) * 0.012 + (Math.random() - 0.5) * 0.02;
+            this.vy += Math.sin(this.glowPhase * 0.9) * 0.012 + (Math.random() - 0.5) * 0.02;
         }
 
         // Ограничение максимальной скорости
@@ -326,6 +327,21 @@ class IdeaNode {
             ctx.stroke();
             ctx.restore();
         }
+
+        // 2.5. Живое цветение семени — мягкий радиальный ореол (в Саду ярче, «светлячки»)
+        const bloomBase = (gardenMode === 'brain') ? 2.6 : 3.4;
+        const bloomR = currentRadius * (bloomBase + this.hoverProgress * 1.5) * pulse;
+        const bloomGrad = ctx.createRadialGradient(this.x, this.y, 0, this.x, this.y, bloomR);
+        bloomGrad.addColorStop(0, this.color + "44");
+        bloomGrad.addColorStop(0.4, this.color + "18");
+        bloomGrad.addColorStop(1, this.color + "00");
+        ctx.save();
+        ctx.globalCompositeOperation = 'lighter';
+        ctx.fillStyle = bloomGrad;
+        ctx.beginPath();
+        ctx.arc(this.x, this.y, bloomR, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
 
         // 3. Внешний неоновый ореол
         ctx.strokeStyle = this.color;
@@ -1000,20 +1016,24 @@ function drawGardenConnections() {
                 const dy = n2.y - n1.y;
                 const dist = Math.sqrt(dx * dx + dy * dy);
                 
-                const maxDist = 140;
+                const maxDist = 160;
                 if (dist < maxDist) {
-                    const alpha = ((maxDist - dist) / maxDist) * 0.05 * n1.opacity * n2.opacity;
+                    // Тёплые, более заметные нити-усики между близкими семенами (было слишком блёкло)
+                    const alpha = ((maxDist - dist) / maxDist) * 0.16 * n1.opacity * n2.opacity;
                     const grad = gardenCtx.createLinearGradient(n1.x, n1.y, n2.x, n2.y);
                     grad.addColorStop(0, n1.color);
                     grad.addColorStop(1, n2.color);
-                    
+
                     gardenCtx.strokeStyle = grad;
-                    gardenCtx.lineWidth = 0.8;
+                    gardenCtx.lineWidth = 1.1;
                     gardenCtx.globalAlpha = alpha;
+                    gardenCtx.shadowBlur = 4;
+                    gardenCtx.shadowColor = n1.color;
                     gardenCtx.beginPath();
                     gardenCtx.moveTo(n1.x, n1.y);
                     gardenCtx.lineTo(n2.x, n2.y);
                     gardenCtx.stroke();
+                    gardenCtx.shadowBlur = 0;
                 }
             }
         }

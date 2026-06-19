@@ -33,9 +33,10 @@
             const spent = userBudget.spent || 0.0;
             const limit = userBudget.limit || 0.0;
             
+            // Пользователю показываем не доллары, а понятный прогресс и запасы запросов.
             if (usedSpan && barFill) {
-                usedSpan.innerText = `$${spent.toFixed(4)} / $${limit.toFixed(2)}`;
                 const pct = limit > 0 ? Math.min(100, (spent / limit) * 100) : 0;
+                usedSpan.innerText = `${Math.round(pct)}%`;
                 barFill.style.width = `${pct}%`;
                 if (pct >= 90) {
                     barFill.style.background = 'var(--accent-rose)';
@@ -48,11 +49,12 @@
                 const remaining = Math.max(0, limit - spent);
                 const heavyRemaining = Math.floor(remaining / 0.03);
                 const lightRemaining = Math.floor(remaining / 0.0005);
-                estimateDiv.innerText = `Осталось: ~${heavyRemaining} тяжелых или ~${lightRemaining} легких запросов`;
+                estimateDiv.innerText = `Осталось примерно ${heavyRemaining} серьёзных или ${lightRemaining} быстрых запросов`;
             }
 
             if (adText) {
-                adText.innerText = `$${(userBudget.adBudget || 0.0).toFixed(2)}`;
+                const bonusReqs = Math.floor((userBudget.adBudget || 0.0) / 0.0005);
+                adText.innerText = bonusReqs > 0 ? `+${bonusReqs} запросов` : '—';
             }
 
             // Sync dropdown values if they exist
@@ -1259,7 +1261,7 @@ ${context}
                         claimBtn.style.opacity = '1';
                         claimBtn.style.background = 'var(--accent-emerald)';
                         claimBtn.style.cursor = 'pointer';
-                        claimBtn.innerText = "Забрать награду (+$0.15 баланса) 🏆";
+                        claimBtn.innerText = "Забрать бонусные запросы 🏆";
                     }
                 }
             }, 1000);
@@ -1281,7 +1283,7 @@ ${context}
                 if (response.ok) {
                     userBudget = await response.json();
                     updateQuotaUI();
-                    showToast("🎉 Начислено +$0.15 к вашему лимиту!");
+                    showToast("🎉 Бонусные запросы начислены!");
                 } else {
                     const err = await response.text();
                     showToast(`Не удалось зачислить награду: ${err}`);

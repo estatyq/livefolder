@@ -50,10 +50,10 @@
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Outfit:wght@300;400;600;700;800&family=JetBrains+Mono:wght@400;700&display=swap" rel="stylesheet">
     
-    <link rel="stylesheet" href="css/base.css?v=7">
-    <link rel="stylesheet" href="css/layout.css?v=7">
-    <link rel="stylesheet" href="css/components/cards.css?v=7">
-    <link rel="stylesheet" href="css/components/tabs.css?v=7">
+    <link rel="stylesheet" href="css/base.css?v=8">
+    <link rel="stylesheet" href="css/layout.css?v=8">
+    <link rel="stylesheet" href="css/components/cards.css?v=8">
+    <link rel="stylesheet" href="css/components/tabs.css?v=8">
 </head>
 <body>
 
@@ -876,7 +876,7 @@
                     <div class="premium-hero-glow"></div>
                     <div class="premium-hero-content">
                         <h2 class="premium-hero-title"><span data-i18n="sub_title">✨ LiveFolder PRO Подписка</span></h2>
-                        <p class="premium-hero-subtitle" data-i18n="sub_desc">Умный роутер моделей ИИ, расширенный лимит запросов и приоритетный доступ без задержек.</p>
+                        <p class="premium-hero-subtitle" data-i18n="sub_desc">Умный роутер моделей ИИ, больше запросов и приоритетный доступ без задержек.</p>
                     </div>
                 </div>
 
@@ -889,7 +889,11 @@
                         <h3 class="tariff-name" data-i18n="sub_free_title">Free Тариф</h3>
                         <div class="tariff-price">$0.00 <span class="tariff-period">/мес</span></div>
                         <p class="tariff-desc" data-i18n="sub_free_desc">Подходит для ознакомления или работы со своим API-ключом.</p>
-                        <div class="tariff-limit"><span data-i18n="sub_limit_label">Лимит: </span>$0.00</div>
+                        <ul class="tariff-features">
+                            <li>Базовая ИИ-модель для заметок</li>
+                            <li>Свой API-ключ без ограничений</li>
+                            <li>Бонусные запросы за просмотр рекламы</li>
+                        </ul>
                         <button class="tariff-select-btn" data-i18n="sub_select_btn">Выбрать</button>
                     </div>
                     
@@ -900,7 +904,12 @@
                         <h3 class="tariff-name" data-i18n="sub_pro_title">Pro Тариф</h3>
                         <div class="tariff-price">$4.99 <span class="tariff-period">/мес</span></div>
                         <p class="tariff-desc" data-i18n="sub_pro_desc">Идеально для ежедневной работы. Claude Flash, Grok Fast и роутер.</p>
-                        <div class="tariff-limit"><span data-i18n="sub_limit_label">Лимит: </span>$3.50</div>
+                        <ul class="tariff-features">
+                            <li>Gemini Pro и Grok 4.1 Fast</li>
+                            <li>Умный авто-роутер моделей</li>
+                            <li>Свежие новости и креативные идеи</li>
+                            <li>Уверенный объём запросов на каждый день</li>
+                        </ul>
                         <button class="tariff-select-btn" data-i18n="sub_select_btn">Выбрать</button>
                     </div>
 
@@ -911,7 +920,12 @@
                         <h3 class="tariff-name" data-i18n="sub_max_title">Max Тариф</h3>
                         <div class="tariff-price">$19.99 <span class="tariff-period">/мес</span></div>
                         <p class="tariff-desc" data-i18n="sub_max_desc">Для продвинутых пользователей. Claude Opus, GPT-5.5, Grok 4.3.</p>
-                        <div class="tariff-limit"><span data-i18n="sub_limit_label">Лимит: </span>$15.00</div>
+                        <ul class="tariff-features">
+                            <li>Claude Opus 4.8, GPT-5.5, Grok 4.3</li>
+                            <li>Глубокий анализ и генерация кода</li>
+                            <li>Приоритетная скорость ответов</li>
+                            <li>В разы больше запросов, чем в Pro</li>
+                        </ul>
                         <button class="tariff-select-btn" data-i18n="sub_select_btn">Выбрать</button>
                     </div>
 
@@ -921,8 +935,13 @@
                         <div class="tariff-icon">🚀</div>
                         <h3 class="tariff-name" data-i18n="sub_ultra_title">Ultra Тариф</h3>
                         <div class="tariff-price">$99.99 <span class="tariff-period">/мес</span></div>
-                        <p class="tariff-desc" data-i18n="sub_ultra_desc">Для разработчиков и команд. Максимальные лимиты и приоритет.</p>
-                        <div class="tariff-limit"><span data-i18n="sub_limit_label">Лимит: </span>$75.00</div>
+                        <p class="tariff-desc" data-i18n="sub_ultra_desc">Для разработчиков и команд. Все модели и максимальный приоритет.</p>
+                        <ul class="tariff-features">
+                            <li>Все модели без ограничений</li>
+                            <li>Максимальный объём генераций</li>
+                            <li>Наивысший приоритет обработки</li>
+                            <li>Для команд и разработчиков</li>
+                        </ul>
                         <button class="tariff-select-btn" data-i18n="sub_select_btn">Выбрать</button>
                     </div>
                 </div>
@@ -970,12 +989,12 @@
 
                     <!-- Quota Status Card -->
                     <div class="ideation-card premium-card" style="padding: 1.5rem; display: flex; flex-direction: column; gap: 1.25rem; position: relative; overflow: hidden;">
-                        <h3 class="card-title" data-i18n="sub_quota_card_title" style="margin-bottom: 0.5rem; border-bottom: 1px solid rgba(255,255,255,0.06); padding-bottom: 0.5rem; color: #fff;">📊 Лимиты и баланс</h3>
-                        
+                        <h3 class="card-title" data-i18n="sub_quota_card_title" style="margin-bottom: 0.5rem; border-bottom: 1px solid rgba(255,255,255,0.06); padding-bottom: 0.5rem; color: #fff;">📊 Баланс запросов</h3>
+
                         <div id="sub-quota-container" style="font-size: 0.75rem; color: var(--text-muted);">
                             <div style="display: flex; justify-content: space-between; font-size: 0.85rem; margin-bottom: 0.5rem;">
-                                <span data-i18n="sub_spent_label">Израсходовано лимита:</span>
-                                <span id="sub-quota-text" style="font-weight: bold; color: var(--text-main);">$0.00 / $0.00</span>
+                                <span data-i18n="sub_spent_label">Использовано:</span>
+                                <span id="sub-quota-text" style="font-weight: bold; color: var(--text-main);">0%</span>
                             </div>
                             
                             <div class="sub-quota-bar-bg" style="background: rgba(255,255,255,0.05); height: 12px; border-radius: 6px; overflow: hidden; margin-bottom: 0.75rem; border: 1px solid rgba(255,255,255,0.03);">
@@ -991,15 +1010,15 @@
                         <div class="ad-rewards-box" style="background: rgba(16, 185, 129, 0.03); border: 1px dashed rgba(16, 185, 129, 0.2); padding: 1rem; border-radius: 12px; display: flex; flex-direction: column; gap: 0.75rem;">
                             <div style="display: flex; justify-content: space-between; align-items: center;">
                                 <span style="font-size: 0.8rem; font-weight: 600; color: var(--accent-emerald);" data-i18n="sub_ad_bonus_title">🎁 Бонус за просмотр спонсоров:</span>
-                                <span id="ad-quota-text" style="font-size: 0.85rem; font-weight: bold; color: var(--accent-emerald); background: rgba(16, 185, 129, 0.1); padding: 2px 8px; border-radius: 6px;">$0.00</span>
+                                <span id="ad-quota-text" style="font-size: 0.85rem; font-weight: bold; color: var(--accent-emerald); background: rgba(16, 185, 129, 0.1); padding: 2px 8px; border-radius: 6px;">—</span>
                             </div>
-                            
+
                             <p style="font-size: 0.75rem; color: var(--text-muted); line-height: 1.35; margin: 0;" data-i18n="sub_ad_bonus_desc">
-                                Вы можете бесплатно увеличить свой доступный лимит, посмотрев короткий рекламный ролик (+ $0.15 за просмотр).
+                                Бесплатно добавьте себе запросов — просто посмотрите короткий ролик от спонсора.
                             </p>
-                            
+
                             <button id="watchRewardAdBtn" class="watch-ad-btn-pulse" onclick="watchRewardAd()" style="width: 100%; padding: 0.6rem; border-radius: 8px; font-weight: bold; font-size: 0.8rem; border: none; cursor: pointer; color: #fff; background: linear-gradient(135deg, #10b981 0%, #059669 100%); box-shadow: 0 4px 15px rgba(16, 185, 129, 0.3); transition: all 0.25s ease;" data-i18n="sub_watch_ad_btn">
-                                📺 Смотреть рекламу (+$0.15 к балансу)
+                                📺 Смотреть рекламу (+ запросы)
                             </button>
                         </div>
                     </div>
@@ -1460,17 +1479,17 @@
         </div>
     </div>
 
-    <script src="js/recorder.js?v=7"></script>
-    <script src="js/sound.js?v=7"></script>
-    <script src="js/localization.js?v=7"></script>
-    <script src="js/sandbox/templates.js?v=7"></script>
-    <script src="js/db.js?v=7"></script>
-    <script src="js/api.js?v=7"></script>
-    <script src="js/garden.js?v=7"></script>
-    <script src="js/collider.js?v=7"></script>
-    <script src="js/feed.js?v=7"></script>
-    <script src="js/sandbox/compiler.js?v=7"></script>
-    <script src="js/digests.js?v=7"></script>
-    <script src="js/app.js?v=7"></script>
+    <script src="js/recorder.js?v=8"></script>
+    <script src="js/sound.js?v=8"></script>
+    <script src="js/localization.js?v=8"></script>
+    <script src="js/sandbox/templates.js?v=8"></script>
+    <script src="js/db.js?v=8"></script>
+    <script src="js/api.js?v=8"></script>
+    <script src="js/garden.js?v=8"></script>
+    <script src="js/collider.js?v=8"></script>
+    <script src="js/feed.js?v=8"></script>
+    <script src="js/sandbox/compiler.js?v=8"></script>
+    <script src="js/digests.js?v=8"></script>
+    <script src="js/app.js?v=8"></script>
 </body>
 </html>
