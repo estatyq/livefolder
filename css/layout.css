@@ -189,11 +189,23 @@
             display: flex;
             justify-content: space-between;
             align-items: center;
+            flex-wrap: wrap;
+            gap: 1rem;
         }
 
+        /* Пилюли категорий растягиваются на доступную ширину и переносятся,
+           чтобы не оставлять пустоту посередине (ощущение «недосказанности»). */
         .category-select-group {
             display: flex;
             gap: 0.5rem;
+            flex: 1 1 auto;
+            flex-wrap: wrap;
+        }
+
+        /* Запись — спокойный «блокнотный» блок: чуть больше места для письма,
+           без яркого свечения. */
+        .quick-add-hero .quick-add-textarea {
+            height: 120px;
         }
 
         .category-pill {
