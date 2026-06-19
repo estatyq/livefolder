@@ -67,6 +67,57 @@ let gardenDragStartX = 0;
 let gardenDragStartY = 0;
 let gardenListenersAdded = false;
 let gardenActiveHub = null;
+// Гравитационные центры категорий («доли мозга») — пересчитываются под размер холста
+let gardenCategoryCenters = {};
+
+// Раскладываем активные категории по кругу — каждая получает свой центр притяжения.
+function computeCategoryCenters(width, height) {
+    const cats = [];
+    const seen = new Set();
+    gardenNodes.forEach(n => {
+        if (n.targetOpacity > 0.5 && n.idea && !seen.has(n.idea.category)) {
+            seen.add(n.idea.category);
+            cats.push(n.idea.category);
+        }
+    });
+    gardenCategoryCenters = {};
+    const cx = width / 2, cy = height / 2;
+    const R = Math.min(width, height) * 0.30;
+    if (cats.length === 1) {
+        gardenCategoryCenters[cats[0]] = { x: cx, y: cy };
+        return;
+    }
+    cats.forEach((cat, i) => {
+        const ang = (i / cats.length) * Math.PI * 2 - Math.PI / 2;
+        gardenCategoryCenters[cat] = { x: cx + Math.cos(ang) * R, y: cy + Math.sin(ang) * R };
+    });
+}
+
+// Мягкие радиальные «туманности» под каждым кластером — объём и подсветка долей мозга.
+function drawClusterAuras() {
+    if (!gardenCtx) return;
+    const t = Date.now() * 0.0005;
+    gardenCtx.save();
+    gardenCtx.globalCompositeOperation = 'lighter';
+    let idx = 0;
+    for (const cat in gardenCategoryCenters) {
+        const c = gardenCategoryCenters[cat];
+        const color = categoryColors[cat] || "#8b5cf6";
+        // Лёгкое «дыхание» радиуса, у каждого кластера своя фаза
+        const pulse = 1 + Math.sin(t + idx * 1.7) * 0.08;
+        const r = Math.min(gardenCanvas.width, gardenCanvas.height) * 0.22 * pulse;
+        const grad = gardenCtx.createRadialGradient(c.x, c.y, 0, c.x, c.y, r);
+        grad.addColorStop(0, color + "22");
+        grad.addColorStop(0.5, color + "10");
+        grad.addColorStop(1, color + "00");
+        gardenCtx.fillStyle = grad;
+        gardenCtx.beginPath();
+        gardenCtx.arc(c.x, c.y, r, 0, Math.PI * 2);
+        gardenCtx.fill();
+        idx++;
+    }
+    gardenCtx.restore();
+}
 
 const categoryColors = {
     "Обо мне": "#3b82f6",
@@ -144,14 +195,31 @@ class IdeaNode {
         if (this === gardenDraggedNode) return; // Не применять силы при перетаскивании мышью
 
         if (gardenMode === 'brain') {
-            // Притяжение к центру холста (удерживание сети в балансе)
+            // Лёгкое общее притяжение к центру — только чтобы сеть не уплывала за край.
+            // Намеренно слабое: основную форму задают гравитационные центры категорий ниже.
             const dxCenter = width / 2 - this.x;
             const dyCenter = height / 2 - this.y;
             const distCenter = Math.sqrt(dxCenter * dxCenter + dyCenter * dyCenter) || 1;
             if (distCenter > 20) {
-                const centerForce = distCenter * 0.00028;
+                const centerForce = distCenter * 0.00010;
                 this.vx += (dxCenter / distCenter) * centerForce;
                 this.vy += (dyCenter / distCenter) * centerForce;
+            }
+
+            // Притяжение к «доле мозга» своей категории — ноды собираются в чистые
+            // смысловые кластеры, а не магнитятся все в одну кучу.
+            if (typeof gardenCategoryCenters !== 'undefined') {
+                const c = gardenCategoryCenters[this.idea.category];
+                if (c) {
+                    const dxc = c.x - this.x;
+                    const dyc = c.y - this.y;
+                    const dc = Math.sqrt(dxc * dxc + dyc * dyc) || 1;
+                    if (dc > 12) {
+                        const f = dc * 0.00060;
+                        this.vx += (dxc / dc) * f;
+                        this.vy += (dyc / dc) * f;
+                    }
+                }
             }
         } else {
             // Режим Сада: свободное хаотичное колыхание
@@ -698,7 +766,14 @@ function animateGarden() {
         p.draw(gardenCtx);
     });
     drawBgConnections();
-    
+
+    // В режиме Мозга сразу считаем центры категорий и рисуем мягкие «туманности»
+    // кластеров под сетью — это и даёт ультра-объём, и наглядно показывает доли.
+    if (gardenMode === 'brain') {
+        computeCategoryCenters(gardenCanvas.width, gardenCanvas.height);
+        drawClusterAuras();
+    }
+
     // Физика пружинных связей (только в режиме Мозга)
     if (gardenMode === 'brain') {
         const isMobile = gardenCanvas.width < 768;
@@ -725,32 +800,35 @@ function animateGarden() {
             }
         });
 
-        // Взаимное отталкивание нод (чтобы они не слипались как магниты)
-        const minDistBonus = isMobile ? 22 : 38;
+        // Взаимное отталкивание нод (чтобы они не слипались как магниты).
+        // Усилено + добавлен «дальний» мягкий радиус, чтобы кластеры дышали,
+        // а не схлопывались в плотный комок.
+        const minDistBonus = isMobile ? 30 : 52;
         for (let i = 0; i < gardenNodes.length; i++) {
             for (let j = i + 1; j < gardenNodes.length; j++) {
                 const n1 = gardenNodes[i];
                 const n2 = gardenNodes[j];
                 if (n1.opacity < 0.15 || n2.opacity < 0.15) continue;
-                
+
                 const dx = n2.x - n1.x;
                 const dy = n2.y - n1.y;
                 const dist = Math.sqrt(dx * dx + dy * dy) || 1;
-                
+
                 const minDist = n1.radius + n2.radius + minDistBonus;
                 if (dist < minDist) {
-                    const force = (minDist - dist) * 0.045; // Сила отталкивания
+                    // Близкая зона: жёсткое расталкивание, чтобы ноды не перекрывались
+                    const force = (minDist - dist) * 0.075;
                     const fx = (dx / dist) * force;
                     const fy = (dy / dist) * force;
-                    
-                    if (n1 !== gardenDraggedNode) {
-                        n1.vx -= fx;
-                        n1.vy -= fy;
-                    }
-                    if (n2 !== gardenDraggedNode) {
-                        n2.vx += fx;
-                        n2.vy += fy;
-                    }
+                    if (n1 !== gardenDraggedNode) { n1.vx -= fx; n1.vy -= fy; }
+                    if (n2 !== gardenDraggedNode) { n2.vx += fx; n2.vy += fy; }
+                } else if (dist < minDist * 2.2) {
+                    // Дальняя зона: лёгкое «дыхание», разводит ноды одной категории
+                    const force = 0.06 / dist;
+                    const fx = (dx / dist) * force;
+                    const fy = (dy / dist) * force;
+                    if (n1 !== gardenDraggedNode) { n1.vx -= fx; n1.vy -= fy; }
+                    if (n2 !== gardenDraggedNode) { n2.vx += fx; n2.vy += fy; }
                 }
             }
         }
@@ -887,21 +965,26 @@ function drawGardenConnections() {
             
             // Мягкое растворение при натяжении
             const maxLinkDist = 260;
-            const alpha = Math.max(0, (maxLinkDist - dist) / maxLinkDist) * 0.18 * link.n1.opacity * link.n2.opacity;
-            
+            const sameCat = link.n1.idea && link.n2.idea && link.n1.idea.category === link.n2.idea.category;
+            // Связи внутри кластера ярче и толще — подчёркиваем смысловые группы
+            const baseAlpha = sameCat ? 0.42 : 0.16;
+            const alpha = Math.max(0, (maxLinkDist - dist) / maxLinkDist) * baseAlpha * link.n1.opacity * link.n2.opacity;
+
             if (alpha > 0) {
                 const grad = gardenCtx.createLinearGradient(link.n1.x, link.n1.y, link.n2.x, link.n2.y);
                 grad.addColorStop(0, link.n1.color);
                 grad.addColorStop(1, link.n2.color);
-                
+
                 gardenCtx.strokeStyle = grad;
-                gardenCtx.lineWidth = 1.0;
+                gardenCtx.lineWidth = sameCat ? 1.6 : 0.9;
                 gardenCtx.globalAlpha = alpha;
-                
+                if (sameCat) { gardenCtx.shadowBlur = 6; gardenCtx.shadowColor = link.n1.color; }
+
                 gardenCtx.beginPath();
                 gardenCtx.moveTo(link.n1.x, link.n1.y);
                 gardenCtx.lineTo(link.n2.x, link.n2.y);
                 gardenCtx.stroke();
+                gardenCtx.shadowBlur = 0;
             }
         });
     } else {
