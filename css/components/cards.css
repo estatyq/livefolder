@@ -329,10 +329,14 @@
             color: var(--text-main);
         }
 
-        .category-pill.selected[data-cat="Идея"] { background: var(--accent-emerald-glow); border-color: var(--accent-emerald); color: var(--accent-emerald); }
-        .category-pill.selected[data-cat="Воспоминание"] { background: rgba(59, 130, 246, 0.15); border-color: #3b82f6; color: #3b82f6; }
-        .category-pill.selected[data-cat="Инсайт"] { background: var(--accent-purple-glow); border-color: var(--accent-purple); color: var(--accent-purple); }
-        .category-pill.selected[data-cat="Проект"] { background: var(--accent-gold-glow); border-color: var(--accent-gold); color: var(--accent-gold); }
+        .category-pill.selected[data-cat="Идея"], .category-pill.selected[data-cat="Идеи"] { background: var(--accent-emerald-glow); border-color: var(--accent-emerald); color: var(--accent-emerald); }
+        .category-pill.selected[data-cat="Проект"], .category-pill.selected[data-cat="Проекты"] { background: var(--accent-gold-glow); border-color: var(--accent-gold); color: var(--accent-gold); }
+        .category-pill.selected[data-cat="Воспоминание"], .category-pill.selected[data-cat="Жизнь"] { background: rgba(59, 130, 246, 0.15); border-color: #3b82f6; color: #3b82f6; }
+        .category-pill.selected[data-cat="Инсайт"], .category-pill.selected[data-cat="Шаблоны"] { background: var(--accent-purple-glow); border-color: var(--accent-purple); color: var(--accent-purple); }
+        .category-pill.selected[data-cat="Обо мне"] { background: rgba(56, 189, 248, 0.15); border-color: #38bdf8; color: #38bdf8; }
+        .category-pill.selected[data-cat="Здоровье"] { background: rgba(16, 185, 129, 0.15); border-color: #10b981; color: #10b981; }
+        .category-pill.selected[data-cat="Семья"] { background: rgba(249, 115, 22, 0.15); border-color: #f97316; color: #f97316; }
+        .category-pill.selected[data-cat="Результаты"] { background: rgba(244, 63, 94, 0.15); border-color: #f43f5e; color: #f43f5e; }
 
         .submit-btn {
             display: flex;

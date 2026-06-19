@@ -50,11 +50,10 @@
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Outfit:wght@300;400;600;700;800&family=JetBrains+Mono:wght@400;700&display=swap" rel="stylesheet">
     
-    <!-- Подключение модульных стилей -->
-    <link rel="stylesheet" href="css/base.css">
-    <link rel="stylesheet" href="css/layout.css">
-    <link rel="stylesheet" href="css/components/cards.css">
-    <link rel="stylesheet" href="css/components/tabs.css">
+    <link rel="stylesheet" href="css/base.css?v=2">
+    <link rel="stylesheet" href="css/layout.css?v=2">
+    <link rel="stylesheet" href="css/components/cards.css?v=2">
+    <link rel="stylesheet" href="css/components/tabs.css?v=2">
 </head>
 <body>
 
@@ -256,6 +255,99 @@
                             <button class="oracle-btn" onclick="drawNewCard(event)">Вытянуть случайную</button>
                         </div>
                     </div>
+
+                    <!-- БЛОК: ИНТЕЛЛЕКТУАЛЬНЫЙ СИНДИКАТ НОВОСТЕЙ (ДАЙДЖЕСТЫ) -->
+                    <div class="digest-syndicate-panel" style="margin-top: 2rem; background: rgba(17, 24, 39, 0.45); border: 1px solid var(--border-color); border-radius: 20px; padding: 1.5rem; backdrop-filter: var(--glass-blur); box-shadow: 0 8px 32px rgba(0, 0, 0, 0.25);">
+                        <div style="margin-bottom: 1.25rem;">
+                            <h3 style="margin: 0 0 0.25rem 0; color: #fff; font-size: 1.1rem; display: flex; align-items: center; gap: 0.5rem;">
+                                📰 Интеллектуальный Синдикат Новостей
+                            </h3>
+                            <p style="margin: 0; font-size: 0.75rem; color: var(--text-muted);">
+                                Настройте ваши профессиональные ниши. Читайте выжимки ключевых событий за неделю, генерируйте сводки по запросу или настройте еженедельную доставку.
+                            </p>
+                        </div>
+
+                        <div class="digest-layout" style="display: grid; grid-template-columns: 300px 1fr; gap: 1.5rem;">
+                            <!-- Левая колонка: Настройки ниш и список дайджестов -->
+                            <div style="display: flex; flex-direction: column; gap: 1rem; border-right: 1px solid rgba(255,255,255,0.06); padding-right: 1.5rem;">
+                                
+                                <!-- Ниши -->
+                                <div>
+                                    <label style="font-size: 0.75rem; color: var(--text-muted); font-weight: 700; text-transform: uppercase; letter-spacing: 0.05em; display: block; margin-bottom: 0.5rem;">Мои ниши интересов:</label>
+                                    <div id="digest-niches-list" style="display: flex; flex-direction: column; gap: 0.5rem;">
+                                        <!-- Будет генерироваться JS-кодом -->
+                                    </div>
+                                    <div style="display: flex; gap: 0.5rem; margin-top: 0.75rem;">
+                                        <input type="text" id="new-niche-input" class="api-input" placeholder="Своя тема, например: Космос" style="margin: 0; font-size: 0.75rem; padding: 0.4rem 0.6rem; height: auto; box-sizing: border-box; width: 100%;">
+                                        <button class="filter-btn" style="padding: 0.4rem 0.8rem; font-size: 0.75rem; border-color: var(--accent-purple); color: #c084fc; cursor: pointer;" onclick="addNewDigestNiche()">+</button>
+                                    </div>
+                                </div>
+
+                                <!-- Расписание -->
+                                <div style="border-top: 1px solid rgba(255,255,255,0.06); padding-top: 1rem;">
+                                    <label style="font-size: 0.75rem; color: var(--text-muted); font-weight: 700; text-transform: uppercase; letter-spacing: 0.05em; display: block; margin-bottom: 0.5rem;">📅 Доставка отчетов:</label>
+                                    <label style="font-size: 0.75rem; color: var(--text-main); display: flex; align-items: center; gap: 0.4rem; cursor: pointer; user-select: none;">
+                                        <input type="checkbox" id="digest-schedule-check" onchange="toggleDigestSchedule(this.checked)">
+                                        Еженедельно по понедельникам (в 9:00)
+                                    </label>
+                                </div>
+
+                                <!-- Список готовых дайджестов -->
+                                <div style="border-top: 1px solid rgba(255,255,255,0.06); padding-top: 1rem; flex-grow: 1; display: flex; flex-direction: column; min-height: 150px;">
+                                    <label style="font-size: 0.75rem; color: var(--text-muted); font-weight: 700; text-transform: uppercase; letter-spacing: 0.05em; display: block; margin-bottom: 0.5rem;">📚 Доступные сводки:</label>
+                                    <div id="digest-history-list" style="overflow-y: auto; flex-grow: 1; display: flex; flex-direction: column; gap: 0.4rem; max-height: 200px; padding-right: 0.25rem;">
+                                        <!-- Сюда вставляются дайджесты -->
+                                    </div>
+                                </div>
+                            </div>
+
+                            <!-- Правая колонка: Экран чтения дайджеста -->
+                            <div style="display: flex; flex-direction: column; gap: 1rem; min-width: 0;">
+                                <!-- Управление генерацией -->
+                                <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 0.75rem; background: rgba(255,255,255,0.02); padding: 0.5rem 0.75rem; border-radius: 8px; border: 1px solid rgba(255,255,255,0.04);">
+                                    <div style="font-size: 0.75rem; color: var(--text-muted);">
+                                        Период: 
+                                        <select id="digest-period-select" class="sandbox-select" style="width: auto; height: auto; padding: 0.2rem 0.4rem; margin: 0; font-size: 0.75rem;">
+                                            <option value="weekly" selected>За последние 7 дней (Еженедельный)</option>
+                                            <option value="daily">За 24 часа (Срочная сводка)</option>
+                                            <option value="monthly">За 30 дней (Месячный)</option>
+                                        </select>
+                                    </div>
+                                    <button id="btn-generate-digest" class="api-save-btn" style="width: auto; padding: 0.4rem 1rem; font-size: 0.75rem; margin: 0;" onclick="triggerDigestGeneration()">
+                                        ⚡ Сгенерировать по запросу
+                                    </button>
+                                </div>
+
+                                <!-- Окно контента -->
+                                <div id="digest-content-card" style="flex-grow: 1; background: rgba(0,0,0,0.2); border: 1px solid rgba(255,255,255,0.05); border-radius: 12px; padding: 1.25rem; overflow-y: auto; min-height: 250px; max-height: 400px; line-height: 1.6; font-size: 0.85rem; position: relative;">
+                                    <div id="digest-placeholder" style="display: flex; flex-direction: column; align-items: center; justify-content: center; height: 100%; color: var(--text-muted); gap: 0.5rem; text-align: center;">
+                                        <span style="font-size: 2rem;">📰</span>
+                                        <span>Выберите сводку слева или нажмите «Сгенерировать по запросу», чтобы создать свежий дайджест новостей</span>
+                                    </div>
+                                    <div id="digest-loader" style="display: none; flex-direction: column; align-items: center; justify-content: center; height: 100%; gap: 1rem; text-align: center;">
+                                        <div class="pulse-orb" style="position: relative; top: 0; left: 0; width: 40px; height: 40px;"></div>
+                                        <span id="digest-loader-status" style="color: var(--accent-purple);">Синдикация новостей... Сканирование источников...</span>
+                                    </div>
+                                    <div id="digest-body" style="display: none; color: var(--text-main);">
+                                        <!-- Сюда пишется сгенерированный дайджест -->
+                                    </div>
+                                </div>
+
+                                <!-- Действия с дайджестом -->
+                                <div id="digest-actions" style="display: none; gap: 0.5rem; justify-content: flex-end; flex-wrap: wrap;">
+                                    <button class="filter-btn" style="font-size: 0.75rem; padding: 4px 10px; border-color: var(--accent-yellow); color: var(--accent-yellow); cursor: pointer;" onclick="speakActiveDigest()">
+                                        🔊 Озвучить сводку
+                                    </button>
+                                    <button class="filter-btn" style="font-size: 0.75rem; padding: 4px 10px; border-color: var(--accent-purple); color: #c084fc; cursor: pointer;" onclick="saveActiveDigestToBrain()">
+                                        📥 Сохранить в Цифровой Мозг
+                                    </button>
+                                    <button class="filter-btn" style="font-size: 0.75rem; padding: 4px 10px; border-color: var(--accent-emerald); color: var(--accent-emerald); cursor: pointer;" onclick="shareActiveDigestToFeed()">
+                                        📤 Опубликовать в Мастерскую
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
                 </div>
             </section>
 
@@ -315,28 +407,162 @@
 
             <!-- ВКЛАДКА: МАГИЧЕСКИЙ КОДЕР -->
             <section id="tab-sandbox" class="tab-content">
-                <div class="oracle-intro" style="margin-bottom: 2rem;">
-                    <h2>Магический Кодер (Песочница)</h2>
-                    <p>ИИ компилирует вашу техническую мысль в интерактивный работающий прототип.</p>
+                <div class="oracle-intro" style="margin-bottom: 1.5rem; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 1rem;">
+                    <div>
+                        <h2>Магический Кодер (Mini IDE &amp; Планировщик)</h2>
+                        <p>Проектируйте проекты по шагам или кодите с ИИ в реальном времени с экспортом в ZIP.</p>
+                    </div>
+                    <!-- Дополнительные кнопки слияния -->
+                    <div style="display: flex; gap: 0.5rem;">
+                        <button class="filter-btn" style="background: rgba(16, 185, 129, 0.1); border-color: var(--accent-emerald); color: var(--accent-emerald); padding: 0.4rem 0.8rem; font-size: 0.8rem;" onclick="openMultiIdeaModal()">Синтезировать идеи 🤝</button>
+                    </div>
+                </div>
+
+                <!-- Переключатель для мобильных устройств (Sandbox Mobile Tabs) -->
+                <div class="sandbox-mobile-nav" style="display: none; margin-bottom: 1rem; background: rgba(0,0,0,0.25); border-radius: 12px; padding: 0.25rem; gap: 0.25rem;">
+                    <button id="sb-nav-chat" class="api-mode-btn active" style="flex: 1; padding: 0.5rem; font-size: 0.8rem; border-radius: 8px;" onclick="switchSandboxMobileTab('chat')">💬 Обсуждение</button>
+                    <button id="sb-nav-editor" class="api-mode-btn" style="flex: 1; padding: 0.5rem; font-size: 0.8rem; border-radius: 8px;" onclick="switchSandboxMobileTab('editor')">💻 Редактор</button>
+                    <button id="sb-nav-preview" class="api-mode-btn" style="flex: 1; padding: 0.5rem; font-size: 0.8rem; border-radius: 8px;" onclick="switchSandboxMobileTab('preview')">👁️ Превью</button>
                 </div>
 
                 <div class="sandbox-container">
+                    <!-- Сайдбар управления (Выбор идеи, режим чата / планирования) -->
                     <div class="sandbox-sidebar">
                         <div class="sandbox-idea-selector">
-                            <label style="font-size:0.85rem; color:var(--text-muted);">Какую идею превратить в код?</label>
-                            <select id="sandbox-select" class="sandbox-select">
+                            <label style="font-size:0.8rem; color:var(--text-muted);">Текущий проект:</label>
+                            <select id="sandbox-select" class="sandbox-select" onchange="onSandboxProjectChange()">
                                 <!-- Опции добавятся динамически -->
                             </select>
                         </div>
-                        
-                        <button class="sandbox-compile-btn" onclick="compileIdea()">Захуярить прототип! 🚀</button>
-                        
-                        <div style="font-size: 0.85rem; font-weight: 600; margin-top: 1rem;">Логи компиляции:</div>
-                        <div id="terminal" class="terminal-panel">
-                            <div class="terminal-line system">[SYSTEM] Терминал готов к сборке. Выберите проект.</div>
+
+                        <!-- Переключатель режима: Чат / Планирование -->
+                        <div class="api-mode-tabs" style="display: flex; background: rgba(0,0,0,0.25); border-radius: 8px; padding: 0.2rem; gap: 0.25rem;">
+                            <button id="sandbox-mode-chat" class="api-mode-btn active" style="flex: 1; padding: 0.4rem; font-size: 0.75rem; border-radius: 6px;" onclick="switchSandboxMode('chat')">💬 Чат с Кодером</button>
+                            <button id="sandbox-mode-plan" class="api-mode-btn" style="flex: 1; padding: 0.4rem; font-size: 0.75rem; border-radius: 6px;" onclick="switchSandboxMode('plan')">🧭 Планирование</button>
+                        </div>
+
+                        <!-- Контент: Чат с Кодером -->
+                        <div id="sandbox-chat-panel" style="display: flex; flex-direction: column; gap: 1rem; flex-grow: 1; min-height: 250px;">
+                            <div style="font-size: 0.8rem; font-weight: 600; color: var(--text-muted);">Чат по проекту:</div>
+                            <div id="sandbox-chat-messages" style="flex-grow: 1; background: rgba(0,0,0,0.2); border: 1px solid var(--border-color); border-radius: 10px; padding: 0.75rem; overflow-y: auto; font-size: 0.8rem; line-height: 1.4; max-height: 220px; display: flex; flex-direction: column; gap: 0.75rem;">
+                                <div style="color: var(--accent-purple);">🤖 Привет! Я твой ИИ-кодер. Выберите идею вверху, и мы сможем скомпилировать прототип или обсудить его доработку!</div>
+                            </div>
+                            
+                            <!-- Терминал / Логи сборки перенесен в чат-панель -->
+                            <div style="font-size: 0.75rem; font-weight: 600; color: var(--text-muted); margin-top: 0.5rem;">Логи сборки:</div>
+                            <div id="terminal" class="terminal-panel" style="height: 100px; max-height: 100px; padding: 0.5rem; font-size: 0.7rem; border-radius: 8px;">
+                                <div class="terminal-line system">[SYSTEM] Терминал готов к сборке.</div>
+                            </div>
+
+                            <button id="sandbox-compile-btn" class="sandbox-compile-btn" onclick="saveAndRunCode()">Запустить сборку! 🚀</button>
+                        </div>
+
+                        <!-- Контент: Пошаговое планирование (Wizard) -->
+                        <div id="sandbox-plan-panel" style="display: none; flex-direction: column; gap: 1rem; flex-grow: 1;">
+                            <div style="font-size: 0.8rem; font-weight: 600; color: var(--text-muted);">Мастер планирования проекта:</div>
+                            
+                            <!-- Список шагов планирования -->
+                            <div class="plan-steps-timeline" style="display: flex; flex-direction: column; gap: 0.75rem; overflow-y: auto; max-height: 240px; padding-right: 0.25rem;">
+                                <div id="plan-step-item-1" class="plan-step-item active" onclick="jumpToPlanningStep(1)">
+                                    <div class="step-badge">1</div>
+                                    <div class="step-details">
+                                        <div class="step-title">💡 Суть Идеи</div>
+                                        <div class="step-status" id="step-status-1">⚪ Ожидание</div>
+                                    </div>
+                                </div>
+                                <div id="plan-step-item-2" class="plan-step-item" onclick="jumpToPlanningStep(2)">
+                                    <div class="step-badge">2</div>
+                                    <div class="step-details">
+                                        <div class="step-title">🧭 Видение &amp; Риски</div>
+                                        <div class="step-status" id="step-status-2">⚪ Ожидание</div>
+                                    </div>
+                                </div>
+                                <div id="plan-step-item-3" class="plan-step-item" onclick="jumpToPlanningStep(3)">
+                                    <div class="step-badge">3</div>
+                                    <div class="step-details">
+                                        <div class="step-title">🎨 Стили &amp; UI</div>
+                                        <div class="step-status" id="step-status-3">⚪ Ожидание</div>
+                                    </div>
+                                </div>
+                                <div id="plan-step-item-4" class="plan-step-item" onclick="jumpToPlanningStep(4)">
+                                    <div class="step-badge">4</div>
+                                    <div class="step-details">
+                                        <div class="step-title">🔒 Безопасность</div>
+                                        <div class="step-status" id="step-status-4">⚪ Ожидание</div>
+                                    </div>
+                                </div>
+                                <div id="plan-step-item-5" class="plan-step-item" onclick="jumpToPlanningStep(5)">
+                                    <div class="step-badge">5</div>
+                                    <div class="step-details">
+                                        <div class="step-title">🗄️ Бэкенд &amp; БД</div>
+                                        <div class="step-status" id="step-status-5">⚪ Ожидание</div>
+                                    </div>
+                                </div>
+                                <div id="plan-step-item-6" class="plan-step-item" onclick="jumpToPlanningStep(6)">
+                                    <div class="step-badge">6</div>
+                                    <div class="step-details">
+                                        <div class="step-title">🚀 Генерация кода</div>
+                                        <div class="step-status" id="step-status-6">⚪ Ожидание</div>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <!-- Текущая карточка шага с инпутом -->
+                            <div id="plan-step-card" style="background: rgba(255,255,255,0.02); border: 1px solid var(--border-color); border-radius: 12px; padding: 0.75rem; display: flex; flex-direction: column; gap: 0.5rem;">
+                                <div id="plan-step-card-title" style="font-weight: 700; font-size: 0.85rem; color: var(--accent-gold);">Шаг 1: Сформировать идею</div>
+                                <div id="plan-step-card-desc" style="font-size: 0.75rem; color: var(--text-muted); line-height: 1.3;">
+                                    Опишите вашу идею подробнее. Какую основную задачу она решает и для кого предназначена?
+                                </div>
+                                <textarea id="plan-step-input" class="api-input" style="height: 60px; font-size: 0.75rem; padding: 0.4rem; resize: none; margin-bottom: 0;" placeholder="Добавьте детали к вашей идее..."></textarea>
+                                
+                                <div style="display: flex; gap: 0.4rem;">
+                                    <button class="sandbox-compile-btn" style="padding: 0.4rem; font-size: 0.75rem; flex: 1; background: var(--accent-purple); box-shadow: none;" onclick="runPlanningStepAi()">Помощь ИИ 🪄</button>
+                                    <button class="sandbox-compile-btn" style="padding: 0.4rem; font-size: 0.75rem; flex: 1; background: var(--accent-emerald); box-shadow: none;" onclick="nextPlanningStep()">Далее ➡️</button>
+                                </div>
+                            </div>
                         </div>
                     </div>
 
+                    <!-- Mini IDE (Вкладки файлов, редактор, превью) -->
+                    <div id="sandbox-ide-panel" class="sandbox-ide-panel" style="display: grid; grid-template-columns: 140px 1fr; gap: 1rem; background: rgba(17, 24, 39, 0.4); border: 1px solid var(--border-color); border-radius: 20px; padding: 1rem; overflow: hidden; min-height: 550px;">
+                        
+                        <!-- Колонка 1: File Explorer -->
+                        <div class="ide-file-explorer" style="border-right: 1px solid rgba(255,255,255,0.06); padding-right: 0.5rem; display: flex; flex-direction: column; justify-content: space-between;">
+                            <div>
+                                <div style="font-size: 0.7rem; font-weight: 700; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.05em; margin-bottom: 0.75rem; display: flex; align-items: center; gap: 0.3rem;">📁 Проводник</div>
+                                <div id="ide-file-list" style="display: flex; flex-direction: column; gap: 0.35rem;">
+                                    <!-- Динамический список файлов -->
+                                </div>
+                            </div>
+                            <div>
+                                <button class="filter-btn" style="width: 100%; font-size: 0.7rem; padding: 0.4rem; border-color: rgba(255,255,255,0.1); display: flex; align-items: center; justify-content: center; gap: 0.25rem;" onclick="addNewProjectFile()">➕ Новый файл</button>
+                            </div>
+                        </div>
+
+                        <!-- Колонка 2: Редактор и Превью -->
+                        <div class="ide-editor-container" style="display: grid; grid-template-rows: auto 1fr auto; gap: 0.75rem; height: 100%;">
+                            
+                            <!-- Вкладки открытых файлов (tabs) -->
+                            <div class="ide-editor-tabs-header" style="display: flex; gap: 0.25rem; border-bottom: 1px solid rgba(255,255,255,0.06); padding-bottom: 0.4rem; overflow-x: auto;">
+                                <div id="ide-active-file-title" style="font-size: 0.8rem; font-weight: 700; color: var(--accent-emerald); display: flex; align-items: center; padding: 0.2rem 0.5rem;">README.md</div>
+                            </div>
+
+                            <!-- Зона Редактора Кода -->
+                            <div style="position: relative; height: 100%; min-height: 280px; display: flex; flex-direction: column;">
+                                <textarea id="ide-code-textarea" style="width: 100%; flex-grow: 1; background: #030712; color: #34d399; border: 1px solid rgba(255,255,255,0.08); border-radius: 12px; padding: 0.75rem; font-family: 'JetBrains Mono', monospace; font-size: 0.8rem; line-height: 1.4; resize: none; outline: none; box-shadow: inset 0 2px 8px rgba(0,0,0,0.8); box-sizing: border-box;" oninput="onCodeEditorInput()"></textarea>
+                                
+                                <button class="filter-btn" style="position: absolute; bottom: 10px; right: 10px; background: rgba(16, 185, 129, 0.1); border-color: var(--accent-emerald); color: var(--accent-emerald); font-size: 0.75rem; padding: 0.3rem 0.75rem;" onclick="saveAndRunCode()">Сохранить и запустить ⚡</button>
+                            </div>
+
+                            <!-- Форма Доработки промптом (Дописывание идеи) -->
+                            <div class="ide-revision-panel" style="background: rgba(0,0,0,0.2); border: 1px solid rgba(255,255,255,0.05); border-radius: 12px; padding: 0.6rem; display: flex; gap: 0.5rem; align-items: center;">
+                                <input type="text" id="ide-revision-input" class="api-input" style="flex-grow: 1; font-size: 0.75rem; padding: 0.5rem; margin-bottom: 0;" placeholder="Дописать / исправить ИИ (например: 'сделай кнопку красной')...">
+                                <button class="sandbox-compile-btn" style="width: auto; padding: 0.5rem 1rem; font-size: 0.75rem; background: var(--accent-purple); box-shadow: none; display: flex; align-items: center; gap: 0.25rem;" onclick="applyRevisionPrompt()">Править 🪄</button>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Правая панель: Интерактивный Превью-Браузер -->
                     <div class="sandbox-preview-container">
                         <div class="sandbox-preview-header">
                             <div class="browser-dots">
@@ -344,17 +570,21 @@
                                 <div class="browser-dot"></div>
                                 <div class="browser-dot"></div>
                             </div>
-                            <div class="browser-address" id="browser-address">sandbox://my-idea-preview/</div>
-                            <div style="width: 40px;"></div>
+                            <div class="browser-address" id="browser-address">sandbox://ideas-lab/preview/index.html</div>
+                            
+                            <!-- Кнопки экспорта ZIP -->
+                            <button id="ide-zip-btn" class="filter-btn" style="font-size: 0.7rem; padding: 0.2rem 0.6rem; border-color: rgba(245, 158, 11, 0.3); background: rgba(245, 158, 11, 0.05); color: var(--accent-gold); display: flex; align-items: center; gap: 0.25rem;" onclick="downloadProjectZIP()">
+                                📦 ZIP
+                            </button>
                         </div>
                         
-                        <div id="sandbox-empty" class="sandbox-empty-state">
+                        <div id="sandbox-empty" class="sandbox-empty-state" style="padding: 2.5rem;">
                             <div class="sandbox-empty-icon">🛠️</div>
-                            <h3>Песочница пуста</h3>
-                            <p>Выберите мысль слева и нажмите «Запустить сборку».</p>
+                            <h3>IDE готова к компиляции</h3>
+                            <p>Выберите проект слева и нажмите «Запустить сборку» или начните «Пошаговое планирование».</p>
                         </div>
                         
-                        <iframe id="sandbox-iframe" class="sandbox-iframe" style="display:none;"></iframe>
+                        <iframe id="sandbox-iframe" class="sandbox-iframe" style="display:none; background: #fff;"></iframe>
                     </div>
                 </div>
             </section>
@@ -378,8 +608,75 @@
 
                 <!-- Контент: Список проектов -->
                 <div id="feed-list-view" style="display: block;">
+                    <!-- Виджет синхронизации с облачным мозгом -->
+                    <div class="sync-brain-card" style="margin-bottom: 1.5rem; background: linear-gradient(135deg, rgba(139, 92, 246, 0.15) 0%, rgba(16, 185, 129, 0.05) 100%); border: 1px solid rgba(139, 92, 246, 0.25); border-radius: 16px; padding: 1.25rem; position: relative; overflow: hidden; box-shadow: 0 4px 20px rgba(139, 92, 246, 0.15);">
+                        <!-- Декоративное свечение -->
+                        <div style="position: absolute; top: -50px; right: -50px; width: 150px; height: 150px; background: radial-gradient(circle, rgba(139, 92, 246, 0.2) 0%, transparent 70%); pointer-events: none;"></div>
+                        
+                        <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 1rem;">
+                            <div>
+                                <h3 style="margin: 0 0 0.4rem 0; color: #fff; font-size: 1rem; display: flex; align-items: center; gap: 0.5rem;">
+                                    🧠 Мой Внутренний Мозг &rarr; Глобальный Сад
+                                </h3>
+                                <p style="margin: 0; font-size: 0.75rem; color: var(--text-muted); line-height: 1.4; max-width: 600px;">
+                                    Поделитесь своими мыслями с миром. Наш алгоритм репутации защищает ленту от мусора и спама — неинтересные мысли опускаются вниз и скрываются, а полезные идеи поднимаются в топ и получают визуальное неоновое свечение.
+                                </p>
+                            </div>
+                            <button id="btn-sync-brain" class="api-save-btn" style="width: auto; padding: 0.6rem 1.2rem; font-size: 0.8rem; background: linear-gradient(135deg, #8b5cf6 0%, #6d28d9 100%); border: none; box-shadow: 0 0 15px rgba(139, 92, 246, 0.4);" onclick="publishEntireBrain()">
+                                📤 Выгрузить весь Мозг
+                            </button>
+                        </div>
+                        
+                        <!-- Статистика Мозга -->
+                        <div style="display: flex; gap: 1.5rem; margin-top: 1rem; padding-top: 0.75rem; border-top: 1px solid rgba(255,255,255,0.06); font-size: 0.75rem;">
+                            <div>🗂️ Мыслей в архиве: <strong id="sync-local-count" style="color: var(--accent-purple);">0</strong></div>
+                            <div>🌐 Ваших публикаций: <strong id="sync-global-count" style="color: var(--accent-emerald);">0</strong></div>
+                            <div>⭐ Ваша репутация: <strong id="sync-reputation-count" style="color: var(--accent-yellow);">0 ❤️</strong></div>
+                        </div>
+
+                        <!-- Прогресс-бар синхронизации -->
+                        <div id="sync-progress-container" style="display: none; margin-top: 1rem;">
+                            <div style="display: flex; justify-content: space-between; font-size: 0.7rem; color: var(--text-muted); margin-bottom: 0.25rem;">
+                                <span id="sync-progress-status">Шифрование и синхронизация нейронов...</span>
+                                <span id="sync-progress-percent">0%</span>
+                            </div>
+                            <div style="width: 100%; height: 6px; background: rgba(255,255,255,0.05); border-radius: 3px; overflow: hidden; border: 1px solid rgba(255,255,255,0.03);">
+                                <div id="sync-progress-bar" style="width: 0%; height: 100%; background: linear-gradient(90deg, var(--accent-purple) 0%, var(--accent-emerald) 100%); transition: width 0.1s ease;"></div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Панель управления лентой (Сортировка и Фильтрация) -->
+                    <div class="feed-control-bar" style="margin-bottom: 1.25rem; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 1rem; background: rgba(255,255,255,0.02); border: 1px solid rgba(255,255,255,0.04); border-radius: 12px; padding: 0.6rem 1rem;">
+                        <div style="display: flex; align-items: center; gap: 0.5rem; flex-wrap: wrap;">
+                            <span style="font-size: 0.75rem; color: var(--text-muted);">Сортировка:</span>
+                            <button id="btn-sort-likes" class="filter-btn active" style="padding: 4px 10px; font-size: 0.75rem; border: none; border-radius: 6px; background: rgba(255, 255, 255, 0.08); color: #fff; cursor: pointer;" onclick="changeFeedSorting('likes')">🔥 Популярные</button>
+                            <button id="btn-sort-newest" class="filter-btn" style="padding: 4px 10px; font-size: 0.75rem; border: none; border-radius: 6px; background: transparent; color: var(--text-muted); cursor: pointer;" onclick="changeFeedSorting('newest')">✨ Свежие</button>
+                        </div>
+                        
+                        <div style="display: flex; align-items: center; gap: 0.5rem; flex-wrap: wrap;">
+                            <span style="font-size: 0.75rem; color: var(--text-muted);">🛡️ Фильтр качества:</span>
+                            <select id="feed-spam-filter" class="sandbox-select" style="margin: 0; padding: 0.25rem 0.5rem; font-size: 0.75rem; width: auto; height: auto;" onchange="changeSpamFilter(this.value)">
+                                <option value="safe" selected>Защита от спама (рейтинг &ge; 0)</option>
+                                <option value="strict">Только шедевры (рейтинг &ge; 5)</option>
+                                <option value="all">Показывать всё (выключить защиту)</option>
+                            </select>
+                        </div>
+                    </div>
+
                     <div id="feed-container" style="display: grid; grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); gap: 1.5rem; width: 100%;">
                         <!-- Карточки фида будут рендериться динамически JS-кодом -->
+                    </div>
+
+                    <!-- Секция для скрытых спам-карточек -->
+                    <div id="feed-spam-container-wrapper" style="margin-top: 2rem; border-top: 1px dashed rgba(255, 255, 255, 0.08); padding-top: 1.5rem; display: none;">
+                        <button class="filter-btn" style="width: 100%; text-align: left; padding: 0.75rem 1rem; font-size: 0.8rem; background: rgba(239, 68, 68, 0.03); border: 1px solid rgba(239, 68, 68, 0.15); border-radius: 8px; color: #f87171; cursor: pointer; display: flex; justify-content: space-between; align-items: center;" onclick="toggleSpamList()">
+                            <span>⚠️ Показать скрытые спам-мысли (<span id="feed-spam-count">0</span>) — они не понравились людям</span>
+                            <span id="feed-spam-chevron">▼</span>
+                        </button>
+                        <div id="feed-spam-container" style="display: none; grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); gap: 1.5rem; width: 100%; margin-top: 1rem;">
+                            <!-- Сюда складываются посты с негативным рейтингом -->
+                        </div>
                     </div>
                 </div>
 
@@ -874,6 +1171,56 @@
         </div>
     </div>
 
+    <!-- Модальное окно: Симуляция Рекламного Видео -->
+    <div id="watch-ad-modal" class="modal" style="z-index: 10000; background: rgba(0,0,0,0.95); display: none;">
+        <div class="modal-content" style="max-width: 480px; background: #090d16; border: 1px solid var(--border-color); text-align: center; padding: 2rem; margin: auto; margin-top: 15vh; border-radius: 20px;">
+            <div style="font-size: 2.5rem; margin-bottom: 1rem;">📺</div>
+            <h3 class="modal-title" style="margin-bottom: 0.5rem;">Реклама за награду</h3>
+            <p class="modal-text" style="font-size: 0.85rem; color: var(--text-muted); margin-bottom: 1.5rem;">
+                Идет воспроизведение рекламного ролика. Пожалуйста, подождите завершения для начисления запросов.
+            </p>
+            
+            <!-- Имитация видеоплеера -->
+            <div id="ad-video-simulator" style="width: 100%; height: 200px; background: linear-gradient(135deg, #1e1b4b, #311042); border-radius: 12px; display: flex; flex-direction: column; justify-content: center; align-items: center; border: 1px solid rgba(255,255,255,0.05); position: relative; overflow: hidden; margin-bottom: 1.5rem; box-shadow: 0 8px 32px rgba(0,0,0,0.5);">
+                <div class="ad-pulse-glow" style="position: absolute; width: 100px; height: 100px; background: rgba(139, 92, 246, 0.2); filter: blur(30px); border-radius: 50%; animation: pulse 2s infinite;"></div>
+                <div style="font-size: 1.25rem; font-weight: 700; color: #fff; margin-bottom: 0.5rem; z-index: 1; font-family: 'Outfit', sans-serif;">LiveFolder Premium Ad</div>
+                <div style="font-size: 0.75rem; color: var(--text-muted); z-index: 1;">Спонсор показа — Ваша продуктивность</div>
+                
+                <div id="ad-spinner" class="spinner" style="margin-top: 1.5rem; border: 3px solid rgba(255,255,255,0.1); border-top: 3px solid var(--accent-emerald); border-radius: 50%; width: 24px; height: 24px; animation: spin 1s linear infinite; z-index: 1;"></div>
+            </div>
+
+            <div style="font-size: 1rem; font-weight: 700; margin-bottom: 1rem;">
+                Осталось секунд: <span id="ad-countdown-text" style="color: var(--accent-emerald); font-size: 1.25rem;">5</span>
+            </div>
+
+            <button id="ad-claim-btn" class="modal-btn" disabled style="width: 100%; opacity: 0.5; background: var(--text-muted); cursor: not-allowed;" onclick="claimAdReward()">
+                Подождите... ⏳
+            </button>
+        </div>
+    </div>
+
+    <!-- Модальное окно: Выбор нескольких идей для Синтеза -->
+    <div id="multi-idea-modal" class="modal-overlay" style="z-index: 9999;">
+        <div class="decrypt-modal-card" style="max-width: 450px;">
+            <div class="decrypt-modal-title" style="display: flex; justify-content: space-between; align-items: center;">
+                <span>Синтез нескольких идей 🤝</span>
+                <button class="action-icon-btn" onclick="closeMultiIdeaModal()" style="font-size: 1rem; background: transparent; border: none; color: var(--text-muted);">✕</button>
+            </div>
+            <div style="font-size: 0.8rem; color: var(--text-muted); margin-bottom: 1rem;">
+                Выберите несколько идей из Архива за неделю, чтобы объединить их в один крупный проект.
+            </div>
+            
+            <div id="multi-idea-list" style="max-height: 250px; overflow-y: auto; display: flex; flex-direction: column; gap: 0.5rem; margin-bottom: 1.25rem; padding-right: 0.25rem;">
+                <!-- Динамический список чекбоксов -->
+            </div>
+            
+            <div style="display: flex; gap: 0.5rem; justify-content: flex-end;">
+                <button class="filter-btn" style="background: var(--accent-emerald); color: #fff;" onclick="compileMultipleIdeas()">Создать общий макет! 🚀</button>
+                <button class="filter-btn" onclick="closeMultiIdeaModal()">Отмена</button>
+            </div>
+        </div>
+    </div>
+
     <script src="js/recorder.js"></script>
     <script src="js/sound.js"></script>
     <script src="js/localization.js"></script>
@@ -884,6 +1231,7 @@
     <script src="js/collider.js"></script>
     <script src="js/feed.js"></script>
     <script src="js/sandbox/compiler.js"></script>
+    <script src="js/digests.js"></script>
     <script src="js/app.js"></script>
 </body>
 </html>

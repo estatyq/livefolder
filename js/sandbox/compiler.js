@@ -1,199 +1,1001 @@
-// Логика компилятора прототипов и песочницы
+// Логика компилятора прототипов и песочницы LiveFolder
+let currentSandboxProjectId = null;
+let activeFile = 'README.md';
+let currentPlanningStep = 1;
 
-        // ВКЛАДКА: МАГИЧЕСКИЙ КОДЕР
-        function updateSandboxSelector() {
-            const select = document.getElementById('sandbox-select');
-            select.innerHTML = "";
+// Шаблоны файлов проекта по умолчанию
+function getDefaultProjectFiles(ideaText) {
+    return {
+        'index.html': `<!DOCTYPE html>
+<html>
+<head>
+    <meta charset="utf-8">
+    <title>Прототип</title>
+    <link rel="stylesheet" href="style.css">
+    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;700&family=Inter:wght@400;600&display=swap" rel="stylesheet">
+</head>
+<body>
+    <div class="app-card">
+        <h1>💡 Новая концепция</h1>
+        <p style="font-size:0.8rem; color:#a78bfa;">Идея: "${ideaText.substring(0, 60)}..."</p>
+        <p>Добро пожаловать в интерактивный макет вашего проекта!</p>
+        
+        <div class="clicker-section">
+            <button id="action-btn" class="btn">Нажми меня 🚀</button>
+            <div id="status-text" class="status">Ожидание нажатия...</div>
+        </div>
+    </div>
+    <script src="app.js"></script>
+</body>
+</html>`,
+        'style.css': `body {
+    background: #0b0f19;
+    color: #f8fafc;
+    font-family: 'Inter', sans-serif;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    height: 100vh;
+    margin: 0;
+    overflow: hidden;
+}
+.app-card {
+    background: rgba(17, 24, 39, 0.65);
+    border: 1px solid rgba(255, 255, 255, 0.08);
+    border-radius: 20px;
+    padding: 2rem;
+    text-align: center;
+    backdrop-filter: blur(16px);
+    box-shadow: 0 10px 30px rgba(0, 0, 0, 0.5);
+    max-width: 350px;
+    width: 90%;
+    transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+}
+.app-card:hover {
+    transform: translateY(-2px);
+    border-color: rgba(139, 92, 246, 0.3);
+    box-shadow: 0 15px 35px rgba(139, 92, 246, 0.15);
+}
+h1 {
+    font-family: 'Outfit', sans-serif;
+    font-size: 1.5rem;
+    margin-top: 0;
+    margin-bottom: 0.5rem;
+    color: #10b981;
+}
+p {
+    font-size: 0.85rem;
+    color: #94a3b8;
+    margin-bottom: 1.5rem;
+    line-height: 1.5;
+}
+.btn {
+    padding: 0.75rem 1.5rem;
+    background: linear-gradient(135deg, #8b5cf6, #6d28d9);
+    border: none;
+    color: white;
+    font-weight: bold;
+    border-radius: 8px;
+    cursor: pointer;
+    transition: all 0.2s ease;
+    width: 100%;
+}
+.btn:hover {
+    transform: scale(1.02);
+    box-shadow: 0 4px 12px rgba(139, 92, 246, 0.3);
+}
+.status {
+    margin-top: 1rem;
+    font-size: 0.75rem;
+    color: #f59e0b;
+    font-family: monospace;
+}`,
+        'app.js': `// Логика кнопки прототипа
+document.getElementById('action-btn').addEventListener('click', () => {
+    const status = document.getElementById('status-text');
+    status.innerText = "Системы запущены локально! 🟢";
+    status.style.color = "#10b981";
+    
+    // Эффект вибрации кнопки
+    const btn = document.getElementById('action-btn');
+    btn.style.transform = 'scale(0.95)';
+    setTimeout(() => { btn.style.transform = 'scale(1)'; }, 100);
+});`,
+        'README.md': `# Интерактивный макет проекта
 
-            const projects = ideas.filter(i => i.category === 'Проект' || i.category === 'Идея' || i.category === 'Проекты' || i.category === 'Идеи');
+Этот проект сгенерирован автоматически из вашей мысли:
+> "${ideaText}"
+
+## Содержимое проекта:
+1. \`index.html\` — HTML5-структура
+2. \`style.css\` — Стилизация (Glassmorphism & Neon)
+3. \`app.js\` — Логика интерактивности
+
+Вы можете редактировать код файлов в IDE, нажимать "Сохранить и запустить" для проверки превью, или использовать подсказки ИИ для правок.`
+    };
+}
+
+// 1. Инициализация селектора проектов
+function updateSandboxSelector() {
+    const select = document.getElementById('sandbox-select');
+    if (!select) return;
+    
+    select.innerHTML = "";
+
+    const projects = ideas.filter(i => 
+        i.category === 'Проект' || i.category === 'Идея' || i.category === 'Проекты' || i.category === 'Идеи'
+    );
+    
+    if (projects.length === 0) {
+        const opt = document.createElement('option');
+        opt.text = "Сначала создайте проект/идею в архиве";
+        select.appendChild(opt);
+        return;
+    }
+
+    projects.forEach(p => {
+        const opt = document.createElement('option');
+        opt.value = p.id;
+        opt.text = `[${p.category}] ${p.text.substring(0, 40)}...`;
+        select.appendChild(opt);
+    });
+
+    // Установим текущий проект
+    if (!currentSandboxProjectId && projects.length > 0) {
+        currentSandboxProjectId = projects[0].id;
+        loadProjectFiles();
+    }
+}
+
+// Переключение проекта из селектора
+function onSandboxProjectChange() {
+    const select = document.getElementById('sandbox-select');
+    if (select) {
+        currentSandboxProjectId = select.value;
+        loadProjectFiles();
+    }
+}
+
+// Загрузка файлов выбранного проекта
+function loadProjectFiles() {
+    if (!currentSandboxProjectId) return;
+    
+    const idea = ideas.find(i => i.id === currentSandboxProjectId);
+    if (!idea) return;
+
+    // Инициализация файлов если их нет
+    if (!idea.projectFiles) {
+        idea.projectFiles = getDefaultProjectFiles(idea.text);
+    }
+    
+    // Инициализация данных планирования если их нет
+    if (!idea.planningData) {
+        idea.planningData = {
+            step1: idea.text,
+            step2: '',
+            step3: '',
+            step4: '',
+            step5: ''
+        };
+    }
+
+    // Рендер файлов
+    renderFileList();
+    selectFile(activeFile);
+    updatePlanningStepperUI();
+    
+    // Очистим превью и логи
+    document.getElementById('sandbox-empty').style.display = 'flex';
+    document.getElementById('sandbox-iframe').style.display = 'none';
+    const term = document.getElementById('terminal');
+    if (term) term.innerHTML = `<div class="terminal-line system">[SYSTEM] Загружен проект: "${idea.text.substring(0, 30)}..."</div>`;
+}
+
+// Переключение режимов: Чат / Планирование
+function switchSandboxMode(mode) {
+    try { SoundSynth.playClick(); } catch(e) {}
+    
+    const btnChat = document.getElementById('sandbox-mode-chat');
+    const btnPlan = document.getElementById('sandbox-mode-plan');
+    const panelChat = document.getElementById('sandbox-chat-panel');
+    const panelPlan = document.getElementById('sandbox-plan-panel');
+    
+    if (mode === 'chat') {
+        if (btnChat) btnChat.classList.add('active');
+        if (btnPlan) btnPlan.classList.remove('active');
+        if (panelChat) panelChat.style.display = 'flex';
+        if (panelPlan) panelPlan.style.display = 'none';
+    } else {
+        if (btnChat) btnChat.classList.remove('active');
+        if (btnPlan) btnPlan.classList.add('active');
+        if (panelChat) panelChat.style.display = 'none';
+        if (panelPlan) panelPlan.style.display = 'flex';
+        updatePlanningStepperUI();
+    }
+}
+
+// Переключение мобильных вкладок: Чат-План / Редактор / Превью
+function switchSandboxMobileTab(mode) {
+    try { SoundSynth.playClick(); } catch(e) {}
+    
+    const btnChat = document.getElementById('sb-nav-chat');
+    const btnEditor = document.getElementById('sb-nav-editor');
+    const btnPreview = document.getElementById('sb-nav-preview');
+    if (btnChat) btnChat.classList.remove('active');
+    if (btnEditor) btnEditor.classList.remove('active');
+    if (btnPreview) btnPreview.classList.remove('active');
+    
+    const activeBtn = document.getElementById(`sb-nav-${mode}`);
+    if (activeBtn) activeBtn.classList.add('active');
+    
+    const sidebar = document.querySelector('.sandbox-sidebar');
+    const ide = document.getElementById('sandbox-ide-panel');
+    const preview = document.querySelector('.sandbox-preview-container');
+    
+    if (sidebar && ide && preview) {
+        sidebar.classList.remove('mobile-visible');
+        ide.classList.remove('mobile-visible');
+        preview.classList.remove('mobile-visible');
+        
+        if (mode === 'chat') {
+            sidebar.classList.add('mobile-visible');
+        } else if (mode === 'editor') {
+            ide.classList.add('mobile-visible');
+        } else if (mode === 'preview') {
+            preview.classList.add('mobile-visible');
+        }
+    }
+}
+
+// 2. РЕНДЕР FILE EXPLORER И РАБОТА С ФАЙЛАМИ
+function renderFileList() {
+    const list = document.getElementById('ide-file-list');
+    if (!list) return;
+    list.innerHTML = "";
+    
+    const idea = ideas.find(i => i.id === currentSandboxProjectId);
+    if (!idea || !idea.projectFiles) return;
+    
+    Object.keys(idea.projectFiles).forEach(filename => {
+        const item = document.createElement('div');
+        item.className = `ide-file-item ${filename === activeFile ? 'active' : ''}`;
+        item.onclick = () => selectFile(filename);
+        
+        let icon = "📄";
+        if (filename.endsWith('.html')) icon = "🌐";
+        else if (filename.endsWith('.css')) icon = "🎨";
+        else if (filename.endsWith('.js')) icon = "⚡";
+        else if (filename === 'README.md') icon = "📝";
+        
+        item.innerHTML = `<span>${icon} ${filename}</span>`;
+        
+        // Кнопка удаления файла (кроме базовых)
+        const defaults = ['index.html', 'style.css', 'app.js', 'README.md'];
+        if (!defaults.includes(filename)) {
+            const delBtn = document.createElement('button');
+            delBtn.className = "delete-file-btn";
+            delBtn.innerText = "✕";
+            delBtn.onclick = (e) => {
+                e.stopPropagation();
+                deleteProjectFile(filename);
+            };
+            item.appendChild(delBtn);
+        }
+        
+        list.appendChild(item);
+    });
+}
+
+function selectFile(filename) {
+    const idea = ideas.find(i => i.id === currentSandboxProjectId);
+    if (!idea || !idea.projectFiles) return;
+    
+    activeFile = filename;
+    
+    // Обновим активный класс в проводнике
+    document.querySelectorAll('.ide-file-item').forEach(item => {
+        if (item.innerText.includes(filename)) item.classList.add('active');
+        else item.classList.remove('active');
+    });
+    
+    // Обновим вкладку и контент
+    const title = document.getElementById('ide-active-file-title');
+    const textarea = document.getElementById('ide-code-textarea');
+    
+    if (title) title.innerText = filename;
+    if (textarea) {
+        textarea.value = idea.projectFiles[filename] || "";
+        // Подсветим синтаксис цветом (просто цвет шрифта в зависимости от типа)
+        if (filename.endsWith('.html')) textarea.style.color = '#38bdf8'; // Голубой
+        else if (filename.endsWith('.css')) textarea.style.color = '#f472b6'; // Розовый
+        else if (filename.endsWith('.js')) textarea.style.color = '#fbbf24'; // Желтый
+        else textarea.style.color = '#34d399'; // Зеленый для md/json
+    }
+}
+
+// Добавление нового файла
+function addNewProjectFile() {
+    try { SoundSynth.playClick(); } catch(e) {}
+    const name = prompt("Введите имя файла (например, config.json или helpers.js):");
+    if (!name) return;
+    
+    const cleanName = name.trim().replace(/[^a-zA-Z0-9\._-]/g, '');
+    if (!cleanName) return;
+
+    const idea = ideas.find(i => i.id === currentSandboxProjectId);
+    if (!idea || !idea.projectFiles) return;
+    
+    if (idea.projectFiles[cleanName]) {
+        showToast("Файл с таким именем уже существует!");
+        return;
+    }
+    
+    idea.projectFiles[cleanName] = `// Файл ${cleanName}\n`;
+    saveToFilesystem();
+    
+    renderFileList();
+    selectFile(cleanName);
+    showToast(`Файл ${cleanName} создан!`);
+}
+
+// Удаление файла
+function deleteProjectFile(filename) {
+    try { SoundSynth.playClick(); } catch(e) {}
+    if (!confirm(`Вы уверены, что хотите удалить файл ${filename}?`)) return;
+    
+    const idea = ideas.find(i => i.id === currentSandboxProjectId);
+    if (!idea || !idea.projectFiles) return;
+    
+    delete idea.projectFiles[filename];
+    saveToFilesystem();
+    
+    if (activeFile === filename) activeFile = 'index.html';
+    
+    renderFileList();
+    selectFile(activeFile);
+    showToast("Файл удален.");
+}
+
+// Редактирование кода
+function onCodeEditorInput() {
+    const textarea = document.getElementById('ide-code-textarea');
+    const idea = ideas.find(i => i.id === currentSandboxProjectId);
+    if (textarea && idea && idea.projectFiles) {
+        idea.projectFiles[activeFile] = textarea.value;
+        // Сохраняем в фоне
+        saveToFilesystem();
+    }
+}
+
+// Сборка и запуск проекта в Iframe
+function saveAndRunCode() {
+    try { SoundSynth.playClick(); } catch(e) {}
+    const textarea = document.getElementById('ide-code-textarea');
+    const idea = ideas.find(i => i.id === currentSandboxProjectId);
+    
+    if (!idea || !idea.projectFiles) return;
+    
+    // Запишем последние изменения
+    if (textarea) {
+        idea.projectFiles[activeFile] = textarea.value;
+        saveToFilesystem();
+    }
+    
+    const term = document.getElementById('terminal');
+    if (term) term.innerHTML = "";
+    
+    addTerminalLine("[SYSTEM] Инициализация компиляции проекта...", "system");
+    
+    // Бандлинг файлов в единый HTML
+    setTimeout(() => {
+        let html = idea.projectFiles['index.html'] || "";
+        const css = idea.projectFiles['style.css'] || "";
+        const js = idea.projectFiles['app.js'] || "";
+        
+        // Внедрение перехватчика консоли
+        const consoleRedirectScript = `
+<script>
+    (function() {
+        const originalLog = console.log;
+        const originalWarn = console.warn;
+        const originalError = console.error;
+
+        console.log = function(...args) {
+            originalLog.apply(console, args);
+            window.parent.postMessage({
+                type: 'iframe-console',
+                level: 'log',
+                message: args.map(arg => typeof arg === 'object' ? JSON.stringify(arg) : String(arg)).join(' ')
+            }, '*');
+        };
+
+        console.warn = function(...args) {
+            originalWarn.apply(console, args);
+            window.parent.postMessage({
+                type: 'iframe-console',
+                level: 'warn',
+                message: args.map(arg => typeof arg === 'object' ? JSON.stringify(arg) : String(arg)).join(' ')
+            }, '*');
+        };
+
+        console.error = function(...args) {
+            originalError.apply(console, args);
+            window.parent.postMessage({
+                type: 'iframe-console',
+                level: 'error',
+                message: args.map(arg => typeof arg === 'object' ? JSON.stringify(arg) : String(arg)).join(' ')
+            }, '*');
+        };
+
+        window.onerror = function(message, source, lineno, colno, error) {
+            window.parent.postMessage({
+                type: 'iframe-console',
+                level: 'error',
+                message: message + (lineno ? ' (строка ' + lineno + (colno ? ', колонка ' + colno : '') + ')' : '')
+            }, '*');
+            return false;
+        };
+    })();
+</script>
+`;
+        if (html.includes('<head>')) {
+            html = html.replace('<head>', '<head>' + consoleRedirectScript);
+        } else {
+            html = consoleRedirectScript + html;
+        }
+        
+        addTerminalLine("[COMPILER] Сборка стилей style.css -> index.html", "info");
+        // Заменяем ссылку на таблицу стилей на инжект
+        if (html.includes('href="style.css"')) {
+            html = html.replace(/<link[^>]*href="style.css"[^>]*>/i, `<style>${css}</style>`);
+        } else if (html.includes("href='style.css'")) {
+            html = html.replace(/<link[^>]*href='style.css'[^>]*>/i, `<style>${css}</style>`);
+        } else {
+            // Если не нашли тег линка, добавим стили в head
+            html = html.replace('</head>', `<style>${css}</style></head>`);
+        }
+        
+        addTerminalLine("[COMPILER] Бандлинг скриптов app.js -> index.html", "info");
+        // Заменяем тег подключения js на инжект
+        if (html.includes('src="app.js"')) {
+            html = html.replace(/<script[^>]*src="app.js"[^>]*><\/script>/i, `<script>${js}<\/script>`);
+        } else if (html.includes("src='app.js'")) {
+            html = html.replace(/<script[^>]*src='app.js'[^>]*><\/script>/i, `<script>${js}<\/script>`);
+        } else {
+            // Если нет, просто пишем в конец body
+            html = html.replace('</body>', `<script>${js}</script></body>`);
+        }
+        
+        // Логируем остальные файлы
+        Object.keys(idea.projectFiles).forEach(f => {
+            if (!['index.html', 'style.css', 'app.js', 'README.md'].includes(f)) {
+                addTerminalLine(`[COMPILER] Обнаружен локальный файл данных: ${f}`, "info");
+            }
+        });
+        
+        addTerminalLine("[SYSTEM] Сборка успешно завершена. Запуск контейнера iframe.", "system");
+        
+        // Запуск
+        document.getElementById('sandbox-empty').style.display = 'none';
+        const iframe = document.getElementById('sandbox-iframe');
+        iframe.srcdoc = html;
+        iframe.style.display = 'block';
+        
+        document.getElementById('browser-address').innerText = `sandbox://ideas-lab/${idea.id}/index.html`;
+    }, 400);
+}
+
+function addTerminalLine(text, type = "") {
+    const terminal = document.getElementById('terminal');
+    if (!terminal) return;
+    const line = document.createElement('div');
+    line.className = `terminal-line ${type}`;
+    line.innerText = text;
+    terminal.appendChild(line);
+    terminal.scrollTop = terminal.scrollHeight;
+}
+
+// 3. ПОШАГОВОЕ ПЛАНИРОВАНИЕ (WIZARD STEPPER)
+function updatePlanningStepperUI() {
+    const idea = ideas.find(i => i.id === currentSandboxProjectId);
+    if (!idea || !idea.planningData) return;
+    
+    // Активируем нужный класс шага
+    for (let s = 1; s <= 6; s++) {
+        const item = document.getElementById(`plan-step-item-${s}`);
+        const status = document.getElementById(`step-status-${s}`);
+        if (!item || !status) continue;
+        
+        item.classList.remove('active', 'completed');
+        
+        const stepVal = idea.planningData[`step${s}`] || '';
+        if (s === currentPlanningStep) {
+            item.classList.add('active');
+            status.innerText = "⚡ В работе";
+            status.style.color = "var(--accent-gold)";
+        } else if (stepVal.trim() !== '') {
+            item.classList.add('completed');
+            status.innerText = "🟢 Готово";
+            status.style.color = "var(--accent-emerald)";
+        } else {
+            status.innerText = "⚪ Ожидание";
+            status.style.color = "var(--text-muted)";
+        }
+    }
+    
+    // Наполняем карточку шага
+    const title = document.getElementById('plan-step-card-title');
+    const desc = document.getElementById('plan-step-card-desc');
+    const input = document.getElementById('plan-step-input');
+    
+    const stepDescs = {
+        1: {
+            title: "Шаг 1: Сформировать идею 💡",
+            desc: "Опишите вашу идею подробнее. Какую основную задачу она решает и для кого предназначена?",
+            placeholder: "Пример: Приложение для совместной аренды газонокосилок..."
+        },
+        2: {
+            title: "Шаг 2: Видение & Риски 🧭",
+            desc: "Проанализируем риски. Какие подводные камни могут возникнуть и кто ваши главные конкуренты?",
+            placeholder: "Опишите риски или нажмите кнопку «Помощь ИИ» для автогенерации..."
+        },
+        3: {
+            title: "Шаг 3: Стили & UI-дизайн 🎨",
+            desc: "Какую визуальную тему выберем? (Bento Grid, Glassmorphism, Aurora). Укажите цвета.",
+            placeholder: "Пример: Bento Grid, темно-зеленый фон с неоновыми кнопками..."
+        },
+        4: {
+            title: "Шаг 4: Аудит безопасности 🔒",
+            desc: "Какая безопасность требуется? Будут ли шифроваться данные пользователей локально?",
+            placeholder: "Пример: Локальное шифрование AES-256 для личных переписок..."
+        },
+        5: {
+            title: "Шаг 5: Архитектура бэкенда & БД 🗄️",
+            desc: "Где храним данные? Опишите базовую схему таблиц базы данных и нужные API.",
+            placeholder: "Пример: Таблица Users (id, name), Таблица items (id, name, ownerId)..."
+        },
+        6: {
+            title: "Шаг 6: Генерация кода 🚀",
+            desc: "Все готово к автосборке. ИИ сгенерирует файлы макета на основе всех 5 шагов планирования!",
+            placeholder: "Нажмите «Сгенерировать код с ИИ» для создания проекта."
+        }
+    };
+    
+    if (title) title.innerText = stepDescs[currentPlanningStep].title;
+    if (desc) desc.innerText = stepDescs[currentPlanningStep].desc;
+    if (input) {
+        input.placeholder = stepDescs[currentPlanningStep].placeholder;
+        input.value = idea.planningData[`step${currentPlanningStep}`] || '';
+        
+        // На последнем шаге делаем текстовое поле неактивным (там только генерация)
+        if (currentPlanningStep === 6) {
+            input.disabled = true;
+            input.value = "Сводный файл проекта будет сгенерирован и открыт в IDE.";
+        } else {
+            input.disabled = false;
+        }
+    }
+}
+
+function jumpToPlanningStep(stepNum) {
+    try { SoundSynth.playClick(); } catch(e) {}
+    currentPlanningStep = stepNum;
+    updatePlanningStepperUI();
+}
+
+function saveCurrentStepInput() {
+    const idea = ideas.find(i => i.id === currentSandboxProjectId);
+    const input = document.getElementById('plan-step-input');
+    if (idea && idea.planningData && input && currentPlanningStep < 6) {
+        idea.planningData[`step${currentPlanningStep}`] = input.value;
+        saveToFilesystem();
+    }
+}
+
+// Кнопка Далее
+function nextPlanningStep() {
+    saveCurrentStepInput();
+    
+    if (currentPlanningStep < 6) {
+        currentPlanningStep++;
+        updatePlanningStepperUI();
+    } else {
+        // Мы на шаге 6 — запускаем генерацию на основе всего ТЗ
+        runPlanningCodeGeneration();
+    }
+}
+
+// Генерация содержания шага через ИИ
+async function runPlanningStepAi() {
+    try { SoundSynth.playClick(); } catch(e) {}
+    const idea = ideas.find(i => i.id === currentSandboxProjectId);
+    if (!idea) return;
+    
+    saveCurrentStepInput();
+    
+    const input = document.getElementById('plan-step-input');
+    if (!input) return;
+    
+    const systemPrompts = {
+        2: `Сделай глубокий анализ подводных камней, рисков и конкурентов для идеи: "${idea.text}". Ответь кратко по пунктам (не более 3 пунктов).`,
+        3: `Предложи премиальную цветовую гамму, шрифтовую пару и стиль интерфейса (например, Bento Grid с HSL палитрой) для идеи: "${idea.text}". Будь лаконичен.`,
+        4: `Составь чек-лист безопасности и производительности (аудит) для разработки приложения: "${idea.text}". Будь краток (3 пункта).`,
+        5: `Разработай минимальную структуру таблиц базы данных (SQL/NoSQL) и 3 основных API-эндпоинта для идеи: "${idea.text}".`
+    };
+    
+    if (currentPlanningStep === 1) {
+        showToast("Суть идеи задается вами. Начните писать детали.");
+        return;
+    }
+    if (currentPlanningStep === 6) {
+        showToast("Нажмите «Далее» для запуска генерации всего проекта!");
+        return;
+    }
+    
+    input.value = "Продумываю шаг ИИ... 🔮";
+    input.disabled = true;
+    
+    try {
+        const aiResponse = await callAI(systemPrompts[currentPlanningStep]);
+        input.value = aiResponse;
+        input.disabled = false;
+        saveCurrentStepInput();
+        updatePlanningStepperUI();
+    } catch(e) {
+        console.error(e);
+        input.disabled = false;
+        input.value = "Ошибка обращения к ИИ. Попробуйте ввести данные вручную.";
+    }
+}
+
+// Финальная генерация всего проекта на основе планирования
+async function runPlanningCodeGeneration() {
+    const idea = ideas.find(i => i.id === currentSandboxProjectId);
+    if (!idea || !idea.planningData) return;
+    
+    const term = document.getElementById('terminal');
+    if (term) term.innerHTML = "";
+    
+    addTerminalLine("[AI] Запуск генерации проекта на основе пошагового планирования...", "system");
+    addTerminalLine("[AI] Чтение шагов: Идея, Риски, Стилистика, Аудит, БД...", "info");
+    
+    const planText = `
+    1. Суть Идеи: ${idea.planningData.step1}
+    2. Риски и Конкуренты: ${idea.planningData.step2}
+    3. Дизайн и Стилистика: ${idea.planningData.step3}
+    4. Безопасность и Аудит: ${idea.planningData.step4}
+    5. База данных и API: ${idea.planningData.step5}
+    `;
+    
+    const prompt = `Изучи ТЗ планирования проекта:\n${planText}\n
+А теперь напиши готовый интерактивный фронтенд-код прототипа.
+Верни строго JSON-объект, содержащий 3 ключевых файла проекта:
+{
+  "index.html": "полный код HTML5 с подключением <link rel='stylesheet' href='style.css'> и <script src='app.js'></script>",
+  "style.css": "полный код стилей CSS",
+  "app.js": "полный интерактивный Javascript (чтобы пользователь мог кликать, вводить данные и видеть реакцию)",
+  "README.md": "описание проекта на markdown"
+}
+Не пиши никаких пояснений вне JSON и не оборачивай ответ в markdown-теги \`\`\`json. Начни сразу с открытия фигурной скобки {.`;
+
+    addTerminalLine("[AI] Отправка структуры ТЗ в Gemini/Grok... (Ждем ~5 сек)", "info");
+    
+    try {
+        let responseText = await callAI(prompt);
+        // Очистим markdown
+        responseText = responseText.replace(/```json/g, '').replace(/```/g, '').trim();
+        
+        const filesObj = JSON.parse(responseText);
+        idea.projectFiles = filesObj;
+        saveToFilesystem();
+        
+        addTerminalLine("[SYSTEM] Код успешно сгенерирован и разложен по файлам!", "system");
+        
+        // Вернемся в чат-режим и запустим сборку
+        switchSandboxMode('chat');
+        loadProjectFiles();
+        saveAndRunCode();
+        
+        showToast("🎉 Проект успешно сгенерирован ИИ!");
+    } catch(e) {
+        console.error(e);
+        addTerminalLine("[ERROR] Не удалось распарсить JSON-код модели. Запуск оффлайн-версии...", "error");
+        idea.projectFiles = getDefaultProjectFiles(idea.text);
+        saveToFilesystem();
+        switchSandboxMode('chat');
+        loadProjectFiles();
+        saveAndRunCode();
+    }
+}
+
+// 4. ИИ-ДОРАБОТКА (ПРАВКИ КОДА ПО ПРОМПТУ)
+async function applyRevisionPrompt() {
+    try { SoundSynth.playClick(); } catch(e) {}
+    const input = document.getElementById('ide-revision-input');
+    if (!input) return;
+    
+    const revision = input.value.trim();
+    if (!revision) return;
+    
+    const idea = ideas.find(i => i.id === currentSandboxProjectId);
+    if (!idea || !idea.projectFiles) return;
+    
+    addTerminalLine(`[AI] Получен запрос на доработку: "${revision}"`, "system");
+    addTerminalLine(`[AI] Анализ существующих файлов проекта...`, "info");
+    
+    input.value = "ИИ вносит правки в код... 🔮";
+    input.disabled = true;
+    
+    const filesStr = JSON.stringify(idea.projectFiles, null, 2);
+    const prompt = `У нас есть веб-проект, состоящий из следующих файлов:\n${filesStr}\n
+Выполни следующий запрос пользователя: "${revision}". Измени существующий код или добавь новые функции в нужные файлы.
+Верни строго обновленный JSON-объект со всеми файлами проекта. Не пиши пояснений вне JSON и не используй markdown-блоки.`;
+    
+    try {
+        let responseText = await callAI(prompt);
+        responseText = responseText.replace(/```json/g, '').replace(/```/g, '').trim();
+        
+        const filesObj = JSON.parse(responseText);
+        idea.projectFiles = filesObj;
+        saveToFilesystem();
+        
+        addTerminalLine(`[SYSTEM] ИИ успешно обновил файлы проекта!`, "system");
+        
+        input.value = "";
+        input.disabled = false;
+        
+        // Обновим IDE
+        loadProjectFiles();
+        saveAndRunCode();
+        showToast("Код обновлен ИИ! ⚡");
+    } catch(e) {
+        console.error(e);
+        addTerminalLine(`[ERROR] Не удалось применить авто-правку. Проверьте подключение.`, "error");
+        input.disabled = false;
+        input.value = revision;
+    }
+}
+
+// Сохранение проекта папкой в рабочую директорию (через File System Access API или Capacitor Filesystem)
+async function saveProjectToWorkspaceFolder() {
+    try { SoundSynth.playClick(); } catch(e) {}
+    const idea = ideas.find(i => i.id === currentSandboxProjectId);
+    if (!idea || !idea.projectFiles) return;
+
+    showToast("Экспорт проекта в папку...");
+
+    // 1. Для мобильных устройств (Capacitor)
+    if (isNative && Filesystem) {
+        try {
+            await checkAndroidPermissions();
+            const projectDir = `LiveFolder/projects/project-${idea.id}`;
             
-            if (projects.length === 0) {
-                const opt = document.createElement('option');
-                opt.text = "Сначала добавьте Идею или Проект в Архив";
-                select.appendChild(opt);
-                return;
+            // Создаем папку проекта
+            try {
+                await Filesystem.mkdir({
+                    path: projectDir,
+                    directory: 'DOCUMENTS',
+                    recursive: true
+                });
+            } catch (dirErr) {
+                console.log("Папка проекта уже существует:", dirErr);
             }
 
-            projects.forEach(p => {
-                const opt = document.createElement('option');
-                opt.value = p.id;
-                opt.text = `[${p.category}] ${p.text.substring(0, 40)}...`;
-                select.appendChild(opt);
-            });
-        }
-
-        function compileIdea() {
-            const select = document.getElementById('sandbox-select');
-            const id = select.value;
-            const idea = ideas.find(i => i.id === id);
-            
-            if (!idea || id.startsWith("Сначала")) return;
-
-            const terminal = document.getElementById('terminal');
-            terminal.innerHTML = "";
-            
-            document.getElementById('sandbox-empty').style.display = "none";
-            document.getElementById('sandbox-iframe').style.display = "none";
-            
-            addTerminalLine("[SYSTEM] Initializing Sandbox compilation environment...", "system");
-            
-            setTimeout(() => addTerminalLine(`[SYSTEM] Reading source prompt: "${idea.text}"`, "info"), 500);
-            setTimeout(() => addTerminalLine(`[AI] Analyzing requirements (HTML5, Vanilla CSS, JS)`, "info"), 1000);
-            setTimeout(() => addTerminalLine(`[AI] Generating layout structural nodes...`, "info"), 1500);
-            setTimeout(() => addTerminalLine(`[AI] Bundling reactive script components...`, "info"), 2000);
-            setTimeout(() => addTerminalLine(`[SYSTEM] Code compilation successful. Mount in iframe container.`, "system"), 2500);
-            
-            setTimeout(async () => {
-                const iframe = document.getElementById('sandbox-iframe');
-                let codeToInject = "";
-
-                if (geminiApiKey) {
-                    addTerminalLine("[AI] Calling Gemini to generate custom live code... (Wait ~3s)", "info");
-                    try {
-                        const prompt = `Изучи справочные материалы и стандарты нашей базы знаний (дизайна и технологий):\n${referencesContext || defaultReferences}\n\nА теперь выполни задачу:\nНапиши готовый код для ОДНОГО автономного HTML-файла, который реализует интерактивный мини-прототип для идеи: "${idea.text}".
-Используй красивый современный CSS (желательно темную тему, неоновые свечения, аккуратные шрифты), плавные анимации и интерактивный Javascript (чтобы пользователь мог кликать, запускать что-то или вводить данные).
-Все стили и скрипты должны быть ВНУТРИ одного HTML-файла. Не используй внешние CSS/JS фреймворки (кроме Google Fonts).
-Верни ТОЛЬКО чистый исходный код HTML, БЕЗ каких-либо пояснений и БЕЗ разметки markdown (типа \`\`\`html). Начни сразу с <!DOCTYPE html>.`;
-                        
-                        codeToInject = await callGeminiAPI(prompt);
-                        
-                        // Чистим от разметки markdown, если модель все же добавила её
-                        codeToInject = codeToInject.replace(/```html/g, '').replace(/```/g, '').trim();
-                        addTerminalLine("[SYSTEM] Live custom code received from Gemini!", "system");
-                    } catch(e) {
-                        console.error(e);
-                        addTerminalLine("[ERROR] Gemini API Error. Loading pre-made offline mockup.", "error");
-                        codeToInject = getLocalMockupCode(idea);
-                    }
-                } else {
-                    addTerminalLine("[SYSTEM] No API key. Loading interactive offline mockup.", "system");
-                    codeToInject = getLocalMockupCode(idea);
-                }
-
-                iframe.srcdoc = codeToInject;
-                iframe.style.display = "block";
-                document.getElementById('browser-address').innerText = `sandbox://ideas-lab/${idea.id}/preview.html`;
-                addTerminalLine("[SYSTEM] Iframe rendered. Live sandbox ready!", "system");
-            }, 2600);
-        }
-
-        function addTerminalLine(text, type = "") {
-            const terminal = document.getElementById('terminal');
-            const line = document.createElement('div');
-            line.className = `terminal-line ${type}`;
-            line.innerText = text;
-            terminal.appendChild(line);
-            terminal.scrollTop = terminal.scrollHeight;
-        }
-
-        function getLocalMockupCode(idea) {
-            // Если есть специальный шаблон или автоопределение по ключевым словам
-            const text = idea.text.toLowerCase();
-            let templateName = idea.codeTemplate || "";
-
-            if (!templateName) {
-                if (text.includes("одежды") || text.includes("стилист")) {
-                    templateName = "stylist";
-                } else if (text.includes("шеринг") || text.includes("инструмент") || text.includes("сосед")) {
-                    templateName = "sharing";
-                } else if (text.includes("расход") || text.includes("чек") || text.includes("мамы")) {
-                    templateName = "mom-tracker";
-                }
+            // Записываем все файлы
+            for (const [filename, content] of Object.entries(idea.projectFiles)) {
+                await Filesystem.writeFile({
+                    path: `${projectDir}/${filename}`,
+                    directory: 'DOCUMENTS',
+                    data: content,
+                    encoding: 'utf8'
+                });
             }
-
-            if (templateName && builtinWidgets[templateName]) {
-                return builtinWidgets[templateName];
-            }
-            
-            // Базовый генератор зарисовок/холста для остальных
-            return `
-                <!DOCTYPE html>
-                <html>
-                <head>
-                    <style>
-                        body {
-                            background: #0f172a;
-                            color: #f8fafc;
-                            font-family: system-ui, sans-serif;
-                            display: flex;
-                            flex-direction: column;
-                            align-items: center;
-                            justify-content: center;
-                            height: 100vh;
-                            margin: 0;
-                        }
-                        .canvas-container {
-                            border: 2px dashed rgba(255, 255, 255, 0.1);
-                            border-radius: 16px;
-                            padding: 1.5rem;
-                            background: #1e293b;
-                            text-align: center;
-                            box-shadow: 0 10px 25px rgba(0,0,0,0.3);
-                            max-width: 90%;
-                        }
-                        canvas {
-                            background: #0b0f19;
-                            border-radius: 8px;
-                            cursor: crosshair;
-                            margin-top: 1rem;
-                        }
-                        .btn {
-                            padding: 0.5rem 1.5rem;
-                            background: #8b5cf6;
-                            border: none;
-                            color: white;
-                            font-weight: bold;
-                            border-radius: 6px;
-                            cursor: pointer;
-                        }
-                        .btn:hover { background: #7c3aed; }
-                    </style>
-                </head>
-                <body>
-                    <div class="canvas-container">
-                        <h3>🎨 Холст для зарисовок проекта</h3>
-                        <p style="font-size:0.8rem; color:#94a3b8;">Идея: "${idea.text.substring(0, 60)}..."</p>
-                        <button class="btn" onclick="clearCanvas()">Очистить холст</button>
-                        <br>
-                        <canvas id="paintCanvas" width="400" height="250"></canvas>
-                    </div>
-
-                    <script>
-                        const canvas = document.getElementById('paintCanvas');
-                        const ctx = canvas.getContext('2d');
-                        let painting = false;
-
-                        canvas.addEventListener('mousedown', startPosition);
-                        canvas.addEventListener('mouseup', finishedPosition);
-                        canvas.addEventListener('mousemove', draw);
-
-                        function startPosition(e) {
-                            painting = true;
-                            draw(e);
-                        }
-                        function finishedPosition() {
-                            painting = false;
-                            ctx.beginPath();
-                        }
-                        function draw(e) {
-                            if (!painting) return;
-                            ctx.lineWidth = 3;
-                            ctx.lineCap = 'round';
-                            ctx.strokeStyle = '#10b981';
-
-                            const rect = canvas.getBoundingClientRect();
-                            ctx.lineTo(e.clientX - rect.left, e.clientY - rect.top);
-                            ctx.stroke();
-                            ctx.beginPath();
-                            ctx.moveTo(e.clientX - rect.left, e.clientY - rect.top);
-                        }
-                        function clearCanvas() {
-                            ctx.clearRect(0, 0, canvas.width, canvas.height);
-                        }
-                    <\/script>
-                </body>
-                </html>
-            `;
+            showToast(`🟢 Папка проекта создана в Документах: LiveFolder/projects/project-${idea.id}/`);
+        } catch (err) {
+            console.error("Ошибка сохранения папки на мобильном:", err);
+            showToast("🔴 Не удалось сохранить папку проекта.");
         }
+        return;
+    }
 
-        // РАБОТА С GEMINI API
+    // 2. Для веб-версии с подключенной папкой через File System Access API (dirHandle)
+    if (dirHandle) {
+        try {
+            // Создаем/открываем поддиректорию projects
+            const projectsDirHandle = await dirHandle.getDirectoryHandle('projects', { create: true });
+            // Создаем поддиректорию конкретного проекта
+            const projectDirHandle = await projectsDirHandle.getDirectoryHandle(`project-${idea.id}`, { create: true });
+
+            // Записываем все файлы
+            for (const [filename, content] of Object.entries(idea.projectFiles)) {
+                const fileHandle = await projectDirHandle.getFileHandle(filename, { create: true });
+                const writable = await fileHandle.createWritable();
+                await writable.write(content);
+                await writable.close();
+            }
+            showToast(`🟢 Проект сохранен папкой на диск в: projects/project-${idea.id}/`);
+        } catch (err) {
+            console.error("Ошибка сохранения папки на ПК:", err);
+            showToast("🔴 Не удалось записать папку на диск. Проверьте разрешения.");
+        }
+        return;
+    }
+
+    // 3. Фолбэк, если папка не подключена в вебе
+    showToast("⚠️ Рабочая папка не подключена! Подключите её в Настройках или скачайте ZIP-архив.");
+}
+
+// 5. ДИНАМИЧЕСКИЙ ЭКСПОРТ В ZIP С ИСПОЛЬЗОВАНИЕМ JSZIP
+function downloadProjectZIP() {
+    try { SoundSynth.playClick(); } catch(e) {}
+    const idea = ideas.find(i => i.id === currentSandboxProjectId);
+    if (!idea || !idea.projectFiles) return;
+    
+    showToast("Подготовка ZIP-архива...");
+    
+    // Проверим, загружен ли JSZip
+    if (typeof window.JSZip === 'undefined') {
+        const script = document.createElement('script');
+        script.src = "https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js";
+        script.onload = () => {
+            generateZIP(idea);
+        };
+        script.onerror = () => {
+            showToast("Не удалось загрузить JSZip. Скачивание index.html...");
+            downloadSingleHTMLFallback(idea);
+        };
+        document.body.appendChild(script);
+    } else {
+        generateZIP(idea);
+    }
+}
+
+function generateZIP(idea) {
+    const zip = new window.JSZip();
+    
+    Object.entries(idea.projectFiles).forEach(([filename, content]) => {
+        zip.file(filename, content);
+    });
+    
+    zip.generateAsync({type:"blob"}).then(function(content) {
+        const url = window.URL.createObjectURL(content);
+        const a = document.createElement("a");
+        a.href = url;
+        a.download = `livefolder-project-${idea.id}.zip`;
+        a.click();
+        window.URL.revokeObjectURL(url);
+        showToast("📁 ZIP-архив успешно скачан!");
+    });
+}
+
+function downloadSingleHTMLFallback(idea) {
+    // Сборка консолидированного HTML
+    let html = idea.projectFiles['index.html'] || "";
+    const css = idea.projectFiles['style.css'] || "";
+    const js = idea.projectFiles['app.js'] || "";
+    
+    html = html.replace(/<link[^>]*href="style.css"[^>]*>/i, `<style>${css}</style>`);
+    html = html.replace(/<script[^>]*src="app.js"[^>]*><\/script>/i, `<script>${js}<\/script>`);
+    
+    const blob = new Blob([html], {type: "text/html;charset=utf-8"});
+    const url = window.URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = `index.html`;
+    a.click();
+    window.URL.revokeObjectURL(url);
+}
+
+// 6. СИНТЕЗ НЕСКОЛЬКИХ ИДЕЙ (ЧЕКЛИСТ)
+function openMultiIdeaModal() {
+    try { SoundSynth.playClick(); } catch(e) {}
+    const modal = document.getElementById('multi-idea-modal');
+    const container = document.getElementById('multi-idea-list');
+    if (!modal || !container) return;
+    
+    container.innerHTML = "";
+    
+    const projects = ideas.filter(i => 
+        i.category === 'Проект' || i.category === 'Идея' || i.category === 'Проекты' || i.category === 'Идеи'
+    );
+    
+    if (projects.length === 0) {
+        container.innerHTML = `<div style="color:var(--text-muted); font-size:0.8rem;">Нет идей для слияния. Добавьте мысли.</div>`;
+    } else {
+        projects.forEach(p => {
+            const label = document.createElement('label');
+            label.style.display = 'flex';
+            label.style.alignItems = 'center';
+            label.style.gap = '0.5rem';
+            label.style.fontSize = '0.8rem';
+            label.style.color = 'var(--text-main)';
+            label.style.cursor = 'pointer';
+            
+            label.innerHTML = `<input type="checkbox" class="multi-idea-checkbox" value="${p.id}"> <span>[${p.category}] ${p.text.substring(0, 50)}...</span>`;
+            container.appendChild(label);
+        });
+    }
+    
+    modal.classList.add('active');
+}
+
+// Закрытие модалки
+function closeMultiIdeaModal() {
+    try { SoundSynth.playClick(); } catch(e) {}
+    const modal = document.getElementById('multi-idea-modal');
+    if (modal) modal.classList.remove('active');
+}
+
+async function compileMultipleIdeas() {
+    try { SoundSynth.playClick(); } catch(e) {}
+    const checkboxes = document.querySelectorAll('.multi-idea-checkbox:checked');
+    if (checkboxes.length < 2) {
+        showToast("⚠️ Пожалуйста, выберите минимум 2 идеи для слияния!");
+        return;
+    }
+    
+    closeMultiIdeaModal();
+    
+    const selectedIds = Array.from(checkboxes).map(cb => cb.value);
+    const selectedThoughts = ideas.filter(i => selectedIds.includes(i.id));
+    
+    const mergedTitle = "Интеграция: " + selectedThoughts.map(t => t.text.substring(0, 15)).join(" + ") + "...";
+    const mergedPromptText = "Объединенная концепция на основе следующих идей:\n" + selectedThoughts.map((t, idx) => `${idx+1}. ${t.text}`).join("\n");
+    
+    // Создаем новую мысль с категорией Проекты
+    const newThought = {
+        id: Date.now().toString(),
+        text: mergedTitle,
+        category: "Проекты",
+        createdAt: new Date().toISOString(),
+        status: "growing",
+        projectFiles: null,
+        planningData: {
+            step1: mergedPromptText,
+            step2: '',
+            step3: '',
+            step4: '',
+            step5: ''
+        }
+    };
+    
+    ideas.push(newThought);
+    saveToFilesystem();
+    
+    // Переключим selector на новую мысль
+    currentSandboxProjectId = newThought.id;
+    updateSandboxSelector();
+    const select = document.getElementById('sandbox-select');
+    if (select) select.value = newThought.id;
+    
+    loadProjectFiles();
+    
+    // Сразу сгенерируем код через ИИ
+    showToast("Запуск синтеза идей через ИИ... ⚛️");
+    currentPlanningStep = 6;
+    updatePlanningStepperUI();
+    runPlanningCodeGeneration();
+}
+
+// Заглушка вызова AI в песочнице
+async function callAI(promptText) {
+    if (typeof callGeminiAPI === 'function') {
+        return await callGeminiAPI(promptText);
+    }
+    return simulateAiResponse(promptText);
+}
+
+// Слушатель сообщений от iframe для вывода консоли в терминал
+window.addEventListener('message', (event) => {
+    if (event.data && event.data.type === 'iframe-console') {
+        const level = event.data.level;
+        const msg = event.data.message;
+        if (level === 'error') {
+            addTerminalLine(`[CONSOLE ERROR] ${msg}`, 'error');
+        } else if (level === 'warn') {
+            addTerminalLine(`[CONSOLE WARN] ${msg}`, 'system'); // Подсвечиваем желтым/золотым
+        } else {
+            addTerminalLine(`[CONSOLE LOG] ${msg}`, 'info'); // Подсвечиваем синим
+        }
+    }
+});

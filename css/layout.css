@@ -211,10 +211,14 @@
             color: var(--text-main);
         }
 
-        .category-pill.selected[data-cat="Идея"] { background: var(--accent-emerald-glow); border-color: var(--accent-emerald); color: var(--accent-emerald); }
-        .category-pill.selected[data-cat="Воспоминание"] { background: rgba(59, 130, 246, 0.15); border-color: #3b82f6; color: #3b82f6; }
-        .category-pill.selected[data-cat="Инсайт"] { background: var(--accent-purple-glow); border-color: var(--accent-purple); color: var(--accent-purple); }
-        .category-pill.selected[data-cat="Проект"] { background: var(--accent-gold-glow); border-color: var(--accent-gold); color: var(--accent-gold); }
+        .category-pill.selected[data-cat="Идея"], .category-pill.selected[data-cat="Идеи"] { background: var(--accent-emerald-glow); border-color: var(--accent-emerald); color: var(--accent-emerald); }
+        .category-pill.selected[data-cat="Проект"], .category-pill.selected[data-cat="Проекты"] { background: var(--accent-gold-glow); border-color: var(--accent-gold); color: var(--accent-gold); }
+        .category-pill.selected[data-cat="Воспоминание"], .category-pill.selected[data-cat="Жизнь"] { background: rgba(59, 130, 246, 0.15); border-color: #3b82f6; color: #3b82f6; }
+        .category-pill.selected[data-cat="Инсайт"], .category-pill.selected[data-cat="Шаблоны"] { background: var(--accent-purple-glow); border-color: var(--accent-purple); color: var(--accent-purple); }
+        .category-pill.selected[data-cat="Обо мне"] { background: rgba(56, 189, 248, 0.15); border-color: #38bdf8; color: #38bdf8; }
+        .category-pill.selected[data-cat="Здоровье"] { background: rgba(16, 185, 129, 0.15); border-color: #10b981; color: #10b981; }
+        .category-pill.selected[data-cat="Семья"] { background: rgba(249, 115, 22, 0.15); border-color: #f97316; color: #f97316; }
+        .category-pill.selected[data-cat="Результаты"] { background: rgba(244, 63, 94, 0.15); border-color: #f43f5e; color: #f43f5e; }
 
         .submit-btn {
             display: flex;
@@ -514,10 +518,16 @@
             .quick-add-controls {
                 flex-direction: column;
                 align-items: stretch;
+                gap: 0.75rem;
             }
 
-            .quick-add-controls button {
+            .quick-add-controls .submit-btn {
                 width: 100%;
+            }
+
+            .category-select-group {
+                width: 100%;
+                justify-content: flex-start;
             }
         }
 
@@ -777,4 +787,117 @@
 
         .chat-transcribe-btn:hover {
             opacity: 1;
+        }
+
+        /* --- НОВЫЙ ДИЗАЙН ПАНЕЛИ ВВОДА И КОНСОЛИ --- */
+        .rich-input-container {
+            background: rgba(0, 0, 0, 0.25);
+            border: 1px solid var(--border-color);
+            border-radius: 16px;
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+            transition: var(--transition-smooth);
+            margin-bottom: 1rem;
+        }
+        
+        .rich-input-container:focus-within {
+            border-color: var(--accent-emerald);
+            box-shadow: 0 0 12px rgba(16, 185, 129, 0.15);
+        }
+        
+        .rich-input-container .quick-add-textarea {
+            width: 100% !important;
+            height: 100px;
+            background: transparent !important;
+            border: none !important;
+            padding: 1rem !important;
+            color: var(--text-main);
+            font-family: 'Inter', sans-serif;
+            font-size: 0.95rem;
+            resize: none;
+            outline: none;
+            margin-bottom: 0 !important;
+            box-sizing: border-box;
+        }
+        
+        .rich-input-toolbar {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 0.5rem 0.75rem;
+            background: rgba(255, 255, 255, 0.02);
+            border-top: 1px solid rgba(255, 255, 255, 0.04);
+        }
+        
+        .toolbar-buttons {
+            display: flex;
+            gap: 0.5rem;
+        }
+        
+        .toolbar-btn {
+            width: 32px;
+            height: 32px;
+            border-radius: 8px;
+            background: rgba(255, 255, 255, 0.03);
+            border: 1px solid rgba(255, 255, 255, 0.08);
+            color: var(--text-muted);
+            font-size: 0.95rem;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transition: var(--transition-smooth);
+            outline: none;
+        }
+        
+        .toolbar-btn:hover {
+            background: rgba(16, 185, 129, 0.12);
+            border-color: var(--accent-emerald);
+            color: var(--text-main);
+        }
+        
+        .toolbar-btn.recording {
+            background: rgba(244, 63, 94, 0.25) !important;
+            border-color: var(--accent-rose) !important;
+            color: #ffffff !important;
+            animation: micPulse 1.5s infinite;
+        }
+
+        /* --- АДАПТИВНОСТЬ ДЛЯ ШАПКИ НА МОБИЛЬНЫХ --- */
+        @media (max-width: 768px) {
+            .desktop-only {
+                display: none !important;
+            }
+            .storage-status {
+                font-size: 0 !important;
+                padding: 0.5rem !important;
+                width: 36px;
+                height: 36px;
+                display: inline-flex;
+                align-items: center;
+                justify-content: center;
+                border-radius: 50% !important;
+                gap: 0 !important;
+            }
+            .storage-status #status-dot {
+                margin: 0 !important;
+            }
+            .storage-status #status-text {
+                display: none !important;
+            }
+            #ambient-toggle-btn {
+                font-size: 0 !important;
+                padding: 0.5rem !important;
+                width: 36px;
+                height: 36px;
+                display: inline-flex;
+                align-items: center;
+                justify-content: center;
+                border-radius: 50% !important;
+            }
+            #ambient-toggle-btn::before {
+                content: "🎵";
+                font-size: 0.95rem;
+            }
         }

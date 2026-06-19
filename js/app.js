@@ -155,6 +155,12 @@
                     renderFeed();
                 }
             }
+
+            if (tabId === 'sandbox') {
+                if (typeof updateSandboxSelector === 'function') updateSandboxSelector();
+                if (typeof loadProjectFiles === 'function') loadProjectFiles();
+                if (typeof switchSandboxMobileTab === 'function') switchSandboxMobileTab('chat');
+            }
         }
 
         // РЕНДЕРИНГ МЫСЛЕЙ

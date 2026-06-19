@@ -329,10 +329,14 @@
             color: var(--text-main);
         }
 
-        .category-pill.selected[data-cat="Идея"] { background: var(--accent-emerald-glow); border-color: var(--accent-emerald); color: var(--accent-emerald); }
-        .category-pill.selected[data-cat="Воспоминание"] { background: rgba(59, 130, 246, 0.15); border-color: #3b82f6; color: #3b82f6; }
-        .category-pill.selected[data-cat="Инсайт"] { background: var(--accent-purple-glow); border-color: var(--accent-purple); color: var(--accent-purple); }
-        .category-pill.selected[data-cat="Проект"] { background: var(--accent-gold-glow); border-color: var(--accent-gold); color: var(--accent-gold); }
+        .category-pill.selected[data-cat="Идея"], .category-pill.selected[data-cat="Идеи"] { background: var(--accent-emerald-glow); border-color: var(--accent-emerald); color: var(--accent-emerald); }
+        .category-pill.selected[data-cat="Проект"], .category-pill.selected[data-cat="Проекты"] { background: var(--accent-gold-glow); border-color: var(--accent-gold); color: var(--accent-gold); }
+        .category-pill.selected[data-cat="Воспоминание"], .category-pill.selected[data-cat="Жизнь"] { background: rgba(59, 130, 246, 0.15); border-color: #3b82f6; color: #3b82f6; }
+        .category-pill.selected[data-cat="Инсайт"], .category-pill.selected[data-cat="Шаблоны"] { background: var(--accent-purple-glow); border-color: var(--accent-purple); color: var(--accent-purple); }
+        .category-pill.selected[data-cat="Обо мне"] { background: rgba(56, 189, 248, 0.15); border-color: #38bdf8; color: #38bdf8; }
+        .category-pill.selected[data-cat="Здоровье"] { background: rgba(16, 185, 129, 0.15); border-color: #10b981; color: #10b981; }
+        .category-pill.selected[data-cat="Семья"] { background: rgba(249, 115, 22, 0.15); border-color: #f97316; color: #f97316; }
+        .category-pill.selected[data-cat="Результаты"] { background: rgba(244, 63, 94, 0.15); border-color: #f43f5e; color: #f43f5e; }
 
         .submit-btn {
             display: flex;
@@ -882,20 +886,29 @@
         /* ВКЛАДКА: МАГИЧЕСКИЙ КОДЕР */
         .sandbox-container {
             display: grid;
-            grid-template-columns: 350px 1fr;
-            gap: 2rem;
-            height: calc(100vh - 200px);
-            min-height: 550px;
+            grid-template-columns: 300px 1.1fr 1fr;
+            gap: 1rem;
+            height: calc(100vh - 180px);
+            min-height: 580px;
+        }
+
+        @media (max-width: 1024px) {
+            .sandbox-container {
+                grid-template-columns: 1fr;
+                height: auto;
+            }
         }
 
         .sandbox-sidebar {
             background: var(--bg-card);
             border: 1px solid var(--border-color);
             border-radius: 20px;
-            padding: 1.5rem;
+            padding: 1.25rem;
             display: flex;
             flex-direction: column;
-            gap: 1.5rem;
+            gap: 1.25rem;
+            overflow-y: auto;
+            max-height: 100%;
         }
 
         .sandbox-idea-selector {
@@ -906,18 +919,19 @@
 
         .sandbox-select {
             width: 100%;
-            padding: 0.75rem;
+            padding: 0.6rem;
             background: rgba(0, 0, 0, 0.3);
             border: 1px solid var(--border-color);
             border-radius: 10px;
             color: var(--text-main);
             outline: none;
             cursor: pointer;
+            font-size: 0.8rem;
         }
 
         .sandbox-compile-btn {
             width: 100%;
-            padding: 0.85rem;
+            padding: 0.75rem;
             background: linear-gradient(135deg, var(--accent-emerald), #059669);
             border: none;
             border-radius: 12px;
@@ -926,6 +940,7 @@
             cursor: pointer;
             box-shadow: 0 4px 14px var(--accent-emerald-glow);
             transition: var(--transition-smooth);
+            font-size: 0.8rem;
         }
 
         .sandbox-compile-btn:hover {
@@ -936,26 +951,191 @@
         .terminal-panel {
             background: #020617;
             border: 1px solid rgba(255, 255, 255, 0.05);
-            border-radius: 12px;
-            padding: 1rem;
+            border-radius: 10px;
+            padding: 0.75rem;
             font-family: 'JetBrains Mono', monospace;
-            font-size: 0.8rem;
+            font-size: 0.75rem;
             color: #10b981;
-            flex-grow: 1;
             overflow-y: auto;
-            max-height: 250px;
             box-shadow: inset 0 0 10px rgba(0, 0, 0, 0.8);
         }
 
         .terminal-line {
-            margin-bottom: 0.4rem;
-            line-height: 1.4;
+            margin-bottom: 0.3rem;
+            line-height: 1.3;
             white-space: pre-wrap;
         }
 
         .terminal-line.error { color: var(--accent-rose); }
         .terminal-line.info { color: #3b82f6; }
         .terminal-line.system { color: var(--accent-gold); }
+
+        /* Пошаговое планирование (Stepper Timeline) */
+        .plan-steps-timeline {
+            display: flex;
+            flex-direction: column;
+            gap: 0.5rem;
+        }
+
+        .plan-step-item {
+            display: flex;
+            align-items: center;
+            gap: 0.75rem;
+            background: rgba(255, 255, 255, 0.02);
+            border: 1px solid rgba(255, 255, 255, 0.04);
+            border-radius: 10px;
+            padding: 0.5rem;
+            cursor: pointer;
+            transition: var(--transition-smooth);
+        }
+
+        .plan-step-item:hover {
+            background: rgba(255, 255, 255, 0.04);
+            transform: translateX(3px);
+        }
+
+        .plan-step-item.active {
+            background: rgba(139, 92, 246, 0.08);
+            border-color: rgba(139, 92, 246, 0.3);
+        }
+
+        .plan-step-item.active .step-badge {
+            background: var(--accent-purple);
+            color: #fff;
+            box-shadow: 0 0 10px rgba(139, 92, 246, 0.5);
+        }
+
+        .plan-step-item.completed {
+            border-color: rgba(16, 185, 129, 0.3);
+        }
+
+        .plan-step-item.completed .step-badge {
+            background: var(--accent-emerald);
+            color: #fff;
+        }
+
+        .step-badge {
+            width: 24px;
+            height: 24px;
+            min-width: 24px;
+            border-radius: 50%;
+            background: rgba(255,255,255,0.06);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 0.75rem;
+            font-weight: 700;
+            color: var(--text-muted);
+            transition: var(--transition-smooth);
+        }
+
+        .step-details {
+            display: flex;
+            flex-direction: column;
+            gap: 0.1rem;
+        }
+
+        .step-title {
+            font-size: 0.75rem;
+            font-weight: 600;
+            color: var(--text-main);
+        }
+
+        .step-status {
+            font-size: 0.65rem;
+            color: var(--text-muted);
+        }
+
+        /* IDE Layout & Explorer */
+        .sandbox-ide-panel {
+            display: grid;
+            grid-template-columns: 140px 1fr;
+            gap: 1rem;
+            background: rgba(17, 24, 39, 0.4);
+            border: 1px solid var(--border-color);
+            border-radius: 20px;
+            padding: 1rem;
+            overflow: hidden;
+            min-height: 550px;
+        }
+        
+        .ide-file-explorer {
+            border-right: 1px solid rgba(255, 255, 255, 0.06);
+            padding-right: 0.5rem;
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+        }
+        
+        .ide-editor-container {
+            display: grid;
+            grid-template-rows: auto 1fr auto;
+            gap: 0.75rem;
+            height: 100%;
+        }
+
+        .ide-file-item {
+            display: flex;
+            align-items: center;
+            gap: 0.4rem;
+            padding: 0.4rem 0.6rem;
+            border-radius: 6px;
+            font-size: 0.75rem;
+            cursor: pointer;
+            color: var(--text-muted);
+            transition: var(--transition-smooth);
+            user-select: none;
+        }
+
+        .ide-file-item:hover {
+            background: rgba(255, 255, 255, 0.04);
+            color: var(--text-main);
+        }
+
+        .ide-file-item.active {
+            background: rgba(16, 185, 129, 0.08);
+            color: var(--accent-emerald);
+            font-weight: 600;
+        }
+
+        .ide-file-item .delete-file-btn {
+            margin-left: auto;
+            opacity: 0;
+            transition: opacity 0.2s ease;
+            font-size: 0.7rem;
+            color: var(--accent-rose);
+            background: transparent;
+            border: none;
+            cursor: pointer;
+        }
+
+        .ide-file-item:hover .delete-file-btn {
+            opacity: 1;
+        }
+
+        /* Чат сообщения в сайдбаре Магического Кодера */
+        .sandbox-chat-msg {
+            display: flex;
+            flex-direction: column;
+            gap: 0.25rem;
+            padding: 0.5rem;
+            border-radius: 8px;
+            font-size: 0.75rem;
+        }
+
+        .sandbox-chat-msg.user {
+            background: rgba(139, 92, 246, 0.06);
+            align-self: flex-end;
+            border-left: 3px solid var(--accent-purple);
+            width: 85%;
+        }
+
+        .sandbox-chat-msg.ai {
+            background: rgba(16, 185, 129, 0.04);
+            align-self: flex-start;
+            border-left: 3px solid var(--accent-emerald);
+            width: 85%;
+        }
 
         .sandbox-preview-container {
             background: #1e293b;
@@ -966,11 +1146,12 @@
             flex-direction: column;
             position: relative;
             box-shadow: 0 10px 40px rgba(0,0,0,0.5);
+            max-height: 100%;
         }
 
         .sandbox-preview-header {
             background: #0f172a;
-            padding: 0.75rem 1.5rem;
+            padding: 0.5rem 1rem;
             border-bottom: 1px solid var(--border-color);
             display: flex;
             align-items: center;
@@ -993,13 +1174,16 @@
 
         .browser-address {
             background: rgba(255, 255, 255, 0.05);
-            padding: 0.25rem 2rem;
+            padding: 0.2rem 1rem;
             border-radius: 6px;
-            font-size: 0.75rem;
+            font-size: 0.7rem;
             color: var(--text-muted);
-            width: 50%;
+            width: 45%;
             text-align: center;
             font-family: 'JetBrains Mono', monospace;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
         }
 
         .sandbox-iframe {
@@ -1017,13 +1201,13 @@
             height: 100%;
             color: var(--text-muted);
             gap: 1rem;
-            padding: 3rem;
+            padding: 2rem;
             text-align: center;
             background: #0f172a;
         }
 
         .sandbox-empty-icon {
-            font-size: 3.5rem;
+            font-size: 3rem;
             background: linear-gradient(135deg, var(--accent-emerald), var(--accent-purple));
             -webkit-background-clip: text;
             -webkit-text-fill-color: transparent;
@@ -1241,4 +1425,118 @@
             .bento-span-2 {
                 grid-column: span 1;
             }
+            
+            /* Адаптивность для Mini IDE */
+            .sandbox-mobile-nav {
+                display: flex !important;
+            }
+            .sandbox-container {
+                display: flex !important;
+                flex-direction: column !important;
+                height: calc(100vh - 240px) !important;
+                min-height: 520px !important;
+            }
+            .sandbox-sidebar,
+            #sandbox-ide-panel,
+            .sandbox-preview-container {
+                display: none !important;
+                width: 100% !important;
+                height: 100% !important;
+            }
+            .sandbox-sidebar.mobile-visible {
+                display: flex !important;
+            }
+            #sandbox-ide-panel.mobile-visible {
+                display: grid !important;
+                grid-template-columns: 1fr !important;
+                grid-template-rows: auto 1fr !important;
+                gap: 0.75rem !important;
+                min-height: 0 !important;
+            }
+            .sandbox-preview-container.mobile-visible {
+                display: flex !important;
+            }
+
+            .ide-file-explorer {
+                border-right: none !important;
+                border-bottom: 1px solid rgba(255, 255, 255, 0.06);
+                padding-right: 0 !important;
+                padding-bottom: 0.75rem !important;
+                display: flex !important;
+                flex-direction: column !important;
+                gap: 0.75rem;
+            }
+            #ide-file-list {
+                flex-direction: row !important;
+                flex-wrap: wrap;
+                gap: 0.35rem;
+                width: 100%;
+            }
+            .ide-file-item {
+                padding: 0.3rem 0.6rem !important;
+                font-size: 0.75rem !important;
+            }
+        }
+
+        /* Рейтинговая подсветка карточек в Мастерской */
+        .thought-card.rank-legendary {
+            border: 1px solid transparent !important;
+            background: linear-gradient(rgba(17, 24, 39, 0.9), rgba(17, 24, 39, 0.9)) padding-box,
+                        linear-gradient(135deg, #f43f5e, #eab308, #10b981, #3b82f6, #8b5cf6) border-box !important;
+            box-shadow: 0 0 25px rgba(139, 92, 246, 0.3), inset 0 0 15px rgba(255, 255, 255, 0.05);
+            animation: border-rainbow 8s linear infinite;
+        }
+        @keyframes border-rainbow {
+            0% { filter: hue-rotate(0deg); }
+            100% { filter: hue-rotate(360deg); }
+        }
+
+        .thought-card.rank-popular {
+            border: 1px solid #8b5cf6 !important;
+            box-shadow: 0 0 18px rgba(139, 92, 246, 0.25), inset 0 0 10px rgba(139, 92, 246, 0.05);
+        }
+
+        .thought-card.rank-trending {
+            border: 1px solid rgba(6, 182, 212, 0.4) !important;
+            box-shadow: 0 0 12px rgba(6, 182, 212, 0.15);
+        }
+
+        .thought-card.rank-spam {
+            opacity: 0.55;
+            border: 1px dashed rgba(239, 68, 68, 0.25) !important;
+            background: rgba(17, 24, 39, 0.2) !important;
+            box-shadow: none !important;
+            filter: grayscale(0.5);
+            transition: opacity 0.3s ease;
+        }
+        .thought-card.rank-spam:hover {
+            opacity: 0.9;
+            filter: grayscale(0.1);
+        }
+
+        /* Стили для синдиката новостных дайджестов */
+        @media (max-width: 768px) {
+            .digest-layout {
+                grid-template-columns: 1fr !important;
+            }
+            .digest-layout > div:first-child {
+                border-right: none !important;
+                border-bottom: 1px solid rgba(255,255,255,0.06);
+                padding-right: 0 !important;
+                padding-bottom: 1.5rem !important;
+            }
+        }
+
+        #digest-history-list::-webkit-scrollbar,
+        #digest-content-card::-webkit-scrollbar {
+            width: 4px;
+        }
+        #digest-history-list::-webkit-scrollbar-track,
+        #digest-content-card::-webkit-scrollbar-track {
+            background: transparent;
+        }
+        #digest-history-list::-webkit-scrollbar-thumb,
+        #digest-content-card::-webkit-scrollbar-thumb {
+            background: rgba(255, 255, 255, 0.1);
+            border-radius: 2px;
         }

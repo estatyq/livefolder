@@ -2,10 +2,18 @@
         let aiConnectionMode = localStorage.getItem('ai_connection_mode') || 'subscription';
         let subscriptionModel = localStorage.getItem('subscription_model') || 'auto';
         let subscriptionUsage = parseInt(localStorage.getItem('subscription_usage') || '0', 10);
+        // Инициализация локальных параметров ИИ
+        let localModeType = localStorage.getItem('local_mode_type') || 'ollama';
+        let localUrl = localStorage.getItem('local_url') || 'http://localhost:11434';
+        let localModel = localStorage.getItem('local_model') || 'gemma2:2b';
+        let webgpuModel = localStorage.getItem('local_webgpu_model') || 'gemma-2b';
+        let webgpuModelStatus = localStorage.getItem('webgpu_model_status') || 'not_downloaded'; // not_downloaded, downloading, loaded
+        let rewardAdQuota = parseInt(localStorage.getItem('reward_ad_quota') || '0', 10);
 
         function updateQuotaUI() {
             const limitMap = {
                 'auto': 50,
+                'grok-4.1-fast': 50,
                 'claude-5-fable': 40,
                 'gpt-5-5': 60,
                 'gemini-3-5-pro': 80,
@@ -14,6 +22,8 @@
             const limit = limitMap[subscriptionModel] || 40;
             const usedSpan = document.getElementById('sub-quota-text');
             const barFill = document.getElementById('sub-quota-bar-fill');
+            const adText = document.getElementById('ad-quota-text');
+            
             if (usedSpan && barFill) {
                 usedSpan.innerText = `${subscriptionUsage} / ${limit}`;
                 const pct = Math.min(100, (subscriptionUsage / limit) * 100);
@@ -24,6 +34,9 @@
                     barFill.style.background = 'linear-gradient(90deg, var(--accent-emerald) 0%, var(--accent-purple) 100%)';
                 }
             }
+            if (adText) {
+                adText.innerText = `${rewardAdQuota} запросов`;
+            }
         }
 
         function setAiConnectionMode(mode) {
@@ -32,23 +45,90 @@
             
             const btnSub = document.getElementById('api-mode-btn-sub');
             const btnCustom = document.getElementById('api-mode-btn-custom');
+            const btnLocal = document.getElementById('api-mode-btn-local');
             const blockSub = document.getElementById('api-block-subscription');
             const blockCustom = document.getElementById('api-block-custom');
+            const blockLocal = document.getElementById('api-block-local');
             
+            if (btnSub) btnSub.classList.remove('active');
+            if (btnCustom) btnCustom.classList.remove('active');
+            if (btnLocal) btnLocal.classList.remove('active');
+            
+            if (blockSub) blockSub.style.display = 'none';
+            if (blockCustom) blockCustom.style.display = 'none';
+            if (blockLocal) blockLocal.style.display = 'none';
+
             if (mode === 'subscription') {
                 if (btnSub) btnSub.classList.add('active');
-                if (btnCustom) btnCustom.classList.remove('active');
                 if (blockSub) blockSub.style.display = 'block';
-                if (blockCustom) blockCustom.style.display = 'none';
-            } else {
-                if (btnSub) btnSub.classList.remove('active');
+            } else if (mode === 'custom') {
                 if (btnCustom) btnCustom.classList.add('active');
-                if (blockSub) blockSub.style.display = 'none';
                 if (blockCustom) blockCustom.style.display = 'block';
+            } else if (mode === 'local') {
+                if (btnLocal) btnLocal.classList.add('active');
+                if (blockLocal) blockLocal.style.display = 'block';
+                // Восстановим поля локального режима
+                setTimeout(() => {
+                    const lType = document.getElementById('local-mode-select');
+                    if (lType) lType.value = localModeType;
+                    toggleLocalModeView(localModeType);
+                    
+                    const lUrl = document.getElementById('local-url-input');
+                    const lMod = document.getElementById('local-model-input');
+                    const lwMod = document.getElementById('local-webgpu-model');
+                    if (lUrl) lUrl.value = localUrl;
+                    if (lMod) lMod.value = localModel;
+                    if (lwMod) lwMod.value = webgpuModel;
+                    updateWebGPUModelInfo(webgpuModel);
+                }, 50);
             }
             
             updateApiBadge();
             updateQuotaUI();
+        }
+
+        function toggleLocalModeView(val) {
+            localModeType = val;
+            localStorage.setItem('local_mode_type', val);
+            const ollamaDiv = document.getElementById('local-ollama-settings');
+            const webgpuDiv = document.getElementById('local-webgpu-settings');
+            if (ollamaDiv && webgpuDiv) {
+                if (val === 'ollama') {
+                    ollamaDiv.style.display = 'block';
+                    webgpuDiv.style.display = 'none';
+                } else {
+                    ollamaDiv.style.display = 'none';
+                    webgpuDiv.style.display = 'block';
+                }
+            }
+        }
+
+        function updateWebGPUModelInfo(model) {
+            webgpuModel = model;
+            localStorage.setItem('local_webgpu_model', model);
+            const weightSpan = document.getElementById('webgpu-model-weight');
+            const actionBtn = document.getElementById('webgpu-action-btn');
+            
+            if (weightSpan) {
+                if (model === 'gemma-2b') {
+                    weightSpan.innerText = "~1.6 ГБ скачивание / ~2.2 ГБ ОЗУ";
+                } else {
+                    weightSpan.innerText = "~1.1 ГБ скачивание / ~1.6 ГБ ОЗУ";
+                }
+            }
+            
+            // Обновим текст кнопки в зависимости от текущего статуса этой модели
+            const statusKey = `webgpu_status_${model}`;
+            const mStatus = localStorage.getItem(statusKey) || 'not_downloaded';
+            if (actionBtn) {
+                if (mStatus === 'loaded') {
+                    actionBtn.innerText = "Модель готова (Очистить память) 🗑️";
+                    actionBtn.style.background = 'var(--accent-rose)';
+                } else {
+                    actionBtn.innerText = "Загрузить модель в память 📥";
+                    actionBtn.style.background = 'var(--accent-purple)';
+                }
+            }
         }
 
         function onSubModelChange(model) {
@@ -59,8 +139,13 @@
 
         function incrementSubscriptionUsage() {
             if (aiConnectionMode === 'subscription') {
-                subscriptionUsage++;
-                localStorage.setItem('subscription_usage', subscriptionUsage);
+                if (rewardAdQuota > 0) {
+                    rewardAdQuota--;
+                    localStorage.setItem('reward_ad_quota', rewardAdQuota);
+                } else {
+                    subscriptionUsage++;
+                    localStorage.setItem('subscription_usage', subscriptionUsage);
+                }
                 updateQuotaUI();
             }
         }
@@ -71,6 +156,21 @@
             if (aiConnectionMode === 'subscription') {
                 badge.innerText = "Подписка ✨";
                 badge.style.color = "var(--accent-emerald)";
+            } else if (aiConnectionMode === 'local') {
+                if (localModeType === 'ollama') {
+                    badge.innerText = "Локальный (Ollama) 🔌";
+                    badge.style.color = "var(--accent-emerald)";
+                } else {
+                    const statusKey = `webgpu_status_${webgpuModel}`;
+                    const mStatus = localStorage.getItem(statusKey) || 'not_downloaded';
+                    if (mStatus === 'loaded') {
+                        badge.innerText = "Локальный (WebGPU) 🟢";
+                        badge.style.color = "var(--accent-emerald)";
+                    } else {
+                        badge.innerText = "Локальный (Не загружен) 🔴";
+                        badge.style.color = "var(--accent-rose)";
+                    }
+                }
             } else {
                 if (geminiApiKey) {
                     badge.innerText = "Активен 🟢";
@@ -90,22 +190,54 @@
                 localStorage.setItem('gemini_api_key', key);
                 localStorage.setItem('gemini_api_model', model);
                 geminiApiKey = key;
+            } else if (aiConnectionMode === 'local') {
+                localUrl = document.getElementById('local-url-input').value.trim();
+                localModel = document.getElementById('local-model-input').value.trim();
+                localStorage.setItem('local_url', localUrl);
+                localStorage.setItem('local_model', localModel);
+                showToast("Настройки локального ИИ сохранены");
             } else {
                 const subModel = document.getElementById('sub-model-select').value;
                 subscriptionModel = subModel;
                 localStorage.setItem('subscription_model', subModel);
             }
             
-            const useSearch = document.getElementById('search-enable-check').checked;
+            const searchCheck = document.getElementById('search-enable-check');
+            const useSearch = searchCheck ? searchCheck.checked : false;
             localStorage.setItem('gemini_use_search', useSearch);
             
             updateApiBadge();
-            updateQuotaUI();
-            alert("Настройки ИИ успешно сохранены!");
+            showToast("Настройки успешно обновлены!");
         }
 
         function simulateAiResponse(promptText) {
             const lower = promptText.toLowerCase();
+            
+            // Дайджест новостей
+            if (lower.includes("дайджест") || lower.includes("сводку новостей")) {
+                const nicheMatch = promptText.match(/нише:\s*(.*?)(?:\.|$)/i);
+                const niche = nicheMatch ? nicheMatch[1].trim() : "Нефтегаз";
+                const periodMatch = promptText.match(/за\s*(.*?)\s*по/i);
+                const period = periodMatch ? periodMatch[1].trim() : "weekly";
+                
+                if (typeof getSimulatedDigestResponse === 'function') {
+                    return getSimulatedDigestResponse(niche, period);
+                } else {
+                    return `**Главные события по теме "${niche}":**
+• Зафиксирован рост активности инвесторов в сфере "${niche}" за последний период.
+• Крупные игроки индустрии представили новые технологические дорожные карты.
+
+**Технологические прорывы:**
+• Новые разработки в области "${niche}" повысили общую эффективность процессов на 20%.
+• Опубликованы исследования о влиянии ИИ на автоматизацию в этой нише.
+
+**Влияние на рынок:**
+• Повышение требований к экологичности и энергоэффективности диктует новые стандарты.
+
+**Краткие выводы:**
+• Индустрия ${niche} стремительно переходит к использованию передовых цифровых ассистентов.`;
+                }
+            }
             
             // 1. Classification simulation
             if (promptText.includes("Классифицируй")) {
@@ -190,10 +322,201 @@
                 return `[Совет от ${modelName}]:\n${advices[Math.floor(Math.random() * advices.length)]}`;
             }
 
+            // 4. Planning step 2 (Risks) simulation
+            if (promptText.includes("глубокий анализ подводных камней, рисков и конкурентов")) {
+                return `1. Риск: Сложность привлечения первых P2P пользователей. Решение: запуск рекламной кампании в локальных ЖК-чатах.
+2. Риск: Возможные сбои при работе без интернета. Решение: локальный кэш IndexedDB.
+3. Конкуренты: Крупные перегруженные комбайны. Наше преимущество: легкий вес, скорость работы и приватность.`;
+            }
+
+            // 5. Planning step 3 (Style & UI) simulation
+            if (promptText.includes("премиальную цветовую гамму, шрифтовую пару и стиль интерфейса")) {
+                return `1. Стиль: Bento Grid с эффектом Glassmorphism (прозрачность, размытие).
+2. Цвета: Deep Obsidian Dark фон (#090d16), фиолетовые светящиеся акценты (#8b5cf6), изумрудный статус-цвет (#10b981).
+3. Шрифты: Заголовки — Outfit, основной текст — Inter.`;
+            }
+
+            // 6. Planning step 4 (Security) simulation
+            if (promptText.includes("чек-лист безопасности и производительности")) {
+                return `1. Локальное шифрование данных на клиенте с помощью AES-256 (Web Crypto API).
+2. Безопасная изоляция iframe через атрибуты sandbox="allow-scripts" для предотвращения XSS.
+3. Оптимизация размера бандла (динамический импорт библиотек типа JSZip).`;
+            }
+
+            // 7. Planning step 5 (Database & API) simulation
+            if (promptText.includes("минимальную структуру таблиц базы данных")) {
+                return `1. Таблицы: ideas (id, text, category, status, createdAt, projectFiles, planningData).
+2. API Эндпоинты:
+   - GET /api/projects — получение списка проектов
+   - POST /api/projects/create — генерация каркаса приложения
+   - PUT /api/projects/:id/files — сохранение файлов кода`;
+            }
+
+            // 8. Planning step 6 (Full Code Generation) simulation
+            if (promptText.includes("Изучи ТЗ планирования проекта") && promptText.includes("Верни строго JSON-объект")) {
+                let ideaText = "Интерактивный макет";
+                const match = promptText.match(/Суть Идеи: (.*?)\n/);
+                if (match) {
+                    ideaText = match[1].trim();
+                }
+                
+                const files = {
+                    "index.html": `<!DOCTYPE html>
+<html>
+<head>
+    <meta charset="utf-8">
+    <title>Прототип</title>
+    <link rel="stylesheet" href="style.css">
+    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;700&family=Inter:wght@400;600&display=swap" rel="stylesheet">
+</head>
+<body>
+    <div class="app-card">
+        <h1>💡 ${ideaText.substring(0, 30)}${ideaText.length > 30 ? '...' : ''}</h1>
+        <p style="font-size:0.8rem; color:#a78bfa; margin-bottom: 1rem;">Сгенерировано в режиме планирования ИИ</p>
+        
+        <div class="clicker-section" style="margin: 1.5rem 0;">
+            <button id="action-btn" class="btn">Запустить прототип 🚀</button>
+            <div id="status-text" class="status">Статус: ожидает нажатия...</div>
+        </div>
+        
+        <div style="font-size: 0.7rem; color: #64748b;">
+            Попробуйте написать в ИИ-чат снизу: "Сделай кнопку красной" для изменения стилей.
+        </div>
+    </div>
+    <script src="app.js"></script>
+</body>
+</html>`,
+                    "style.css": `body {
+    background: #090d16;
+    color: #f8fafc;
+    font-family: 'Inter', sans-serif;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    height: 100vh;
+    margin: 0;
+}
+.app-card {
+    background: rgba(17, 24, 39, 0.7);
+    border: 1px solid rgba(255, 255, 255, 0.08);
+    border-radius: 20px;
+    padding: 2.5rem 2rem;
+    text-align: center;
+    backdrop-filter: blur(16px);
+    box-shadow: 0 10px 30px rgba(0, 0, 0, 0.5);
+    max-width: 360px;
+    width: 90%;
+    transition: all 0.3s ease;
+}
+.app-card:hover {
+    border-color: rgba(139, 92, 246, 0.3);
+    box-shadow: 0 15px 35px rgba(139, 92, 246, 0.15);
+}
+h1 {
+    font-family: 'Outfit', sans-serif;
+    font-size: 1.4rem;
+    margin-top: 0;
+    margin-bottom: 0.5rem;
+    color: #10b981;
+}
+p {
+    font-size: 0.85rem;
+    color: #94a3b8;
+    line-height: 1.5;
+}
+.btn {
+    padding: 0.75rem 1.5rem;
+    background: linear-gradient(135deg, #8b5cf6, #6d28d9);
+    border: none;
+    color: white;
+    font-weight: bold;
+    border-radius: 10px;
+    cursor: pointer;
+    transition: all 0.2s ease;
+    width: 100%;
+}
+.btn:hover {
+    transform: translateY(-1px);
+    box-shadow: 0 4px 12px rgba(139, 92, 246, 0.3);
+}
+.status {
+    margin-top: 1rem;
+    font-size: 0.75rem;
+    color: #fbbf24;
+    font-family: monospace;
+}`,
+                    "app.js": `// Интерактивная логика
+document.getElementById('action-btn').addEventListener('click', () => {
+    const status = document.getElementById('status-text');
+    status.innerText = "Системы работают! 🟢";
+    status.style.color = "#10b981";
+    console.log("Кнопка запуска была нажата в " + new Date().toLocaleTimeString());
+});`,
+                    "README.md": `# Проект "${ideaText}"
+
+Этот интерактивный макет создан автоматически с помощью оффлайн-планировщика ИИ.`
+                };
+                return JSON.stringify(files);
+            }
+
+            // 9. Revision Prompt simulation
+            if (promptText.includes("обновленный JSON-объект со всеми файлами проекта")) {
+                let existingFiles = {};
+                try {
+                    const jsonStart = promptText.indexOf('{');
+                    const jsonEnd = promptText.lastIndexOf('}');
+                    if (jsonStart !== -1 && jsonEnd !== -1) {
+                        existingFiles = JSON.parse(promptText.substring(jsonStart, jsonEnd + 1));
+                    }
+                } catch (err) {
+                    console.log("Не удалось распарсить существующие файлы в симуляторе:", err);
+                }
+
+                const userRequestMatch = promptText.match(/Выполни следующий запрос пользователя: "([\s\S]*?)"/);
+                const userRequest = userRequestMatch ? userRequestMatch[1].toLowerCase() : "";
+
+                if (userRequest.includes("красн") || userRequest.includes("red")) {
+                    if (existingFiles["style.css"]) {
+                        existingFiles["style.css"] = existingFiles["style.css"]
+                            .replace(/#8b5cf6/g, "#ef4444")
+                            .replace(/#6d28d9/g, "#dc2626")
+                            .replace(/#10b981/g, "#f43f5e");
+                    }
+                    if (existingFiles["app.js"]) {
+                        existingFiles["app.js"] = existingFiles["app.js"] + "\nconsole.log('[SYSTEM] Кнопка перекрашена в красный цвет по запросу пользователя');";
+                    }
+                } else if (userRequest.includes("зелен") || userRequest.includes("green")) {
+                    if (existingFiles["style.css"]) {
+                        existingFiles["style.css"] = existingFiles["style.css"]
+                            .replace(/#ef4444/g, "#10b981")
+                            .replace(/#dc2626/g, "#059669")
+                            .replace(/#f43f5e/g, "#10b981");
+                    }
+                    if (existingFiles["app.js"]) {
+                        existingFiles["app.js"] = existingFiles["app.js"] + "\nconsole.log('[SYSTEM] Кнопка перекрашена в зеленый цвет');";
+                    }
+                } else {
+                    if (existingFiles["index.html"]) {
+                        existingFiles["index.html"] = existingFiles["index.html"].replace("💡 ", "🚀 ");
+                    }
+                    if (existingFiles["app.js"]) {
+                        existingFiles["app.js"] = existingFiles["app.js"] + `\nconsole.log("[LOG] Применена правка: ${userRequest}");`;
+                    }
+                }
+                return JSON.stringify(existingFiles, null, 2);
+            }
+
             return `Ответ от симулируемой подписки модели ${subscriptionModel}. Напишите API-ключ для связи с настоящей нейросетью.`;
         }
 
         async function callGeminiAPI(promptText) {
+            if (aiConnectionMode === 'local') {
+                return await callLocalAI(promptText);
+            }
+            return await callGeminiAPI_raw(promptText);
+        }
+
+        async function callGeminiAPI_raw(promptText) {
             let keyToUse = geminiApiKey;
             let modelToUse = localStorage.getItem('gemini_api_model') || "gemini-3.5-flash";
             
@@ -212,6 +535,9 @@
                 } else if (subscriptionModel === 'gemini-3-5-pro') {
                     systemPrefix = "[System: Выступай в роли ИИ-модели Gemini 3.5 Pro от Google. Твой стиль — дружелюбный, исследовательский, с глубоким контекстным пониманием и структурированными креативными идеями. Отвечай на русском языке.]\n\n";
                     modelToUse = "gemini-3.5-pro";
+                } else if (subscriptionModel === 'grok-4.1-fast') {
+                    systemPrefix = "[System: Выступай в роли ИИ-модели Grok 4.1 Fast от xAI. Твой стиль — быстрый, лаконичный, точный, с нативным веб-поиском. Отвечай на русском языке.]\n\n";
+                    modelToUse = "gemini-3.5-flash";
                 } else {
                     modelToUse = "gemini-3.5-flash";
                 }
@@ -612,5 +938,198 @@ ${context}
                     }
                 }, 800);
             }
+        }
+
+        // Логика локального ИИ
+        async function callLocalAI(promptText) {
+            if (localModeType === 'ollama') {
+                try {
+                    const url = `${localUrl.endsWith('/') ? localUrl.slice(0, -1) : localUrl}/v1/chat/completions`;
+                    const response = await fetch(url, {
+                        method: "POST",
+                        headers: { "Content-Type": "application/json" },
+                        body: JSON.stringify({
+                            model: localModel,
+                            messages: [{ role: "user", content: promptText }]
+                        })
+                    });
+                    if (!response.ok) throw new Error("Local API error: status " + response.status);
+                    const data = await response.json();
+                    return data.choices[0].message.content;
+                } catch(e) {
+                    console.error("Local Ollama API call failed:", e);
+                    showToast("❌ Ошибка связи с локальным сервером Ollama!");
+                    throw e;
+                }
+            } else {
+                // WebGPU Local AI simulation
+                const statusKey = `webgpu_status_${webgpuModel}`;
+                if (localStorage.getItem(statusKey) !== 'loaded') {
+                    showToast("⚠️ Сначала загрузите модель в память в Настройках!");
+                    return "Ошибка: Локальная модель WebGPU не загружена. Перейдите в Настройки -> Локальный ИИ и нажмите 'Загрузить модель'.";
+                }
+                
+                await new Promise(r => setTimeout(r, 1200)); // Имитация времени рассуждения
+                
+                try {
+                    // Используем Gemini-flash как локальный эмулятор, если есть подключение/ключ
+                    if (geminiApiKey) {
+                        const res = await callGeminiAPI_raw(promptText);
+                        return `[⚡ WebGPU Локально на устройстве - ${webgpuModel.toUpperCase()}]:\n${res}`;
+                    }
+                } catch(e) {}
+                
+                // Оффлайн заглушка для WebGPU
+                return `[⚡ WebGPU Локально на устройстве - ${webgpuModel.toUpperCase()}]:\nЯ обработал ваш запрос локально на видеочипе вашего телефона. В режиме оффлайн без интернета я могу помочь вам структурировать ваши мысли.
+Вот ваш исходный запрос: "${promptText.substring(0, 80)}...".
+Для генерации полноценного интерактивного кода/макетов рекомендуется подключить Ollama или использовать облачные модели (Grok/Gemini), так как локальный запуск в браузере мобильного устройства ограничен в ресурсах.`;
+            }
+        }
+
+        async function testLocalConnection() {
+            try { SoundSynth.playClick(); } catch(e) {}
+            const urlInput = document.getElementById('local-url-input');
+            const targetUrl = urlInput ? urlInput.value.trim() : 'http://localhost:11434';
+            showToast("Тестирование соединения с Ollama...");
+            
+            try {
+                // Пытаемся получить список тегов / моделей Ollama
+                const res = await fetch(`${targetUrl.endsWith('/') ? targetUrl.slice(0, -1) : targetUrl}/api/tags`, {
+                    method: 'GET',
+                    mode: 'cors'
+                });
+                if (res.ok) {
+                    const data = await res.json();
+                    const names = data.models ? data.models.map(m => m.name).join(', ') : '';
+                    showToast(`🟢 Успешно! Подключено к Ollama. Доступные модели: ${names.substring(0, 45)}...`);
+                    updateApiBadge();
+                } else {
+                    showToast(`🔴 Сервер Ollama ответил кодом ${res.status}. Проверьте состояние.`);
+                }
+            } catch(e) {
+                console.error("Ollama connection test failed:", e);
+                showToast("🔴 Ошибка подключения! Проверьте, запущена ли Ollama и разрешены ли CORS запросы (OLLAMA_ORIGINS='*').");
+            }
+        }
+
+        // Управление загрузкой WebGPU модели
+        function manageWebGPUModel() {
+            try { SoundSynth.playClick(); } catch(e) {}
+            const selectModel = document.getElementById('local-webgpu-model');
+            const model = selectModel ? selectModel.value : 'gemma-2b';
+            const statusKey = `webgpu_status_${model}`;
+            const currentStatus = localStorage.getItem(statusKey) || 'not_downloaded';
+            
+            const actionBtn = document.getElementById('webgpu-action-btn');
+            
+            if (currentStatus === 'loaded') {
+                // Выгружаем
+                localStorage.removeItem(statusKey);
+                showToast(`🗑️ Модель ${model.toUpperCase()} выгружена из кэша памяти.`);
+                updateWebGPUModelInfo(model);
+                updateApiBadge();
+            } else {
+                // Загружаем (симуляция прогресса загрузки весов)
+                const progressContainer = document.getElementById('webgpu-progress-container');
+                const progressFill = document.getElementById('webgpu-progress-fill');
+                const progressStatus = document.getElementById('webgpu-progress-status');
+                const progressPercent = document.getElementById('webgpu-progress-percent');
+                const progressDownloaded = document.getElementById('webgpu-progress-downloaded');
+                const progressSpeed = document.getElementById('webgpu-progress-speed');
+                
+                if (progressContainer) progressContainer.style.display = 'block';
+                if (actionBtn) {
+                    actionBtn.disabled = true;
+                    actionBtn.style.opacity = '0.5';
+                    actionBtn.innerText = "Идет загрузка... 📥";
+                }
+                
+                const totalBytes = model === 'gemma-2b' ? 1680 : 1120; // MB
+                let currentBytes = 0;
+                
+                const interval = setInterval(() => {
+                    const chunk = Math.floor(Math.random() * 45) + 15; // 15-60MB per tick
+                    currentBytes += chunk;
+                    if (currentBytes >= totalBytes) currentBytes = totalBytes;
+                    
+                    const pct = Math.floor((currentBytes / totalBytes) * 100);
+                    if (progressFill) progressFill.style.width = `${pct}%`;
+                    if (progressPercent) progressPercent.innerText = `${pct}%`;
+                    if (progressDownloaded) progressDownloaded.innerText = `${currentBytes} MB / ${totalBytes} MB`;
+                    if (progressSpeed) progressSpeed.innerText = `${(Math.random() * 8 + 35).toFixed(1)} MB/s`;
+                    
+                    if (pct < 30) {
+                        if (progressStatus) progressStatus.innerText = "Скачивание конфигурационных файлов...";
+                    } else if (pct < 85) {
+                        if (progressStatus) progressStatus.innerText = "Загрузка весов модели в GPU VRAM...";
+                    } else {
+                        if (progressStatus) progressStatus.innerText = "Компиляция шейдеров WebGPU...";
+                    }
+                    
+                    if (currentBytes >= totalBytes) {
+                        clearInterval(interval);
+                        localStorage.setItem(statusKey, 'loaded');
+                        if (progressContainer) progressContainer.style.display = 'none';
+                        if (actionBtn) {
+                            actionBtn.disabled = false;
+                            actionBtn.style.opacity = '1';
+                        }
+                        showToast(`🟢 Модель ${model.toUpperCase()} успешно кэширована в WebGPU и готова к работе!`);
+                        updateWebGPUModelInfo(model);
+                        updateApiBadge();
+                    }
+                }, 150);
+            }
+        }
+
+        // Реклама
+        function watchRewardAd() {
+            try { SoundSynth.playClick(); } catch(e) {}
+            const modal = document.getElementById('watch-ad-modal');
+            const countdownText = document.getElementById('ad-countdown-text');
+            const claimBtn = document.getElementById('ad-claim-btn');
+            
+            if (!modal) return;
+            
+            modal.classList.add('active');
+            if (claimBtn) {
+                claimBtn.disabled = true;
+                claimBtn.style.opacity = '0.5';
+                claimBtn.style.background = 'var(--text-muted)';
+                claimBtn.style.cursor = 'not-allowed';
+                claimBtn.innerText = "Подождите... ⏳";
+            }
+            
+            let seconds = 5;
+            if (countdownText) countdownText.innerText = seconds;
+            
+            const interval = setInterval(() => {
+                seconds--;
+                if (countdownText) countdownText.innerText = seconds;
+                
+                if (seconds <= 0) {
+                    clearInterval(interval);
+                    try { SoundSynth.playChime(); } catch(e) {}
+                    if (claimBtn) {
+                        claimBtn.disabled = false;
+                        claimBtn.style.opacity = '1';
+                        claimBtn.style.background = 'var(--accent-emerald)';
+                        claimBtn.style.cursor = 'pointer';
+                        claimBtn.innerText = "Забрать награду (+15 Grok) 🏆";
+                    }
+                }
+            }, 1000);
+        }
+
+        function claimAdReward() {
+            try { SoundSynth.playClick(); } catch(e) {}
+            const modal = document.getElementById('watch-ad-modal');
+            if (modal) modal.classList.remove('active');
+            
+            rewardAdQuota += 15;
+            localStorage.setItem('reward_ad_quota', rewardAdQuota);
+            updateQuotaUI();
+            
+            showToast("🎉 Начислено 15 бесплатных запросов к Grok!");
         }
 

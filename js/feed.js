@@ -2,6 +2,9 @@
 // ==========================================
 
 let currentFeedView = 'list';
+let feedSortMode = 'likes'; // 'likes' or 'newest'
+let feedSpamFilterMode = 'safe'; // 'safe', 'strict', or 'all'
+let showSpamList = false; // toggling display of spam cards
 
 // Обогащаем feedProjects географическими координатами и вакансиями/заказами
 function enrichFeedProjects() {
@@ -150,69 +153,173 @@ function renderFeed() {
     if (!container) return;
     container.innerHTML = "";
 
+    const spamWrapper = document.getElementById('feed-spam-container-wrapper');
+    const spamContainer = document.getElementById('feed-spam-container');
+    const spamCountEl = document.getElementById('feed-spam-count');
+    
+    // Сначала обновим панель статистики синхронизации
+    updateSyncPanelStats();
+
     if (feedProjects.length === 0) {
         container.innerHTML = `<div class="collider-placeholder" style="grid-column: 1/-1;">Мастерская пока пуста. Будьте первыми, кто опубликует идею!</div>`;
+        if (spamWrapper) spamWrapper.style.display = 'none';
         return;
     }
 
-    feedProjects.forEach(item => {
-        const card = document.createElement('div');
-        card.className = "thought-card";
+    // Создаем копию для сортировки
+    let projects = [...feedProjects];
+
+    // Сортировка
+    if (feedSortMode === 'likes') {
+        projects.sort((a, b) => (b.likes || 0) - (a.likes || 0));
+    } else {
+        // Свежие: по id в обратном порядке
+        projects.sort((a, b) => b.id.localeCompare(a.id));
+    }
+
+    // Разделяем на спам (рейтинг < 0) и активные (рейтинг >= 0)
+    const activeProjects = [];
+    const spamProjects = [];
+
+    projects.forEach(item => {
+        if ((item.likes || 0) < 0) {
+            spamProjects.push(item);
+        } else {
+            // Проверяем фильтры для основного списка
+            if (feedSpamFilterMode === 'strict') {
+                if ((item.likes || 0) >= 5) {
+                    activeProjects.push(item);
+                }
+            } else {
+                // 'safe' или 'all'
+                activeProjects.push(item);
+            }
+        }
+    });
+
+    // Если фильтр выключен ('all'), добавляем спам обратно в основной список, а секцию спама скрываем
+    let finalMainList = activeProjects;
+    let finalSpamList = spamProjects;
+
+    if (feedSpamFilterMode === 'all') {
+        finalMainList = projects; // все посты
+        finalSpamList = [];
+    }
+
+    // Обновляем отображение спам-секции
+    if (spamWrapper && spamCountEl) {
+        if (finalSpamList.length > 0) {
+            spamWrapper.style.display = 'block';
+            spamCountEl.innerText = finalSpamList.length;
+        } else {
+            spamWrapper.style.display = 'none';
+        }
+    }
+
+    // Рендерим основной список
+    if (finalMainList.length === 0) {
+        container.innerHTML = `<div class="collider-placeholder" style="grid-column: 1/-1;">Мастерская пока пуста или все идеи скрыты фильтром. Будьте первыми, кто опубликует идею!</div>`;
+    } else {
+        finalMainList.forEach(item => {
+            const card = createFeedCard(item);
+            container.appendChild(card);
+        });
+    }
+
+    // Рендерим спам-список, если он раскрыт
+    if (spamContainer && showSpamList && finalSpamList.length > 0) {
+        spamContainer.innerHTML = "";
+        finalSpamList.forEach(item => {
+            const card = createFeedCard(item, true);
+            spamContainer.appendChild(card);
+        });
+    }
+}
+
+function createFeedCard(item, isSpam = false) {
+    const card = document.createElement('div');
+    card.className = "thought-card";
+    
+    // Определяем ранг
+    const rating = item.likes || 0;
+    let rankClass = "";
+    let rankBadge = "";
+    
+    if (rating >= 15) {
+        rankClass = "rank-legendary";
+        rankBadge = `<span style="font-size: 0.65rem; padding: 2px 6px; background: linear-gradient(135deg, #f43f5e 0%, #eab308 100%); border-radius: 4px; color: #fff; font-weight: bold; margin-right: 4px; box-shadow: 0 0 10px rgba(244, 63, 94, 0.4);">🏆 ЛЕГЕНДА</span>`;
+    } else if (rating >= 5) {
+        rankClass = "rank-popular";
+        rankBadge = `<span style="font-size: 0.65rem; padding: 2px 6px; background: rgba(139, 92, 246, 0.2); border: 1px solid #8b5cf6; border-radius: 4px; color: #c084fc; font-weight: bold; margin-right: 4px;">🔥 ПОПУЛЯРНОЕ</span>`;
+    } else if (rating >= 2) {
+        rankClass = "rank-trending";
+        rankBadge = `<span style="font-size: 0.65rem; padding: 2px 6px; background: rgba(6, 182, 212, 0.2); border: 1px solid #06b6d4; border-radius: 4px; color: #67e8f9; font-weight: bold; margin-right: 4px;">📈 В ТРЕНДЕ</span>`;
+    } else if (rating < 0) {
+        rankClass = "rank-spam";
+        rankBadge = `<span style="font-size: 0.65rem; padding: 2px 6px; background: rgba(239, 68, 68, 0.2); border: 1px solid #ef4444; border-radius: 4px; color: #f87171; font-weight: bold; margin-right: 4px;">⚠️ НИЗКИЙ РЕЙТИНГ</span>`;
+    }
+    
+    if (rankClass) {
+        card.classList.add(rankClass);
+    } else {
         card.style.borderColor = "rgba(139, 92, 246, 0.2)";
         card.style.background = "rgba(17, 24, 39, 0.45)";
-        card.style.position = "relative";
-        card.style.overflow = "hidden";
+    }
+    
+    card.style.position = "relative";
+    card.style.overflow = "hidden";
+    
+    let specBadges = "";
+    if (item.teamSpecs) {
+        specBadges = Object.keys(item.teamSpecs).map(role => {
+            const icon = role === 'designer' ? '🎨' : role === 'programmer' ? '💻' : role === 'pm' ? '📋' : role === 'marketer' ? '📢' : role === 'analyst' ? '📊' : '⚖️';
+            const roleRu = role === 'designer' ? 'дизайнер' : role === 'programmer' ? 'программист' : role === 'pm' ? 'PM' : role === 'marketer' ? 'маркетолог' : role === 'analyst' ? 'аналитик' : 'юрист';
+            return `<span style="font-size: 0.7rem; padding: 2px 6px; background: rgba(255,255,255,0.05); border-radius: 4px; color: var(--text-muted); margin-right: 4px; margin-bottom: 4px; display: inline-block;">${icon} ${roleRu}</span>`;
+        }).join('');
+    }
+
+    let locText = item.location ? `<span style="font-size:0.75rem; color:var(--accent-emerald); margin-left:0.5rem;">📍 ${item.location}</span>` : "";
+
+    card.innerHTML = `
+        <div class="thought-meta">
+            <div class="meta-left">
+                <span class="cat-tag" data-cat="${item.category || 'Идея'}">${item.category || 'Идея'}</span>
+                <span style="font-size: 0.75rem; color: var(--accent-purple); font-weight: 600; margin-left: 0.5rem;">${item.creator || '@аноним'}</span>
+                ${locText}
+            </div>
+            <div class="card-actions" style="display: flex; gap: 0.4rem; align-items: center; flex-wrap: wrap;">
+                ${rankBadge}
+                <button class="filter-btn" style="padding: 2px 8px; font-size: 0.7rem; color: #f43f5e; border-color: rgba(244, 63, 94, 0.3); background: rgba(244, 63, 94, 0.05); cursor: pointer;" onclick="likeFeedIdea('${item.id}')">❤️ ${item.likes || 0}</button>
+                <button class="filter-btn" style="padding: 2px 8px; font-size: 0.7rem; color: #f87171; border-color: rgba(239, 68, 68, 0.3); background: rgba(239, 68, 68, 0.05); cursor: pointer;" onclick="dislikeFeedIdea('${item.id}')">👎 Дизлайк</button>
+                <button class="filter-btn" style="padding: 2px 8px; font-size: 0.7rem; color: #3b82f6; border-color: rgba(59, 130, 246, 0.3); background: rgba(59, 130, 246, 0.05); cursor: pointer;" onclick="forkIdea('${item.id}')">📥 Fork</button>
+                <button class="filter-btn" style="padding: 2px 8px; font-size: 0.7rem; color: #10b981; border-color: rgba(16, 185, 129, 0.3); background: rgba(16, 185, 129, 0.05); cursor: pointer;" onclick="startChatWithAuthor('${item.creator}', '${item.category || 'Идеи'}')">✉️ Личка</button>
+                <button class="filter-btn" style="padding: 2px 8px; font-size: 0.7rem; color: #34d399; border-color: rgba(52, 211, 153, 0.3); background: rgba(52, 211, 153, 0.05); cursor: pointer;" onclick="openProjectChannel('${item.text.replace(/'/g, "\\'")}', '${item.creator.replace(/'/g, "\\'")}')">💬 Канал</button>
+                <button id="btn-comments-count-${item.id}" class="filter-btn" style="padding: 2px 8px; font-size: 0.7rem; color: #a78bfa; border-color: rgba(139, 92, 246, 0.3); background: rgba(139, 92, 246, 0.05); cursor: pointer;" onclick="toggleComments('${item.id}')">💬 Комментарии (${item.comments ? item.comments.length : 0})</button>
+            </div>
+        </div>
+        <div class="thought-text" style="margin-top: 0.75rem; margin-bottom: 0.75rem; color: var(--text-main); font-size: 0.9rem; line-height: 1.5;">${escapeHTML(item.text)}</div>
         
-        let specBadges = "";
-        if (item.teamSpecs) {
-            specBadges = Object.keys(item.teamSpecs).map(role => {
-                const icon = role === 'designer' ? '🎨' : role === 'programmer' ? '💻' : role === 'pm' ? '📋' : role === 'marketer' ? '📢' : role === 'analyst' ? '📊' : '⚖️';
-                const roleRu = role === 'designer' ? 'дизайнер' : role === 'programmer' ? 'программист' : role === 'pm' ? 'PM' : role === 'marketer' ? 'маркетолог' : role === 'analyst' ? 'аналитик' : 'юрист';
-                return `<span style="font-size: 0.7rem; padding: 2px 6px; background: rgba(255,255,255,0.05); border-radius: 4px; color: var(--text-muted); margin-right: 4px; margin-bottom: 4px; display: inline-block;">${icon} ${roleRu}</span>`;
-            }).join('');
-        }
-
-        let locText = item.location ? `<span style="font-size:0.75rem; color:var(--accent-emerald); margin-left:0.5rem;">📍 ${item.location}</span>` : "";
-
-        card.innerHTML = `
-            <div class="thought-meta">
-                <div class="meta-left">
-                    <span class="cat-tag" data-cat="${item.category || 'Идея'}">${item.category || 'Идея'}</span>
-                    <span style="font-size: 0.75rem; color: var(--accent-purple); font-weight: 600; margin-left: 0.5rem;">${item.creator || '@аноним'}</span>
-                    ${locText}
-                </div>
-                <div class="card-actions" style="display: flex; gap: 0.4rem; align-items: center; flex-wrap: wrap;">
-                    <button class="filter-btn" style="padding: 2px 8px; font-size: 0.7rem; color: #f43f5e; border-color: rgba(244, 63, 94, 0.3); background: rgba(244, 63, 94, 0.05); cursor: pointer;" onclick="likeFeedIdea('${item.id}')">❤️ ${item.likes || 0}</button>
-                    <button class="filter-btn" style="padding: 2px 8px; font-size: 0.7rem; color: #3b82f6; border-color: rgba(59, 130, 246, 0.3); background: rgba(59, 130, 246, 0.05); cursor: pointer;" onclick="forkIdea('${item.id}')">📥 Fork</button>
-                    <button class="filter-btn" style="padding: 2px 8px; font-size: 0.7rem; color: #10b981; border-color: rgba(16, 185, 129, 0.3); background: rgba(16, 185, 129, 0.05); cursor: pointer;" onclick="startChatWithAuthor('${item.creator}', '${item.category || 'Идеи'}')">✉️ Личка</button>
-                    <button class="filter-btn" style="padding: 2px 8px; font-size: 0.7rem; color: #34d399; border-color: rgba(52, 211, 153, 0.3); background: rgba(52, 211, 153, 0.05); cursor: pointer;" onclick="openProjectChannel('${item.text.replace(/'/g, "\\'")}', '${item.creator.replace(/'/g, "\\'")}')">💬 Канал</button>
-                    <button id="btn-comments-count-${item.id}" class="filter-btn" style="padding: 2px 8px; font-size: 0.7rem; color: #a78bfa; border-color: rgba(139, 92, 246, 0.3); background: rgba(139, 92, 246, 0.05); cursor: pointer;" onclick="toggleComments('${item.id}')">💬 Комментарии (${item.comments ? item.comments.length : 0})</button>
+        ${specBadges ? `
+            <div class="team-panel-section" style="margin-top: 0.75rem; border-top: 1px dashed var(--border-color); padding-top: 0.5rem;">
+                <div style="font-size: 0.7rem; color: var(--text-muted); margin-bottom: 0.3rem;">📋 Спецификации команды:</div>
+                <div style="display: flex; flex-wrap: wrap;">
+                    ${specBadges}
                 </div>
             </div>
-            <div class="thought-text" style="margin-top: 0.75rem; margin-bottom: 0.75rem; color: var(--text-main); font-size: 0.9rem; line-height: 1.5;">${escapeHTML(item.text)}</div>
-            
-            ${specBadges ? `
-                <div class="team-panel-section" style="margin-top: 0.75rem; border-top: 1px dashed var(--border-color); padding-top: 0.5rem;">
-                    <div style="font-size: 0.7rem; color: var(--text-muted); margin-bottom: 0.3rem;">📋 Спецификации команды:</div>
-                    <div style="display: flex; flex-wrap: wrap;">
-                        ${specBadges}
-                    </div>
-                </div>
-            ` : ''}
+        ` : ''}
 
-            <!-- Раздел комментариев -->
-            <div class="comments-section" id="comments-${item.id}" style="display: none; margin-top: 0.75rem; border-top: 1px solid rgba(255,255,255,0.06); padding-top: 0.75rem;">
-                <div class="comments-list" style="display: flex; flex-direction: column; gap: 0.5rem; max-height: 150px; overflow-y: auto; margin-bottom: 0.5rem; padding-right: 0.25rem;">
-                    <!-- Список комментов -->
-                </div>
-                <div style="display: flex; gap: 0.5rem; width: 100%;">
-                    <input type="text" id="comment-input-${item.id}" class="api-input" style="margin-bottom: 0; padding: 0.4rem 0.6rem; font-size: 0.8rem; flex-grow: 1;" placeholder="Написать комментарий..." onkeydown="if(event.key==='Enter') addComment('${item.id}')">
-                    <button class="api-save-btn" style="width: auto; padding: 0.4rem 0.8rem; font-size: 0.8rem;" onclick="addComment('${item.id}')">Отправить</button>
-                </div>
+        <!-- Раздел комментариев -->
+        <div class="comments-section" id="comments-${item.id}" style="display: none; margin-top: 0.75rem; border-top: 1px solid rgba(255,255,255,0.06); padding-top: 0.75rem;">
+            <div class="comments-list" style="display: flex; flex-direction: column; gap: 0.5rem; max-height: 150px; overflow-y: auto; margin-bottom: 0.5rem; padding-right: 0.25rem;">
+                <!-- Список комментов -->
             </div>
-        `;
-        container.appendChild(card);
-    });
+            <div style="display: flex; gap: 0.5rem; width: 100%;">
+                <input type="text" id="comment-input-${item.id}" class="api-input" style="margin-bottom: 0; padding: 0.4rem 0.6rem; font-size: 0.8rem; flex-grow: 1;" placeholder="Написать комментарий..." onkeydown="if(event.key==='Enter') addComment('${item.id}')">
+                <button class="api-save-btn" style="width: auto; padding: 0.4rem 0.8rem; font-size: 0.8rem;" onclick="addComment('${item.id}')">Отправить</button>
+            </div>
+        </div>
+    `;
+    return card;
 }
 
 function renderWorldMap() {
@@ -1648,4 +1755,286 @@ function shareBrainAnswer() {
     // Clean up text
     text = text.replace("📤 Поделиться", "").trim();
     shareContent("Ответ ИИ-Мозга LiveFolder", text);
+}
+
+// === СИНХРОНИЗАЦИЯ МОЗГА И РЕЙТИНГИ (ЛАЙКИ/ДИЗЛАЙКИ, АНТИ-СПАМ) ===
+
+function updateSyncPanelStats() {
+    const localCountEl = document.getElementById('sync-local-count');
+    const globalCountEl = document.getElementById('sync-global-count');
+    const reputationCountEl = document.getElementById('sync-reputation-count');
+    
+    if (localCountEl) {
+        localCountEl.innerText = (typeof ideas !== 'undefined') ? ideas.length : 0;
+    }
+    
+    const creatorNick = profile.nickname || "@вы";
+    const myPublished = feedProjects.filter(p => p.creator === creatorNick || p.creator === "@вы");
+    
+    if (globalCountEl) {
+        globalCountEl.innerText = myPublished.length;
+    }
+    
+    const totalRep = myPublished.reduce((sum, p) => sum + (p.likes || 0), 0);
+    if (reputationCountEl) {
+        reputationCountEl.innerText = totalRep + " ❤️";
+    }
+}
+
+function publishEntireBrain() {
+    if (typeof ideas === 'undefined' || ideas.length === 0) {
+        showToast("⚠️ У вас нет сохраненных мыслей в архиве!");
+        return;
+    }
+    
+    const creatorNick = profile.nickname || "@вы";
+    
+    // Считаем сколько мыслей еще не опубликовано
+    const unpublished = ideas.filter(idea => {
+        return !feedProjects.some(p => p.originalId === idea.id || (p.text === idea.text && p.creator === creatorNick));
+    });
+    
+    if (unpublished.length === 0) {
+        showToast("💡 Все ваши мысли уже синхронизированы с Мастерской!");
+        return;
+    }
+    
+    const btn = document.getElementById('btn-sync-brain');
+    const progressContainer = document.getElementById('sync-progress-container');
+    const progressBar = document.getElementById('sync-progress-bar');
+    const progressStatus = document.getElementById('sync-progress-status');
+    const progressPercent = document.getElementById('sync-progress-percent');
+    
+    if (btn) btn.disabled = true;
+    if (progressContainer) progressContainer.style.display = 'block';
+    
+    try { SoundSynth.playCharge(); } catch(e) {}
+    
+    let currentPercent = 0;
+    const interval = setInterval(() => {
+        currentPercent += 5;
+        if (progressBar) progressBar.style.width = currentPercent + "%";
+        if (progressPercent) progressPercent.innerText = currentPercent + "%";
+        
+        if (currentPercent === 20 && progressStatus) progressStatus.innerText = "Подключение к узлам глобального архива...";
+        if (currentPercent === 50 && progressStatus) progressStatus.innerText = "Сжатие и шифрование нейросвязей...";
+        if (currentPercent === 80 && progressStatus) progressStatus.innerText = "Загрузка и индексация базы (" + unpublished.length + " мыслей)...";
+        
+        if (currentPercent >= 100) {
+            clearInterval(interval);
+            
+            // Выполняем саму публикацию
+            const mapLocations = [
+                { location: "Москва", x: 580, y: 130 },
+                { location: "Силиконовая Долина", x: 140, y: 180 },
+                { location: "Лондон", x: 460, y: 130 },
+                { location: "Сидней", x: 860, y: 400 },
+                { location: "Сеул", x: 800, y: 190 }
+            ];
+            
+            unpublished.forEach((idea, index) => {
+                const rLoc = mapLocations[(index + Math.floor(Math.random() * mapLocations.length)) % mapLocations.length];
+                const feedItem = {
+                    id: "feed-" + Date.now() + "-" + index,
+                    originalId: idea.id,
+                    text: idea.text,
+                    category: idea.category || "Проекты",
+                    creator: creatorNick,
+                    likes: 0,
+                    location: rLoc.location,
+                    x: rLoc.x,
+                    y: rLoc.y,
+                    collaborations: [
+                        { id: "c-gen-" + Date.now() + "-" + index, role: "Соавтор / Партнер", desc: "Развитие и доработка концепции совместно" }
+                    ],
+                    orders: [
+                        { id: "o-gen-" + Date.now() + "-" + index, task: "Реализовать в Sandbox", budget: 100 + (Math.floor(Math.random() * 4) * 50), status: "open" }
+                    ],
+                    teamSpecs: idea.teamSpecs ? JSON.parse(JSON.stringify(idea.teamSpecs)) : {}
+                };
+                feedProjects.unshift(feedItem);
+            });
+            
+            try { SoundSynth.playChime(); } catch(e) {}
+            showToast(`🎉 Успешно выгружено ${unpublished.length} мыслей в Мастерскую Мира!`);
+            
+            if (btn) btn.disabled = false;
+            if (progressContainer) progressContainer.style.display = 'none';
+            if (progressBar) progressBar.style.width = "0%";
+            
+            // Запускаем оффлайн симуляцию активности
+            startSimulatedActivityOnPublishedIdeas(unpublished.map(i => i.text));
+            
+            renderFeed();
+            updateSyncPanelStats();
+        }
+    }, 100);
+}
+
+function dislikeFeedIdea(id) {
+    let likedIds = [];
+    try {
+        likedIds = JSON.parse(localStorage.getItem('life_folder_liked_ids') || '[]');
+    } catch(e) {
+        likedIds = [];
+    }
+    
+    if (likedIds.includes(id)) {
+        showToast("⚠️ Вы уже оценили этот проект!");
+        return;
+    }
+    
+    const item = feedProjects.find(p => p.id === id);
+    if (item) {
+        item.likes = (item.likes || 0) - 1;
+        likedIds.push(id);
+        localStorage.setItem('life_folder_liked_ids', JSON.stringify(likedIds));
+        
+        try { SoundSynth.playClick(); } catch(e) {}
+        renderFeed();
+        
+        showToast("👎 Жалоба/дизлайк зарегистрирован!");
+    }
+}
+
+function changeFeedSorting(mode) {
+    feedSortMode = mode;
+    try { SoundSynth.playClick(); } catch(e) {}
+    
+    const btnLikes = document.getElementById('btn-sort-likes');
+    const btnNewest = document.getElementById('btn-sort-newest');
+    
+    if (btnLikes && btnNewest) {
+        if (mode === 'likes') {
+            btnLikes.classList.add('active');
+            btnLikes.style.background = 'rgba(255, 255, 255, 0.08)';
+            btnLikes.style.color = '#fff';
+            btnNewest.classList.remove('active');
+            btnNewest.style.background = 'transparent';
+            btnNewest.style.color = 'var(--text-muted)';
+        } else {
+            btnNewest.classList.add('active');
+            btnNewest.style.background = 'rgba(255, 255, 255, 0.08)';
+            btnNewest.style.color = '#fff';
+            btnLikes.classList.remove('active');
+            btnLikes.style.background = 'transparent';
+            btnLikes.style.color = 'var(--text-muted)';
+        }
+    }
+    
+    renderFeed();
+}
+
+function changeSpamFilter(value) {
+    feedSpamFilterMode = value;
+    try { SoundSynth.playClick(); } catch(e) {}
+    renderFeed();
+}
+
+function toggleSpamList() {
+    showSpamList = !showSpamList;
+    try { SoundSynth.playClick(); } catch(e) {}
+    
+    const container = document.getElementById('feed-spam-container');
+    const chevron = document.getElementById('feed-spam-chevron');
+    
+    if (container && chevron) {
+        if (showSpamList) {
+            container.style.display = 'grid';
+            chevron.innerText = '▲';
+            renderFeed(); // перерендерим, чтобы наполнить спам-список
+        } else {
+            container.style.display = 'none';
+            chevron.innerText = '▼';
+        }
+    }
+}
+
+function startSimulatedActivityOnPublishedIdeas(ideaTexts) {
+    // Через 8 секунд начнется активность
+    setTimeout(() => {
+        simulateRandomFeedActivity(ideaTexts);
+    }, 8000);
+}
+
+function simulateRandomFeedActivity(ideaTexts) {
+    const creatorNick = profile.nickname || "@вы";
+    
+    // Ищем наши проекты в feedProjects
+    const myProjects = feedProjects.filter(p => p.creator === creatorNick || p.creator === "@вы");
+    if (myProjects.length === 0) return;
+    
+    // Выбираем случайный проект из наших
+    const randomProject = myProjects[Math.floor(Math.random() * myProjects.length)];
+    
+    const botUsers = [
+        { nick: "@artem_iot", name: "Артем" },
+        { nick: "@sveta_games", name: "Света" },
+        { nick: "@karl_cyber", name: "Карл" },
+        { nick: "@johndoe", name: "John" },
+        { nick: "@mary_web3", name: "Мария" },
+        { nick: "@alex_ai", name: "Алексей" }
+    ];
+    const rBot = botUsers[Math.floor(Math.random() * botUsers.length)];
+    
+    // Определяем качество мысли
+    const text = randomProject.text || "";
+    const isShort = text.length < 20;
+    const isGibberish = /^[а-яА-Яa-zA-Z\s]{0,2}$|^[0-9]+$|^[ыыыаааеееёёё]+$/i.test(text.trim()) || text.toLowerCase().includes("тест") || text.toLowerCase().includes("test");
+    
+    // Если спам/плохое качество
+    if (isShort || isGibberish) {
+        // Дизлайк!
+        randomProject.likes = (randomProject.likes || 0) - 1;
+        try { SoundSynth.playClick(); } catch(e) {}
+        showToast(`⚠️ Пользователь ${rBot.nick} оставил жалобу/дизлайк 👎 на ваш пост (низкое качество)`);
+        
+        // Добавляем комментарий с критикой
+        const spamComments = [
+            "Что это за мусор? Пожалуйста, пишите развернутые мысли.",
+            "Это спам какой-то. Модерация, ау!",
+            "Ничего не понятно, слишком коротко.",
+            "Кажется, этот мозг не заполнен полезным...",
+            "Дизлайк за бессмысленное наполнение."
+        ];
+        if (!randomProject.comments) randomProject.comments = [];
+        randomProject.comments.push({
+            author: rBot.nick,
+            text: spamComments[Math.floor(Math.random() * spamComments.length)],
+            timestamp: new Date().toLocaleTimeString('ru-RU', { hour: '2-digit', minute: '2-digit' })
+        });
+        
+    } else {
+        // Лайк!
+        randomProject.likes = (randomProject.likes || 0) + 1;
+        try { SoundSynth.playChime(); } catch(e) {}
+        showToast(`🔥 Ваш проект получил лайк ❤️ от ${rBot.nick}!`);
+        
+        // Комментарий с одобрением
+        const goodComments = [
+            "Вау, отличный концепт! Буду следить за ходом работы.",
+            "Интересная идея, а как планируете решать техническую часть?",
+            "О, я как раз искал соавтора под похожий стек!",
+            "Лайк за оригинальность. Успехов в реализации!",
+            "Это действительно полезная штука. Попробую форкнуть.",
+            "Круто! А Sandbox IDE потянет сборку прототипа?"
+        ];
+        if (!randomProject.comments) randomProject.comments = [];
+        randomProject.comments.push({
+            author: rBot.nick,
+            text: goodComments[Math.floor(Math.random() * goodComments.length)],
+            timestamp: new Date().toLocaleTimeString('ru-RU', { hour: '2-digit', minute: '2-digit' })
+        });
+    }
+    
+    // Перерендер
+    if (currentFeedView === 'list') {
+        renderFeed();
+    }
+    updateSyncPanelStats();
+    
+    // Планируем следующую активность (через 12-25 секунд)
+    setTimeout(() => {
+        simulateRandomFeedActivity(ideaTexts);
+    }, 12000 + Math.random() * 13000);
 }
