@@ -727,3 +727,54 @@
                 display: flex !important;
             }
         }
+
+        /* --- КНОПКА ДИКТОВКИ В ЧАТЕ --- */
+        #chat-dict-btn.recording {
+            background: rgba(244, 63, 94, 0.25) !important;
+            border-color: var(--accent-rose) !important;
+            color: #ffffff !important;
+            animation: micPulse 1.5s infinite;
+        }
+
+        /* --- ТЕКСТОВАЯ ТРАНСКРИПЦИЯ В ПУЗЫРЕ --- */
+        .chat-transcription-container {
+            margin-top: 0.5rem;
+            padding: 0.4rem 0.6rem;
+            background: rgba(0, 0, 0, 0.15);
+            border-left: 2px solid var(--accent-purple);
+            border-radius: 4px;
+            font-size: 0.75rem;
+            color: var(--text-muted);
+            animation: slideDown 0.2s ease-out forwards;
+            white-space: pre-wrap;
+            line-height: 1.3;
+        }
+        
+        .chat-bubble.sent .chat-transcription-container {
+            border-left-color: rgba(255,255,255,0.4);
+            color: rgba(255,255,255,0.9);
+        }
+
+        .chat-transcribe-btn {
+            font-size: 0.65rem;
+            color: var(--accent-purple);
+            background: transparent;
+            border: none;
+            cursor: pointer;
+            padding: 2px 4px;
+            margin-top: 0.35rem;
+            display: inline-flex;
+            align-items: center;
+            gap: 0.2rem;
+            text-decoration: underline;
+            opacity: 0.7;
+            transition: opacity 0.2s;
+        }
+        
+        .chat-bubble.sent .chat-transcribe-btn {
+            color: rgba(255,255,255,0.8);
+        }
+
+        .chat-transcribe-btn:hover {
+            opacity: 1;
+        }

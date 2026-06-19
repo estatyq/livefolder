@@ -900,11 +900,32 @@ function renderChatMessages() {
         bubble.className = `chat-bubble ${isSent ? 'sent' : 'received'}`;
         
         if (msg.audioData) {
-            bubble.innerHTML = `
-                <div style="font-size: 0.75rem; opacity: 0.8; margin-bottom: 0.35rem; display: flex; align-items: center; gap: 0.25rem;">🎤 Голосовое сообщение</div>
-                <audio src="${msg.audioData}" controls style="width: 100%; height: 32px; max-width: 200px; min-width: 150px;"></audio>
-                <div style="font-size: 0.6rem; text-align: right; margin-top: 0.35rem; opacity: 0.6;">${msg.timestamp}</div>
-            `;
+            if (msg.audioData === "tts") {
+                bubble.innerHTML = `
+                    <div style="font-size: 0.75rem; opacity: 0.8; margin-bottom: 0.35rem; display: flex; align-items: center; gap: 0.25rem;">🎤 Голосовое сообщение (ИИ)</div>
+                    <div style="display: flex; align-items: center; gap: 0.5rem; margin-bottom: 0.25rem;">
+                        <button class="filter-btn" style="padding: 4px 10px; font-size: 0.75rem; color: var(--accent-purple); border-color: rgba(139,92,246,0.4); background: rgba(139, 92, 246, 0.05);" onclick="playTtsMessage(this, '${escapeHTML(msg.text).replace(/'/g, "\\'")}')">▶️ Слушать</button>
+                        <span style="font-size: 0.65rem; color: var(--text-muted);">0:05</span>
+                    </div>
+                    <button class="chat-transcribe-btn" onclick="toggleTranscription(this)">[A] Текст</button>
+                    <div class="chat-transcription-container" style="display: none;">${escapeHTML(msg.text)}</div>
+                    <div style="font-size: 0.6rem; text-align: right; margin-top: 0.35rem; opacity: 0.6;">${msg.timestamp}</div>
+                `;
+            } else {
+                let transHtml = "";
+                if (msg.transcription) {
+                    transHtml = `
+                        <button class="chat-transcribe-btn" onclick="toggleTranscription(this)">[A] Текст</button>
+                        <div class="chat-transcription-container" style="display: none;">${escapeHTML(msg.transcription)}</div>
+                    `;
+                }
+                bubble.innerHTML = `
+                    <div style="font-size: 0.75rem; opacity: 0.8; margin-bottom: 0.35rem; display: flex; align-items: center; gap: 0.25rem;">🎤 Голосовое сообщение</div>
+                    <audio src="${msg.audioData}" controls style="width: 100%; height: 32px; max-width: 200px; min-width: 150px;"></audio>
+                    ${transHtml}
+                    <div style="font-size: 0.6rem; text-align: right; margin-top: 0.35rem; opacity: 0.6;">${msg.timestamp}</div>
+                `;
+            }
         } else if (msg.attachedIdea) {
             bubble.innerHTML = `
                 <div style="font-size: 0.75rem; opacity: 0.8; margin-bottom: 0.35rem;">📎 Прикреплена идея:</div>
@@ -1045,11 +1066,16 @@ function simulateChatResponse(chatId, text, attachedIdeaObj = null) {
     
     setTimeout(() => {
         const replyTime = new Date().toLocaleTimeString('ru-RU', { hour: '2-digit', minute: '2-digit' });
-        chat.messages.push({
+        const shouldBeVoice = (text === "[Голосовое сообщение]" || Math.random() < 0.35);
+        const botMsg = {
             sender: chatId,
             text: responseText,
             timestamp: replyTime
-        });
+        };
+        if (shouldBeVoice) {
+            botMsg.audioData = "tts";
+        }
+        chat.messages.push(botMsg);
         
         if (activeChatId === chatId) {
             renderChatMessages();
@@ -1267,11 +1293,13 @@ async function toggleChatVoiceMessage() {
         AudioRecorder.stop();
     } else {
         overlay.style.display = 'flex';
+        startBackgroundSpeechRec(); // Запуск фонового распознавания речи
         await AudioRecorder.start(
             // onStop
             (base64Data) => {
                 overlay.style.display = 'none';
-                sendVoiceMessage(base64Data);
+                const transcription = stopBackgroundSpeechRec(); // Сбор текста расшифровки
+                sendVoiceMessage(base64Data, transcription);
             },
             // onTimeUpdate
             (duration) => {
@@ -1295,7 +1323,7 @@ function stopAndSendChatVoiceMessage() {
     AudioRecorder.stop();
 }
 
-function sendVoiceMessage(base64Data) {
+function sendVoiceMessage(base64Data, transcription = "") {
     const chat = chats.find(c => c.id === activeChatId);
     if (!chat) return;
     
@@ -1308,6 +1336,9 @@ function sendVoiceMessage(base64Data) {
         audioData: base64Data,
         timestamp: timestamp
     };
+    if (transcription) {
+        userMsg.transcription = transcription;
+    }
     
     chat.messages.push(userMsg);
     
@@ -1409,4 +1440,174 @@ function escapeHTML(str) {
     return str.replace(/[&<>'"]/g, 
         tag => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', "'": '&#39;', '"': '&quot;' }[tag] || tag)
     );
+}
+
+// --- ГОЛОСОВЫЕ ФУНКЦИИ (ДИКТОВКА, ТРАНСКРИПЦИЯ, TTS) ---
+
+let chatSpeechRecognition = null;
+let isChatDictating = false;
+
+function toggleChatDictation(e) {
+    if (e) e.stopPropagation();
+    try { SoundSynth.playClick(); } catch(err) {}
+
+    const btn = document.getElementById('chat-dict-btn');
+    const input = document.getElementById('chat-message-input');
+
+    if (!btn || !input) return;
+
+    if (isChatDictating) {
+        if (chatSpeechRecognition) chatSpeechRecognition.stop();
+        return;
+    }
+
+    const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+    if (!SpeechRecognition) {
+        alert("Распознавание речи не поддерживается вашим браузером. Попробуйте Chrome, Edge или Safari.");
+        return;
+    }
+
+    chatSpeechRecognition = new SpeechRecognition();
+    chatSpeechRecognition.continuous = true;
+    chatSpeechRecognition.interimResults = true;
+    
+    let currentLang = localStorage.getItem('life_folder_lang') || 'en';
+    if (currentLang === 'uk') currentLang = 'uk-UA';
+    else if (currentLang === 'ru') currentLang = 'ru-RU';
+    else currentLang = 'en-US';
+    
+    chatSpeechRecognition.lang = currentLang;
+
+    chatSpeechRecognition.onstart = () => {
+        isChatDictating = true;
+        btn.classList.add('recording');
+        input.dataset.baseText = input.value;
+    };
+
+    chatSpeechRecognition.onend = () => {
+        isChatDictating = false;
+        btn.classList.remove('recording');
+        delete input.dataset.baseText;
+    };
+
+    chatSpeechRecognition.onerror = (err) => {
+        console.error("Chat speech recognition error:", err);
+        isChatDictating = false;
+        btn.classList.remove('recording');
+    };
+
+    chatSpeechRecognition.onresult = (event) => {
+        let finalTrans = "";
+        let interimTrans = "";
+        for (let i = event.resultIndex; i < event.results.length; ++i) {
+            if (event.results[i].isFinal) {
+                finalTrans += event.results[i][0].transcript;
+            } else {
+                interimTrans += event.results[i][0].transcript;
+            }
+        }
+        
+        const base = input.dataset.baseText || "";
+        if (finalTrans) {
+            const newBase = (base.trim() + " " + finalTrans).trim();
+            input.dataset.baseText = newBase;
+            input.value = newBase;
+        } else {
+            input.value = (base.trim() + " " + interimTrans).trim();
+        }
+    };
+
+    chatSpeechRecognition.start();
+}
+
+let backgroundSpeechRec = null;
+let backgroundTranscriptionText = "";
+
+function startBackgroundSpeechRec() {
+    backgroundTranscriptionText = "";
+    const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+    if (!SpeechRecognition) return;
+
+    backgroundSpeechRec = new SpeechRecognition();
+    backgroundSpeechRec.continuous = true;
+    backgroundSpeechRec.interimResults = false;
+    
+    let currentLang = localStorage.getItem('life_folder_lang') || 'en';
+    if (currentLang === 'uk') currentLang = 'uk-UA';
+    else if (currentLang === 'ru') currentLang = 'ru-RU';
+    else currentLang = 'en-US';
+    
+    backgroundSpeechRec.lang = currentLang;
+
+    backgroundSpeechRec.onresult = (e) => {
+        for (let i = e.resultIndex; i < e.results.length; ++i) {
+            if (e.results[i].isFinal) {
+                backgroundTranscriptionText += e.results[i][0].transcript + " ";
+            }
+        }
+    };
+
+    backgroundSpeechRec.onerror = (err) => {
+        console.warn("Background speech recognition error:", err);
+    };
+
+    try {
+        backgroundSpeechRec.start();
+    } catch(e) {
+        console.warn("Failed to start background speech recognition:", e);
+    }
+}
+
+function stopBackgroundSpeechRec() {
+    if (backgroundSpeechRec) {
+        try {
+            backgroundSpeechRec.stop();
+        } catch(e) {}
+    }
+    return backgroundTranscriptionText.trim();
+}
+
+function toggleTranscription(btn) {
+    try { SoundSynth.playClick(); } catch(e) {}
+    const container = btn.nextElementSibling;
+    if (!container) return;
+    if (container.style.display === 'none') {
+        container.style.display = 'block';
+        btn.innerText = '[A] Скрыть';
+    } else {
+        container.style.display = 'none';
+        btn.innerText = '[A] Текст';
+    }
+}
+
+function playTtsMessage(btn, text) {
+    if (window.speechSynthesis.speaking) {
+        window.speechSynthesis.cancel();
+        btn.innerText = "▶️ Слушать";
+        return;
+    }
+    
+    btn.innerText = "⏹️ Стоп";
+    try { SoundSynth.playClick(); } catch(e) {}
+    
+    const utterance = new SpeechSynthesisUtterance(text);
+    
+    let currentLang = localStorage.getItem('life_folder_lang') || 'en';
+    if (currentLang === 'uk') utterance.lang = 'uk-UA';
+    else if (currentLang === 'ru') utterance.lang = 'ru-RU';
+    else currentLang = 'en-US';
+    
+    const voices = window.speechSynthesis.getVoices();
+    const matchingVoice = voices.find(v => v.lang.startsWith(utterance.lang) || v.lang.startsWith(localStorage.getItem('life_folder_lang')));
+    if (matchingVoice) utterance.voice = matchingVoice;
+    
+    utterance.onend = () => {
+        btn.innerText = "▶️ Слушать";
+    };
+    
+    utterance.onerror = () => {
+        btn.innerText = "▶️ Слушать";
+    };
+    
+    window.speechSynthesis.speak(utterance);
 }
