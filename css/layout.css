@@ -1,11 +1,11 @@
 .app-container {
-            max-width: 1200px;
+            max-width: 1440px;
             width: 100%;
             margin: 2rem auto;
             padding: 0 2rem;
             flex-grow: 1;
             display: grid;
-            grid-template-columns: 240px 1fr;
+            grid-template-columns: 260px 1fr;
             gap: 2rem;
         }
 
@@ -528,6 +528,22 @@
             .category-select-group {
                 width: 100%;
                 justify-content: flex-start;
+            }
+
+            /* Внутренние двухколоночные сетки складываем в одну колонку на мобиле,
+               иначе блоки выглядят «обрубленными»/наезжают друг на друга.
+               !important нужен, т.к. grid-template-columns заданы инлайн-стилями. */
+            .digest-layout,
+            .collab-layout,
+            .chats-container,
+            #sandbox-ide-panel {
+                grid-template-columns: 1fr !important;
+            }
+
+            /* Мессенджер на мобиле — нормальная высота вместо фикс. 550px */
+            .chats-container {
+                height: auto;
+                min-height: 70vh;
             }
         }
 

@@ -84,13 +84,16 @@
             // Показ модалки приветствия (только при первом посещении)
             if (!localStorage.getItem('life_folder_welcomed')) {
                 const isMob = typeof isNative !== 'undefined' && isNative;
-                if (isMob) {
-                    // На мобильных скрываем десктопные кнопки и дисклеймеры
+                // Прямое подключение папки доступно только через File System Access API
+                // (Chrome/Edge на десктопе). На мобильных и в браузерах без поддержки —
+                // прячем кнопку «Подключить папку», чтобы не обещать недоступное.
+                const folderApiAvailable = !isMob && typeof window.showDirectoryPicker === 'function';
+                if (!folderApiAvailable) {
                     const connectBtn = document.getElementById('welcome-connect-btn');
                     if (connectBtn) connectBtn.style.display = 'none';
                     const subdesc = document.getElementById('welcome-subdesc-text');
                     if (subdesc) subdesc.style.display = 'none';
-                    
+
                     const demoBtn = document.getElementById('welcome-demo-btn');
                     if (demoBtn) {
                         demoBtn.setAttribute('data-i18n', 'welcome_btn_start');

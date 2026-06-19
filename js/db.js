@@ -141,9 +141,22 @@
             }
 
             // Стандартный веб-браузер
+            // Feature-detection: File System Access API есть только в Chrome/Edge на десктопе.
+            // В Firefox, Safari и любых мобильных браузерах showDirectoryPicker отсутствует —
+            // тогда честно сообщаем и работаем через LocalStorage (данные не теряются).
+            if (typeof window.showDirectoryPicker !== 'function') {
+                updateStatus(false);
+                if (typeof showToast === 'function') {
+                    showToast("📁 Прямое подключение папки недоступно в этом браузере. Данные сохраняются локально (LocalStorage). Для папки на диске откройте приложение в Chrome или Edge на компьютере.");
+                } else {
+                    alert("Прямое подключение папки доступно только в Chrome/Edge на компьютере. Сейчас приложение работает в локальном режиме (LocalStorage) — данные сохраняются.");
+                }
+                return;
+            }
+
             try {
                 dirHandle = await window.showDirectoryPicker();
-                
+
                 // Проверяем/запрашиваем права
                 const options = { mode: 'readwrite' };
                 if ((await dirHandle.queryPermission(options)) !== 'granted') {
@@ -193,8 +206,17 @@
                 renderIdeas();
                 updateSandboxSelector();
             } catch (err) {
+                // Пользователь просто закрыл диалог выбора папки — это не ошибка, молчим.
+                if (err && (err.name === 'AbortError' || err.name === 'NotAllowedError')) {
+                    console.log("Выбор папки отменён пользователем.");
+                    return;
+                }
                 console.error("Ошибка подключения папки:", err);
-                alert("Папка не выбрана или ваш браузер не поддерживает File System Access API. Мы продолжим в демо-режиме (LocalStorage).");
+                if (typeof showToast === 'function') {
+                    showToast("⚠️ Не удалось подключить папку. Данные продолжают сохраняться локально (LocalStorage).");
+                } else {
+                    alert("Не удалось подключить папку. Мы продолжим в локальном режиме (LocalStorage) — данные сохраняются.");
+                }
             }
         }
 
