@@ -11,6 +11,54 @@ let gardenDraggedNode = null;
 let gardenAnimationId = null;
 let gardenHoveredNode = null;
 let gardenSelectedNode = null;
+let bgParticles = [];
+
+// Класс фоновой частицы для созвездий (Background Particle)
+class BackgroundParticle {
+    constructor(width, height) {
+        this.x = Math.random() * width;
+        this.y = Math.random() * height;
+        this.vx = (Math.random() - 0.5) * 0.22;
+        this.vy = (Math.random() - 0.5) * 0.22;
+        this.radius = 0.75 + Math.random() * 1.5;
+    }
+    update(width, height) {
+        this.x += this.vx;
+        this.y += this.vy;
+        
+        // Отскок от краев
+        const margin = this.radius;
+        if (this.x < margin || this.x > width - margin) this.vx *= -1;
+        if (this.y < margin || this.y > height - margin) this.vy *= -1;
+
+        // Плавное притяжение к курсору мыши
+        if (gardenIsMouseIn) {
+            const dx = gardenMouseX - this.x;
+            const dy = gardenMouseY - this.y;
+            const dist = Math.sqrt(dx * dx + dy * dy);
+            if (dist < 110 && dist > 5) {
+                const force = (110 - dist) * 0.00035;
+                this.vx += (dx / dist) * force;
+                this.vy += (dy / dist) * force;
+            }
+        }
+        
+        // Лимит скорости частицы
+        const speed = Math.sqrt(this.vx * this.vx + this.vy * this.vy);
+        const maxSpeed = 0.6;
+        if (speed > maxSpeed) {
+            this.vx = (this.vx / speed) * maxSpeed;
+            this.vy = (this.vy / speed) * maxSpeed;
+        }
+    }
+    draw(ctx) {
+        ctx.fillStyle = "rgba(255, 255, 255, 0.25)";
+        ctx.beginPath();
+        ctx.arc(this.x, this.y, this.radius, 0, Math.PI * 2);
+        ctx.fill();
+    }
+}
+
 let gardenMouseX = 0;
 let gardenMouseY = 0;
 let gardenIsMouseIn = false;
@@ -385,6 +433,12 @@ function initGarden() {
     
     resizeGardenCanvas();
     
+    // Создаем фоновые частицы адаптивной плотности
+    const area = gardenCanvas.width * gardenCanvas.height;
+    const density = Math.round(area / 7000);
+    const numParticles = Math.min(Math.max(density, 35), 110);
+    bgParticles = Array.from({ length: numParticles }, () => new BackgroundParticle(gardenCanvas.width, gardenCanvas.height));
+    
     gardenActiveHub = null;
     gardenDraggedNode = null;
     
@@ -637,15 +691,24 @@ function animateGarden() {
     
     // Отрисовываем сетку
     drawGardenGrid();
+
+    // Обновляем и рисуем фоновые частицы созвездий
+    bgParticles.forEach(p => {
+        p.update(gardenCanvas.width, gardenCanvas.height);
+        p.draw(gardenCtx);
+    });
+    drawBgConnections();
     
     // Физика пружинных связей (только в режиме Мозга)
     if (gardenMode === 'brain') {
+        const isMobile = gardenCanvas.width < 768;
+        const restLength = isMobile ? 68 : 100; // Адаптивное расстояние между синапсами
+
         gardenLinks.forEach(link => {
             const dx = link.n2.x - link.n1.x;
             const dy = link.n2.y - link.n1.y;
             const dist = Math.sqrt(dx * dx + dy * dy) || 1;
             
-            const restLength = 95; // Желаемая длина связей-синапсов
             const k = 0.0035;      // Жесткость связи
             const force = (dist - restLength) * k;
             
@@ -661,6 +724,36 @@ function animateGarden() {
                 link.n2.vy -= fy;
             }
         });
+
+        // Взаимное отталкивание нод (чтобы они не слипались как магниты)
+        const minDistBonus = isMobile ? 22 : 38;
+        for (let i = 0; i < gardenNodes.length; i++) {
+            for (let j = i + 1; j < gardenNodes.length; j++) {
+                const n1 = gardenNodes[i];
+                const n2 = gardenNodes[j];
+                if (n1.opacity < 0.15 || n2.opacity < 0.15) continue;
+                
+                const dx = n2.x - n1.x;
+                const dy = n2.y - n1.y;
+                const dist = Math.sqrt(dx * dx + dy * dy) || 1;
+                
+                const minDist = n1.radius + n2.radius + minDistBonus;
+                if (dist < minDist) {
+                    const force = (minDist - dist) * 0.045; // Сила отталкивания
+                    const fx = (dx / dist) * force;
+                    const fy = (dy / dist) * force;
+                    
+                    if (n1 !== gardenDraggedNode) {
+                        n1.vx -= fx;
+                        n1.vy -= fy;
+                    }
+                    if (n2 !== gardenDraggedNode) {
+                        n2.vx += fx;
+                        n2.vy += fy;
+                    }
+                }
+            }
+        }
 
         // Случайный запуск электрических импульсов по сети
         if (gardenLinks.length > 0 && Math.random() < 0.05) {
@@ -715,6 +808,68 @@ function drawGardenGrid() {
         gardenCtx.stroke();
     }
     gardenCtx.restore();
+}
+
+function drawBgConnections() {
+    if (!bgParticles || bgParticles.length === 0) return;
+    const maxDist = 95;
+    
+    // Connect bg particles together
+    for (let i = 0; i < bgParticles.length; i++) {
+        const p1 = bgParticles[i];
+        for (let j = i + 1; j < bgParticles.length; j++) {
+            const p2 = bgParticles[j];
+            const dx = p2.x - p1.x;
+            const dy = p2.y - p1.y;
+            const dist = Math.sqrt(dx * dx + dy * dy);
+            if (dist < maxDist) {
+                const alpha = (1.0 - (dist / maxDist)) * 0.14;
+                gardenCtx.strokeStyle = `rgba(255, 255, 255, ${alpha})`;
+                gardenCtx.lineWidth = 0.55;
+                gardenCtx.beginPath();
+                gardenCtx.moveTo(p1.x, p1.y);
+                gardenCtx.lineTo(p2.x, p2.y);
+                gardenCtx.stroke();
+            }
+        }
+        
+        // Connect bg particles to closest main nodes if they are visible
+        gardenNodes.forEach(node => {
+            if (node.opacity < 0.15) return;
+            const dx = node.x - p1.x;
+            const dy = node.y - p1.y;
+            const dist = Math.sqrt(dx * dx + dy * dy);
+            if (dist < 115) {
+                const alpha = (1.0 - (dist / 115)) * 0.16 * node.opacity;
+                
+                // Преобразуем hex-цвет в rgba
+                let color = node.color;
+                let opacityHex = Math.floor(alpha * 255).toString(16).padStart(2, '0');
+                gardenCtx.strokeStyle = `${color}${opacityHex}`;
+                gardenCtx.lineWidth = 0.65;
+                gardenCtx.beginPath();
+                gardenCtx.moveTo(p1.x, p1.y);
+                gardenCtx.lineTo(node.x, node.y);
+                gardenCtx.stroke();
+            }
+        });
+
+        // Connect bg particles to mouse if close
+        if (gardenIsMouseIn) {
+            const dx = gardenMouseX - p1.x;
+            const dy = gardenMouseY - p1.y;
+            const dist = Math.sqrt(dx * dx + dy * dy);
+            if (dist < 125) {
+                const alpha = (1.0 - (dist / 125)) * 0.25;
+                gardenCtx.strokeStyle = `rgba(139, 92, 246, ${alpha})`; // Фиолетовое свечение от курсора
+                gardenCtx.lineWidth = 0.75;
+                gardenCtx.beginPath();
+                gardenCtx.moveTo(p1.x, p1.y);
+                gardenCtx.lineTo(gardenMouseX, gardenMouseY);
+                gardenCtx.stroke();
+            }
+        }
+    }
 }
 
 function drawGardenConnections() {
