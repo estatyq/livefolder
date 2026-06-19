@@ -5,13 +5,15 @@
             // Загрузка локализации
             let userLang = localStorage.getItem('life_folder_lang');
             if (!userLang) {
-                const sysLang = navigator.language || navigator.userLanguage || 'ru';
-                const matched = ['ru', 'en', 'uk', 'es', 'de', 'fr', 'it', 'pl', 'zh', 'ja', 'pt', 'ko', 'tr', 'ar', 'hi', 'vi', 'th', 'nl', 'sv', 'cs'].find(l => sysLang.startsWith(l));
-                userLang = matched || 'ru';
+                const sysLang = navigator.language || navigator.userLanguage || 'en';
+                const matched = ['en', 'uk', 'es', 'de', 'fr', 'it', 'pl', 'zh', 'ja', 'ru', 'pt', 'ko', 'tr', 'ar', 'hi', 'vi', 'th', 'nl', 'sv', 'cs'].find(l => sysLang.startsWith(l));
+                userLang = matched || 'en';
                 if (sysLang.startsWith('ua') || sysLang.startsWith('uk')) userLang = 'uk';
             }
             const langSelect = document.getElementById('lang-select');
             if (langSelect) langSelect.value = userLang;
+            const welcomeLangSelect = document.getElementById('welcome-lang-select');
+            if (welcomeLangSelect) welcomeLangSelect.value = userLang;
             translateUI(userLang);
 
             // Загрузка темы оформления
@@ -66,12 +68,28 @@
             renderIdeas();
             updateSandboxSelector();
 
-            // Показ модалки приветствия (только при первом посещении и не на мобильных устройствах)
-            if (typeof isNative !== 'undefined' && isNative) {
-                localStorage.setItem('welcomed', 'true');
-            } else if (!localStorage.getItem('welcomed')) {
+            // Показ модалки приветствия (только при первом посещении)
+            if (!localStorage.getItem('life_folder_welcomed')) {
+                const isMob = typeof isNative !== 'undefined' && isNative;
+                if (isMob) {
+                    // На мобильных скрываем десктопные кнопки и дисклеймеры
+                    const connectBtn = document.getElementById('welcome-connect-btn');
+                    if (connectBtn) connectBtn.style.display = 'none';
+                    const subdesc = document.getElementById('welcome-subdesc-text');
+                    if (subdesc) subdesc.style.display = 'none';
+                    
+                    const demoBtn = document.getElementById('welcome-demo-btn');
+                    if (demoBtn) {
+                        demoBtn.setAttribute('data-i18n', 'welcome_btn_start');
+                        demoBtn.innerText = _t('welcome_btn_start') || 'Начать';
+                    }
+                }
+                
+                // Инициализация значения в селекторе языка модалки
+                const welcomeLangSelect = document.getElementById('welcome-lang-select');
+                if (welcomeLangSelect) welcomeLangSelect.value = userLang;
+
                 document.getElementById('welcome-modal').classList.add('active');
-                localStorage.setItem('welcomed', 'true');
             }
 
             // Обработка Ctrl+Enter в textarea
@@ -86,6 +104,9 @@
             try {
                 SoundSynth.playClick();
             } catch(e) {}
+
+            // Закрываем мобильное меню при выборе вкладки
+            toggleMobileSidebar(false);
 
             document.querySelectorAll('.tab-content').forEach(tab => tab.classList.remove('active'));
             document.querySelectorAll('.nav-item').forEach(item => item.classList.remove('active'));
@@ -398,4 +419,22 @@
             try { SoundSynth.playClick(); } catch(err) {}
             applyTheme(themeName);
             localStorage.setItem('life_folder_theme', themeName);
+        }
+
+        // УПРАВЛЕНИЕ МОБИЛЬНЫМ МЕНЮ (САЙДБАРОМ)
+        function toggleMobileSidebar(open) {
+            const sidebar = document.querySelector('.sidebar');
+            const backdrop = document.getElementById('sidebar-backdrop');
+            if (!sidebar || !backdrop) return;
+
+            const isOpen = sidebar.classList.contains('open');
+            const targetState = (typeof open === 'boolean') ? open : !isOpen;
+
+            if (targetState) {
+                sidebar.classList.add('open');
+                backdrop.classList.add('active');
+            } else {
+                sidebar.classList.remove('open');
+                backdrop.classList.remove('active');
+            }
         }

@@ -74,7 +74,8 @@ const Translations = {
         welcome_desc: "Чтобы приложение могло напрямую читать и сохранять ваши идеи в файлы library.json и library.md на вашем компьютере, выберите вашу рабочую папку.",
         welcome_desc_native: "Чтобы приложение могло напрямую читать и сохранять ваши идеи в файлы library.json и library.md на вашем телефоне (в папку Документы/LifeFolder), разрешите доступ к файловой системе.",
         welcome_btn_connect: "Подключить папку проекта",
-        welcome_btn_demo: "Запустить в демо-режиме"
+        welcome_btn_demo: "Запустить в демо-режиме",
+        welcome_btn_start: "Начать"
     },
     en: {
         nav_archive: "📖 Thought Archive",
@@ -149,7 +150,8 @@ const Translations = {
         welcome_desc: "To allow the app to read and save your thoughts directly to library.json and library.md on your computer, please choose your workspace folder.",
         welcome_desc_native: "To allow the app to read and save your thoughts directly to library.json and library.md on your phone (inside Documents/LifeFolder directory), please grant file system access.",
         welcome_btn_connect: "Connect Project Folder",
-        welcome_btn_demo: "Run in Demo Mode"
+        welcome_btn_demo: "Run in Demo Mode",
+        welcome_btn_start: "Get Started"
     },
     uk: {
         nav_archive: "📖 Архів думок",
@@ -224,7 +226,8 @@ const Translations = {
         welcome_desc: "Щоб додаток міг напряму читати та зберігати ваші ідеї у файли library.json та library.md на вашому комп'ютері, виберіть вашу робочу папку.",
         welcome_desc_native: "Щоб додаток міг напряму читати та зберігати ваші ідеї у файли library.json та library.md на вашому телефоні (в папку Документи/LifeFolder), дозвольте доступ до файлової системи.",
         welcome_btn_connect: "Підключити папку проекту",
-        welcome_btn_demo: "Запустити в демо-режимі"
+        welcome_btn_demo: "Запустити в демо-режимі",
+        welcome_btn_start: "Почати"
     },
     es: {
         nav_archive: "📖 Archivo de Ideas",
@@ -299,7 +302,8 @@ const Translations = {
         welcome_desc: "Para permitir que la aplicación lea y guarde sus pensamientos en library.json y library.md, seleccione su carpeta de trabajo.",
         welcome_desc_native: "Para permitir que la aplicación lea y guarde sus pensamientos directamente en library.json y library.md en su teléfono (en la carpeta Documentos/LifeFolder), conceda acceso al sistema de archivos.",
         welcome_btn_connect: "Conectar Carpeta",
-        welcome_btn_demo: "Iniciar en Modo Demo"
+        welcome_btn_demo: "Iniciar en Modo Demo",
+        welcome_btn_start: "Empezar"
     },
     de: {
         nav_archive: "📖 Gedankenarchiv",
@@ -374,7 +378,8 @@ const Translations = {
         welcome_desc: "Damit die App Ihre Gedanken direkt in library.json und library.md auf Ihrem Computer lesen und speichern kann, wählen Sie bitte Ihren Arbeitsordner aus.",
         welcome_desc_native: "Damit die App Ihre Gedanken direkt in library.json und library.md auf Ihrem Telefon (im Ordner Dokumente/LifeFolder) lesen und speichern kann, erlauben Sie bitte den Zugriff auf das Dateisystem.",
         welcome_btn_connect: "Projektordner verbinden",
-        welcome_btn_demo: "Im Demomodus starten"
+        welcome_btn_demo: "Im Demomodus starten",
+        welcome_btn_start: "Loslegen"
     },
     fr: {
         nav_archive: "📖 Archive des Pensées",
@@ -449,7 +454,8 @@ const Translations = {
         welcome_desc: "Pour permettre à l'application de lire et d'enregistrer vos pensées directement dans library.json et library.md sur votre ordinateur, veuillez choisir votre dossier de travail.",
         welcome_desc_native: "Pour permettre à l'application de lire et d'enregistrer vos pensées directement dans library.json et library.md sur votre téléphone (dans le dossier Documents/LifeFolder), veuillez autoriser l'accès au système de fichiers.",
         welcome_btn_connect: "Connecter le dossier",
-        welcome_btn_demo: "Démarrer en mode démo"
+        welcome_btn_demo: "Démarrer en mode démo",
+        welcome_btn_start: "Commencer"
     },
     it: {
         nav_archive: "📖 Archivio Pensieri",
@@ -524,7 +530,8 @@ const Translations = {
         welcome_desc: "Per consentire all'app di leggere e salvare i tuoi pensieri direttamente in library.json e library.md sul tuo computer, seleziona la cartella di lavoro.",
         welcome_desc_native: "Per consentire all'app di leggere e salvare i tuoi pensieri direttamente in library.json e library.md sul tuo telefono (nella cartella Documenti/LifeFolder), consenti l'accesso al file system.",
         welcome_btn_connect: "Connetti la cartella del progetto",
-        welcome_btn_demo: "Avvia in Modalità Demo"
+        welcome_btn_demo: "Avvia in Modalità Demo",
+        welcome_btn_start: "Inizia"
     },
     pl: {
         nav_archive: "📖 Archiwum Myśli",
@@ -599,7 +606,8 @@ const Translations = {
         welcome_desc: "Aby aplikacja mogła bezpośrednio czytać i zapisywać Twoje myśli w plikach library.json i library.md na Twoim komputerze, wybierz swój folder roboczy.",
         welcome_desc_native: "Aby aplikacja mogła bezpośrednio czytać i zapisywać Twoje myśli w plikach library.json i library.md na Twoim telefonie (w folderze Dokumenty/LifeFolder), zezwól na dostęp do systemu plików.",
         welcome_btn_connect: "Połącz folder projektu",
-        welcome_btn_demo: "Uruchom w trybie demo"
+        welcome_btn_demo: "Uruchom w trybie demo",
+        welcome_btn_start: "Rozpocznij"
     },
     zh: {
         nav_archive: "📖 思想档案",
@@ -674,7 +682,8 @@ const Translations = {
         welcome_desc: "为了让应用能够直接读取并保存您的想法至电脑的 library.json 和 library.md 文件中，请选择您的工作文件夹。",
         welcome_desc_native: "为了让应用能够直接读取并保存您的想法至手机的 library.json 和 library.md 文件中 (在 Documents/LifeFolder 目录下)，请授予文件系统访问权限。",
         welcome_btn_connect: "连接项目文件夹",
-        welcome_btn_demo: "以演示模式启动"
+        welcome_btn_demo: "以演示模式启动",
+        welcome_btn_start: "开始使用"
     },
     ja: {
         nav_archive: "📖 思考アーカイブ",
@@ -746,7 +755,8 @@ const Translations = {
         feed_coll_btn: "提案を投稿する",
         
         welcome_btn_connect: "プロジェクトフォルダを接続",
-        welcome_btn_demo: "デモモードで開始"
+        welcome_btn_demo: "デモモードで開始",
+        welcome_btn_start: "始める"
     },
     pt: {
         nav_archive: "📖 Arquivo de Pensamentos",
@@ -811,7 +821,8 @@ const Translations = {
         welcome_desc: "Para permitir que o aplicativo leia e salve seus pensamentos no library.json e library.md no seu computador, escolha a pasta de trabalho.",
         welcome_desc_native: "Para permitir que o aplicativo leia e salve seus pensamentos no library.json e library.md no seu telefone (na pasta Documentos/LifeFolder), conceda acesso ao sistema de arquivos.",
         welcome_btn_connect: "Conectar Pasta do Projeto",
-        welcome_btn_demo: "Iniciar em Modo de Demonstração"
+        welcome_btn_demo: "Iniciar em Modo de Demonstração",
+        welcome_btn_start: "Começar"
     },
     ko: {
         nav_archive: "📖 생각 아카이브",
@@ -876,7 +887,8 @@ const Translations = {
         welcome_desc: "앱이 컴퓨터의 library.json 및 library.md 파일에 생각을 직접 읽고 쓸 수 있도록 작업 폴더를 선택해주세요.",
         welcome_desc_native: "앱이 스마트폰의 library.json 및 library.md 파일(Documents/LifeFolder 폴더)에 직접 읽고 쓸 수 있도록 파일 시스템 접근 권한을 허용해주세요.",
         welcome_btn_connect: "프로젝트 폴더 연결",
-        welcome_btn_demo: "데모 모드로 시작"
+        welcome_btn_demo: "데мо 모드로 시작",
+        welcome_btn_start: "시작하기"
     },
     tr: {
         nav_archive: "📖 Düşünce Arşivi",
@@ -941,7 +953,8 @@ const Translations = {
         welcome_desc: "Uygulamanın düşüncelerinizi doğrudan bilgisayarınızdaki library.json ve library.md dosyalarına yazıp okuyabilmesi için lütfen çalışma klasörünüzü seçin.",
         welcome_desc_native: "Uygulamanın düşüncelerinizi doğrudan telefonunuzdaki library.json ve library.md dosyalarına (Belgeler/LifeFolder klasörüne) yazıp okuyabilmesi için lütfen dosya sistemi erişim izni verin.",
         welcome_btn_connect: "Proje Klasörünü Bağla",
-        welcome_btn_demo: "Demo Modunda Başlat"
+        welcome_btn_demo: "Demo Modunda Başlat",
+        welcome_btn_start: "Başla"
     },
     ar: {
         nav_archive: "📖 أرشيف الأفكار",
@@ -1006,7 +1019,8 @@ const Translations = {
         welcome_desc: "للسماح للتطبيق بقراءة وحفظ أفكارك مباشرة في library.json و library.md على جهاز الكمبيوتر الخاص بك، يرجى اختيار مجلد العمل الخاص بك.",
         welcome_desc_native: "للسماح للتطبيق بقراءة وحفظ أفكارك مباشرة في library.json و library.md على هاتفك (في مجلد Documents/LifeFolder)، يرجى منح صلاحية الوصول إلى نظام الملفات.",
         welcome_btn_connect: "توصيل مجلد المشروع",
-        welcome_btn_demo: "بدء في وضع التجربة"
+        welcome_btn_demo: "بدء في وضع التجربة",
+        welcome_btn_start: "ابدأ"
     },
     hi: {
         nav_archive: "📖 विचार पुरालेख",
@@ -1071,7 +1085,8 @@ const Translations = {
         welcome_desc: "ऐप को आपके विचारों को सीधे आपके कंप्यूटर पर library.json और library.md फ़ाइलों में पढ़ने और सहेजने की अनुमति देने के लिए, कृपया अपना कार्य फ़ोल्डर चुनें।",
         welcome_desc_native: "ऐप को आपके विचारों को सीधे आपके फ़ोन पर library.json और library.md फ़ाइलों में (Documents/LifeFolder फ़ोल्डर के अंदर) पढ़ने और सहेजने की अनुमति देने के लिए, कृपया फ़ाइल सिस्टम एक्सेस की अनुमति दें।",
         welcome_btn_connect: "प्रोजेक्ट फ़ोल्डर कनेक्ट करें",
-        welcome_btn_demo: "डेमो मोड में चलाएं"
+        welcome_btn_demo: "डेमो मोड में चलाएं",
+        welcome_btn_start: "शुरू करें"
     },
     vi: {
         nav_archive: "📖 Kho Lưu Trữ Ý Tưởng",
@@ -1136,7 +1151,8 @@ const Translations = {
         welcome_desc: "Để ứng dụng có thể đọc và lưu suy nghĩ trực tiếp vào tệp library.json và library.md trên máy tính của bạn, vui lòng chọn thư mục làm việc.",
         welcome_desc_native: "Để ứng dụng có thể đọc và lưu suy nghĩ trực tiếp vào tệp library.json và library.md trên điện thoại của bạn (trong thư mục Tài liệu/LifeFolder), vui lòng cấp quyền truy cập hệ thống tệp.",
         welcome_btn_connect: "Kết Nối Thư Mục Dự Án",
-        welcome_btn_demo: "Bắt đầu với Chế độ Demo"
+        welcome_btn_demo: "Bắt đầu với Chế độ Demo",
+        welcome_btn_start: "Bắt đầu"
     },
     th: {
         nav_archive: "📖 คลังความคิด",
@@ -1201,7 +1217,8 @@ const Translations = {
         welcome_desc: "หากต้องการให้แอปสามารถอ่านและบันทึกความคิดของคุณลงในไฟล์ library.json และ library.md บนคอมพิวเตอร์ของคุณโดยตรง โปรดเลือกโฟลเดอร์ทำงานของคุณ",
         welcome_desc_native: "หากต้องการให้แอปสามารถอ่านและบันทึกความคิดของคุณลงในไฟล์ library.json และ library.md บนโทรศัพท์ของคุณโดยตรง (ในโฟลเดอร์ Documents/LifeFolder) โปรดอนุญาตสิทธิ์เข้าถึงระบบไฟล์",
         welcome_btn_connect: "เชื่อมต่อโฟลเดอร์โครงการ",
-        welcome_btn_demo: "เริ่มต้นในโหมดสาธิต"
+        welcome_btn_demo: "เริ่มต้นในโหมดสาธิต",
+        welcome_btn_start: "เริ่มต้นใช้งาน"
     },
     nl: {
         nav_archive: "📖 Gedachtenarchief",
@@ -1266,7 +1283,8 @@ const Translations = {
         welcome_desc: "Selecteer je werkmap zodat de app je gedachten rechtstreeks kan lezen en opslaan in de bestanden library.json en library.md op je computer.",
         welcome_desc_native: "Geef toegang tot het bestandssysteem zodat de app je gedachten rechtstreeks kan lezen en opslaan in de bestanden library.json en library.md op je telefoon (in de map Documenten/LifeFolder).",
         welcome_btn_connect: "Verbind Projectmap",
-        welcome_btn_demo: "Starten in Demomodus"
+        welcome_btn_demo: "Starten in Demomodus",
+        welcome_btn_start: "Aan de slag"
     },
     sv: {
         nav_archive: "📖 Tankearkiv",
@@ -1331,7 +1349,8 @@ const Translations = {
         welcome_desc: "Välj din arbetsmapp för att låta appen läsa och spara dina tankar direkt till filerna library.json och library.md på din dator.",
         welcome_desc_native: "Ge tillgång till filsystemet så att appen kan läsa och spara dina tankar direkt till library.json och library.md på din telefon (i mappen Dokument/LifeFolder).",
         welcome_btn_connect: "Anslut projektmapp",
-        welcome_btn_demo: "Starta i demoläge"
+        welcome_btn_demo: "Starta i demoläge",
+        welcome_btn_start: "Kom igång"
     },
     cs: {
         nav_archive: "📖 Archiv Myšlenek",
@@ -1396,7 +1415,8 @@ const Translations = {
         welcome_desc: "Chcete-li aplikaci umožnit přímo číst a ukládat vaše myšlenky do souborů library.json a library.md na vašem počítači, vyberte svou pracovní složku.",
         welcome_desc_native: "Chcete-li aplikaci umožnit přímo číst a ukládat vaše myšlenky do souborů library.json a library.md na vašem telefonu (ve složce Dokumenty/LifeFolder), povolte přístup k souborovému systému.",
         welcome_btn_connect: "Připojit složku projektu",
-        welcome_btn_demo: "Spustit v demo režimu"
+        welcome_btn_demo: "Spustit v demo režimu",
+        welcome_btn_start: "Začít"
     }
 };
 
@@ -1433,6 +1453,10 @@ function translateUI(lang) {
     const langSelect = document.getElementById('lang-select');
     if (langSelect && langSelect.value !== lang) {
         langSelect.value = lang;
+    }
+    const welcomeLangSelect = document.getElementById('welcome-lang-select');
+    if (welcomeLangSelect && welcomeLangSelect.value !== lang) {
+        welcomeLangSelect.value = lang;
     }
 
     // Обновление остальных динамических элементов

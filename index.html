@@ -3,6 +3,11 @@
 <head>
     <script>
         window.onerror = function(message, source, lineno, colno, error) {
+            // Игнорируем кросс-доменные ошибки скриптов без деталей (вызываются расширениями браузера или CORS при локальном file:// запуске)
+            if (message === 'Script error.' && (!source || source === '')) {
+                console.warn('Игнорируем ошибку cross-origin скрипта без деталей:', message);
+                return;
+            }
             const errDiv = document.createElement('div');
             errDiv.style.position = 'fixed';
             errDiv.style.top = '0';
@@ -56,6 +61,7 @@
     <!-- ВЕРХНЯЯ ПАНЕЛЬ -->
     <header>
         <div class="header-container">
+            <button id="sidebar-toggle" class="burger-btn" onclick="toggleMobileSidebar()" aria-label="Toggle Navigation">☰</button>
             <div class="logo-section">
                 <span class="logo-icon">🌿</span>
                 <div>
@@ -349,7 +355,7 @@
 
                 <!-- Контент: Интерактивная Карта -->
                 <div id="feed-map-view" style="display: none; width: 100%;">
-                    <div class="garden-container" style="position: relative; width: 100%; height: 500px; background: rgba(5, 8, 22, 0.75); border: 1px solid var(--border-color); border-radius: 20px; overflow: hidden; box-shadow: inset 0 0 40px rgba(0,0,0,0.85); backdrop-filter: var(--glass-blur); display: flex; flex-direction: column;">
+                    <div id="world-map-container" class="garden-container" style="position: relative; width: 100%; background: rgba(5, 8, 22, 0.75); border: 1px solid var(--border-color); border-radius: 20px; overflow: hidden; box-shadow: inset 0 0 40px rgba(0,0,0,0.85); backdrop-filter: var(--glass-blur); display: flex; flex-direction: column;">
                         <!-- Сама интерактивная SVG/HTML карта -->
                         <div id="world-map-canvas-container" style="position: relative; flex-grow: 1; min-height: 0; background: radial-gradient(circle at center, #0a1128 0%, #030712 100%);">
                             <!-- Фоновая сетка координат -->
@@ -455,7 +461,6 @@
                         <div>
                             <label style="font-size: 0.8rem; color: var(--text-muted); margin-bottom: 0.5rem; display: block;" data-i18n="settings_lang_label">Язык интерфейса:</label>
                             <select id="lang-select" class="sandbox-select" style="padding: 0.5rem; font-size: 0.85rem; width: 100%; height: auto;" onchange="translateUI(this.value)">
-                                <option value="ru">🇷🇺 Русский (RU)</option>
                                 <option value="en">🇬🇧 English (EN)</option>
                                 <option value="uk">🇺🇦 Українська (UA)</option>
                                 <option value="es">🇪🇸 Español (ES)</option>
@@ -465,6 +470,7 @@
                                 <option value="pl">🇵🇱 Polski (PL)</option>
                                 <option value="zh">🇨🇳 中文 (ZH)</option>
                                 <option value="ja">🇯🇵 日本語 (JA)</option>
+                                <option value="ru">🇷🇺 Русский (RU)</option>
                                 <option value="pt">🇵🇹 Português (PT)</option>
                                 <option value="ko">🇰🇷 한국어 (KO)</option>
                                 <option value="tr">🇹🇷 Türkçe (TR)</option>
@@ -562,19 +568,49 @@
 
     <!-- МОДАЛЬНОЕ ОКНО ПРИВЕТСТВИЯ -->
     <div id="welcome-modal" class="modal">
-        <div class="modal-content">
+        <div class="modal-content" style="max-width: 420px;">
             <div class="modal-icon">📖</div>
             <h3 class="modal-title" data-i18n="welcome_title">Добро пожаловать в LifeFolder!</h3>
+            
+            <div style="margin: 1.25rem 0; width: 100%; text-align: left;">
+                <label style="font-size: 0.8rem; color: var(--text-muted); margin-bottom: 0.5rem; display: block;" data-i18n="settings_lang_label">Язык интерфейса:</label>
+                <select id="welcome-lang-select" class="sandbox-select" style="padding: 0.6rem; font-size: 0.95rem; width: 100%; height: auto;" onchange="translateUI(this.value)">
+                    <option value="en">🇬🇧 English (EN)</option>
+                    <option value="uk">🇺🇦 Українська (UA)</option>
+                    <option value="es">🇪🇸 Español (ES)</option>
+                    <option value="de">🇩🇪 Deutsch (DE)</option>
+                    <option value="fr">🇫🇷 Français (FR)</option>
+                    <option value="it">🇮🇹 Italiano (IT)</option>
+                    <option value="pl">🇵🇱 Polski (PL)</option>
+                    <option value="zh">🇨🇳 中文 (ZH)</option>
+                    <option value="ja">🇯🇵 日本語 (JA)</option>
+                    <option value="ru">🇷🇺 Русский (RU)</option>
+                    <option value="pt">🇵🇹 Português (PT)</option>
+                    <option value="ko">🇰🇷 한국어 (KO)</option>
+                    <option value="tr">🇹🇷 Türkçe (TR)</option>
+                    <option value="ar">🇸🇦 العربية (AR)</option>
+                    <option value="hi">🇮🇳 हिन्दी (HI)</option>
+                    <option value="vi">🇻🇳 Tiếng Việt (VI)</option>
+                    <option value="th">🇹🇭 ภาษาไทย (TH)</option>
+                    <option value="nl">🇳🇱 Nederlands (NL)</option>
+                    <option value="sv">🇸🇪 Svenska (SV)</option>
+                    <option value="cs">🇨🇿 Čeština (CS)</option>
+                </select>
+            </div>
+
             <p class="modal-text" id="welcome-desc-text" data-i18n="welcome_desc">
                 Чтобы приложение могло напрямую читать и сохранять ваши идеи в файлы <strong>library.json</strong> и <strong>library.md</strong> на вашем компьютере, выберите вашу рабочую папку.
             </p>
-            <p class="modal-text" style="font-size: 0.8rem; color: var(--accent-gold);">
+            <p id="welcome-subdesc-text" class="modal-text" style="font-size: 0.8rem; color: var(--accent-gold);">
                 * Если вы не хотите подключать папку сейчас, закройте это окно — данные будут сохраняться в локальное хранилище браузера (LocalStorage).
             </p>
-            <button class="modal-btn" onclick="initFolderConnection()" data-i18n="welcome_btn_connect">Подключить папку проекта</button>
-            <button class="modal-btn" style="background: rgba(255, 255, 255, 0.05); color: var(--text-main);" onclick="closeWelcomeModal()" data-i18n="welcome_btn_demo">Запустить в демо-режиме</button>
+            <button id="welcome-connect-btn" class="modal-btn" onclick="initFolderConnection()" data-i18n="welcome_btn_connect">Подключить папку проекта</button>
+            <button id="welcome-demo-btn" class="modal-btn" style="background: rgba(255, 255, 255, 0.05); color: var(--text-main);" onclick="closeWelcomeModal()" data-i18n="welcome_btn_demo">Запустить в демо-режиме</button>
         </div>
     </div>
+
+    <!-- Полупрозрачный задний фон для мобильного меню -->
+    <div id="sidebar-backdrop" class="sidebar-backdrop" onclick="toggleMobileSidebar(false)"></div>
 
     <!-- Подключение Capacitor для нативного моста на Android -->
     <script src="capacitor.js"></script>

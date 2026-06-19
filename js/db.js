@@ -16,6 +16,7 @@
         // Вспомогательные функции DB
         function closeWelcomeModal() {
             document.getElementById('welcome-modal').classList.remove('active');
+            localStorage.setItem('life_folder_welcomed', 'true');
         }
 
         // Проверка разрешений на Android

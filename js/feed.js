@@ -234,15 +234,31 @@ function renderWorldMap() {
         title.textContent = `${item.creator}: ${item.text.substring(0, 40)}... (📍 ${item.location})`;
         g.appendChild(title);
 
-        // Пульсирующее внешнее кольцо
+        // Пульсирующее внешнее кольцо (нативная SMIL-анимация)
         const pulse = document.createElementNS("http://www.w3.org/2000/svg", "circle");
         pulse.setAttribute("cx", item.x);
         pulse.setAttribute("cy", item.y);
-        pulse.setAttribute("r", "12");
+        pulse.setAttribute("r", "4");
         pulse.setAttribute("fill", "none");
         pulse.setAttribute("stroke", color);
         pulse.setAttribute("stroke-width", "1.5");
-        pulse.setAttribute("class", "map-pulse-ring");
+
+        const animRadius = document.createElementNS("http://www.w3.org/2000/svg", "animate");
+        animRadius.setAttribute("attributeName", "r");
+        animRadius.setAttribute("from", "4");
+        animRadius.setAttribute("to", "24");
+        animRadius.setAttribute("dur", "2.5s");
+        animRadius.setAttribute("repeatCount", "indefinite");
+        pulse.appendChild(animRadius);
+
+        const animOpacity = document.createElementNS("http://www.w3.org/2000/svg", "animate");
+        animOpacity.setAttribute("attributeName", "opacity");
+        animOpacity.setAttribute("from", "0.9");
+        animOpacity.setAttribute("to", "0");
+        animOpacity.setAttribute("dur", "2.5s");
+        animOpacity.setAttribute("repeatCount", "indefinite");
+        pulse.appendChild(animOpacity);
+
         g.appendChild(pulse);
 
         // Внешнее кольцо подсветки
