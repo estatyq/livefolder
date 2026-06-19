@@ -344,13 +344,41 @@
         window.toggleChecklistItem = toggleChecklistItem;
 
         // ДОБАВЛЕНИЕ МЫСЛИ
+        // Блокировка кнопок архива + индикатор на время асинхронной операции (ИИ/запись на диск).
+        // Эмодзи живёт вне <span data-i18n>, поэтому меняем только текст внутри спана и восстанавливаем его.
+        function setArchiveBusy(busy, which) {
+            const saveBtn = document.getElementById('save-thought-btn');
+            const askBtn = document.getElementById('ask-brain-btn');
+            [saveBtn, askBtn].forEach(b => {
+                if (!b) return;
+                b.disabled = busy;
+                b.style.opacity = busy ? '0.6' : '';
+                b.style.pointerEvents = busy ? 'none' : '';
+            });
+            const target = which === 'ask' ? askBtn : saveBtn;
+            if (!target) return;
+            const span = target.querySelector('span');
+            if (!span) return;
+            if (busy) {
+                if (!target.dataset.origLabel) target.dataset.origLabel = span.textContent;
+                span.textContent = which === 'ask' ? 'Думаю…' : 'Сохраняю…';
+            } else if (target.dataset.origLabel) {
+                span.textContent = target.dataset.origLabel;
+                delete target.dataset.origLabel;
+            }
+        }
+
         async function addThought() {
             const input = document.getElementById('thought-input');
             const text = input.value.trim();
             if (!text && !lastRecordedAudioData) return;
 
+            // Бэкап аудио: deleteArchiveAudioPreview() обнулит lastRecordedAudioData,
+            // поэтому фиксируем его до начала и применяем только при успехе.
+            const audioBackup = lastRecordedAudioData;
+
             let finalOutputText = text;
-            if (!finalOutputText && lastRecordedAudioData) {
+            if (!finalOutputText && audioBackup) {
                 finalOutputText = "🎙️ Голосовая заметка";
             }
 
@@ -372,35 +400,49 @@
                 finalOutputText = processedLines.join('\n');
             }
 
-            // Проверяем, включена ли авто-классификация
-            const aiCheck = document.getElementById('ai-classify-check');
-            let category = selectedCategoryVal;
-            if (aiCheck && aiCheck.checked) {
-                if (typeof classifyThought === 'function') {
+            setArchiveBusy(true, 'save');
+            let pushedId = null;
+            try {
+                // Проверяем, включена ли авто-классификация
+                const aiCheck = document.getElementById('ai-classify-check');
+                let category = selectedCategoryVal;
+                if (aiCheck && aiCheck.checked && typeof classifyThought === 'function') {
                     category = await classifyThought(finalOutputText);
                 }
-            }
 
-            const newThought = {
-                id: Date.now().toString(),
-                text: finalOutputText,
-                category: category,
-                createdAt: new Date().toISOString(),
-                status: (category === 'Проекты' || category === 'Идеи' || category === 'Проект' || category === 'Идея') ? 'growing' : 'active',
-                isPlan: isPlan
-            };
-            if (lastRecordedAudioData) {
-                newThought.audioData = lastRecordedAudioData;
-            }
+                const newThought = {
+                    id: Date.now().toString(),
+                    text: finalOutputText,
+                    category: category,
+                    createdAt: new Date().toISOString(),
+                    status: (category === 'Проекты' || category === 'Идеи' || category === 'Проект' || category === 'Идея') ? 'growing' : 'active',
+                    isPlan: isPlan
+                };
+                if (audioBackup) {
+                    newThought.audioData = audioBackup;
+                }
 
-            ideas.push(newThought);
-            input.value = "";
-            if (planCheck) planCheck.checked = false;
-            
-            deleteArchiveAudioPreview();
-            await saveToFilesystem();
-            renderIdeas();
-            updateSandboxSelector();
+                pushedId = newThought.id;
+                ideas.push(newThought);
+                // КРИТИЧНО: сохраняем ДО очистки поля. Если saveToFilesystem упадёт
+                // (например, QuotaExceededError в localStorage) — откатываем и не теряем текст.
+                await saveToFilesystem();
+
+                // Успех — теперь безопасно очищаем ввод
+                input.value = "";
+                if (planCheck) planCheck.checked = false;
+                deleteArchiveAudioPreview();
+                renderIdeas();
+                updateSandboxSelector();
+            } catch (err) {
+                console.error("Не удалось сохранить мысль:", err);
+                if (pushedId) ideas = ideas.filter(i => i.id !== pushedId);
+                if (typeof showToast === 'function') {
+                    showToast("⚠️ Не удалось сохранить. Текст остался в поле — попробуйте ещё раз.");
+                }
+            } finally {
+                setArchiveBusy(false, 'save');
+            }
         }
 
         function selectCategory(btn) {

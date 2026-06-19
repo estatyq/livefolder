@@ -976,13 +976,42 @@ document.getElementById('action-btn').addEventListener('click', () => {
         }
 
         async function askDigitalBrain() {
-            const input = document.getElementById('brain-question-input');
+            // Объединённый блок: вопрос берём из основного поля ввода мыслей
+            const input = document.getElementById('thought-input') || document.getElementById('brain-question-input');
             const answerPanel = document.getElementById('brain-answer-panel');
             if (!input || !answerPanel) return;
 
             const question = input.value.trim();
-            if (!question) return;
+            if (!question) {
+                if (typeof showToast === 'function') showToast("✍️ Сначала напишите вопрос в поле ввода");
+                return;
+            }
 
+            // Вопрос тоже сохраняется в архив (категория «Вопросы»).
+            // Поле очищаем только после успешной записи — не теряем текст при ошибке.
+            let qId = null;
+            try {
+                const qThought = {
+                    id: Date.now().toString(),
+                    text: question,
+                    category: "Вопросы",
+                    createdAt: new Date().toISOString(),
+                    status: 'active',
+                    isPlan: false,
+                    isQuestion: true
+                };
+                qId = qThought.id;
+                ideas.push(qThought);
+                await saveToFilesystem();
+                input.value = "";
+                if (typeof renderIdeas === 'function') renderIdeas();
+                if (typeof updateSandboxSelector === 'function') updateSandboxSelector();
+            } catch (e) {
+                console.error("Не удалось сохранить вопрос:", e);
+                if (qId) ideas = ideas.filter(i => i.id !== qId);
+            }
+
+            if (typeof setArchiveBusy === 'function') setArchiveBusy(true, 'ask');
             try { SoundSynth.playCharge(); } catch(e) {}
             answerPanel.innerHTML = `<span style="color: var(--text-muted);">🧠 ИИ-Мозг: Сканирую 8 папок цифрового мозга...</span>`;
             answerPanel.style.display = "block";
@@ -1000,6 +1029,7 @@ document.getElementById('action-btn').addEventListener('click', () => {
             };
 
             ideas.forEach(idea => {
+                if (idea.isQuestion) return; // сохранённые вопросы не входят в базу знаний
                 let cat = idea.category || "Идеи";
                 if (cat === "Идея") cat = "Идеи";
                 else if (cat === "Проект") cat = "Проекты";
@@ -1036,6 +1066,8 @@ ${context}
                 } catch(err) {
                     console.error("Gemini Q&A failed:", err);
                     answerPanel.innerHTML = `<span style="color: #ef4444;">⚠️ Ошибка ИИ-запроса: ${err.message}</span>`;
+                } finally {
+                    if (typeof setArchiveBusy === 'function') setArchiveBusy(false, 'ask');
                 }
             } else {
                 // Offline Matcher fallback
@@ -1082,6 +1114,7 @@ ${context}
                     } else {
                         answerPanel.innerHTML = `<strong>Оффлайн-поиск:</strong> совпадений по ключевым словам не найдено. Пожалуйста, подключите API-ключ Gemini или перейдите в режим Подписки для семантического ИИ-ответа.`;
                     }
+                    if (typeof setArchiveBusy === 'function') setArchiveBusy(false, 'ask');
                 }, 800);
             }
         }

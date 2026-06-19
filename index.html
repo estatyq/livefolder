@@ -136,11 +136,11 @@
                         <button class="action-icon-btn delete" onclick="deleteArchiveAudioPreview()" title="Удалить запись">🗑️</button>
                     </div>
                     
-                    <div class="quick-add-controls">
+                    <div class="quick-add-controls" style="flex-direction: column; align-items: stretch; gap: 0.85rem;">
                         <div class="category-select-group" id="quick-add-categories" style="display: flex; flex-wrap: wrap; gap: 0.5rem;">
                             <!-- Будет отрендерено динамически -->
                         </div>
-                        <div style="display: flex; align-items: center; gap: 1rem; flex-wrap: wrap;">
+                        <div style="display: flex; align-items: center; gap: 1.25rem; flex-wrap: wrap;">
                             <label style="font-size: 0.75rem; color: var(--text-muted); display: flex; align-items: center; gap: 0.4rem; cursor: pointer; user-select: none;">
                                 <input type="checkbox" id="ai-classify-check" checked>
                                 🧠 <span data-i18n="ai_sort_label">ИИ-сортировка</span>
@@ -149,21 +149,15 @@
                                 <input type="checkbox" id="plan-mode-check">
                                 📋 <span data-i18n="plan_mode_label">План / Список</span>
                             </label>
-                            <button class="submit-btn" onclick="addThought()" data-i18n="save_btn">Сохранить в папку</button>
+                            <span style="margin-left: auto; font-size: 0.72rem; color: var(--text-muted); white-space: nowrap;" data-i18n="ai_sort_hint">Спроси мозг — вопрос тоже сохранится</span>
+                        </div>
+                        <div style="display: flex; gap: 0.75rem; flex-wrap: wrap;">
+                            <button id="ask-brain-btn" class="submit-btn" onclick="askDigitalBrain()" style="flex: 1 1 200px; margin: 0; background: rgba(139, 92, 246, 0.12); border: 1px solid rgba(139, 92, 246, 0.45); color: #c084fc;">🧠 <span data-i18n="ask_brain_btn">Спросить мозг</span></button>
+                            <button id="save-thought-btn" class="submit-btn" onclick="addThought()" style="flex: 2 1 280px; margin: 0;">💾 <span data-i18n="save_btn">Сохранить в папку</span></button>
                         </div>
                     </div>
-                </div>
 
-                <!-- ПАНЕЛЬ: ИИ СЕМАНТИЧЕСКИЙ ПОИСК / ВОПРОСЫ К МОЗГУ -->
-                <div class="quick-add-panel" style="margin-bottom: 2rem; border-color: rgba(139, 92, 246, 0.3); background: rgba(139, 92, 246, 0.03);">
-                    <div class="quick-add-header">
-                        <span class="quick-add-title" style="color: var(--accent-purple); display: flex; align-items: center; gap: 0.4rem;">🧠 Спросить Цифровой Мозг</span>
-                        <span style="font-size: 0.8rem; color: var(--text-muted);">ИИ проанализирует папки знаний и ответит на ваш вопрос</span>
-                    </div>
-                    <div style="display: flex; gap: 0.75rem; margin-top: 0.5rem; width: 100%;">
-                        <input type="text" id="brain-question-input" class="search-input" placeholder="например: Какие навыки у меня есть? или Что сделано по Florasphere?" style="flex-grow: 1; font-size: 0.85rem; padding: 0.6rem 1rem; margin: 0; background: rgba(0,0,0,0.2);" onkeydown="if(event.key === 'Enter') askDigitalBrain()">
-                        <button class="submit-btn" onclick="askDigitalBrain()" style="margin: 0; padding: 0.6rem 1.5rem; white-space: nowrap;">Спросить</button>
-                    </div>
+                    <!-- Ответ Цифрового Мозга (ИИ по папкам знаний) -->
                     <div id="brain-answer-panel" style="display: none; margin-top: 1rem; padding: 1rem; background: rgba(0,0,0,0.3); border-left: 3px solid var(--accent-purple); border-radius: 0 12px 12px 0; font-size: 0.85rem; line-height: 1.5; color: var(--text-main); position: relative; max-height: 250px; overflow-y: auto;">
                         <!-- Ответ ИИ -->
                     </div>

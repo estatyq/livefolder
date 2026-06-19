@@ -56,6 +56,8 @@ const Translations = {
         
         input_placeholder: "Запишите вашу идею, мысль, инсайт или воспоминание здесь... (Зажмите Ctrl+Enter для сохранения, или используйте кнопку Aura Voice 🎙️)",
         save_btn: "Сохранить в Цифровой Мозг",
+        ask_brain_btn: "Спросить мозг",
+        ai_sort_hint: "Спроси мозг — вопрос тоже сохранится",
         ai_sort_label: "ИИ-сортировка по папкам",
         
         settings_title: "Настройки приложения",
@@ -187,6 +189,8 @@ const Translations = {
         
         input_placeholder: "Write your idea, thought, insight, or memory here... (Press Ctrl+Enter to save, or use the Aura Voice button 🎙️)",
         save_btn: "Save to Digital Brain",
+        ask_brain_btn: "Ask the brain",
+        ai_sort_hint: "Ask the brain — your question is saved too",
         ai_sort_label: "AI Auto-Sort to folders",
         
         settings_title: "App Settings",
@@ -295,6 +299,8 @@ const Translations = {
         
         input_placeholder: "Запишіть вашу ідею, думку, інсайт або спогад тут... (Затисніть Ctrl+Enter для збереження, або використовуйте кнопку Aura Voice 🎙️)",
         save_btn: "Зберегти в Цифровий Мозок",
+        ask_brain_btn: "Запитати мозок",
+        ai_sort_hint: "Запитай мозок — питання теж збережеться",
         ai_sort_label: "ШІ-сортування по папках",
         
         settings_title: "Налаштування додатку",
