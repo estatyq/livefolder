@@ -1170,10 +1170,13 @@
 
                         <!-- Резервное копирование -->
                         <div style="border-top: 1px dashed var(--border-color); padding-top: 1rem; margin-top: 0.5rem; display: flex; flex-direction: column; gap: 0.75rem;">
-                            <h4 style="font-size: 0.85rem; color: var(--text-main); font-weight: 600; margin: 0;" data-i18n="settings_backup_title">Резервное копирование</h4>
-                            <div style="display: flex; gap: 0.75rem; width: 100%;">
-                                <button class="filter-btn" style="flex: 1; padding: 0.5rem; font-size: 0.8rem; border-color: rgba(16, 185, 129, 0.4); background: rgba(16, 185, 129, 0.05); color: #34d399; cursor: pointer;" onclick="exportDatabase()" data-i18n="settings_backup_export">📥 Экспорт БД</button>
-                                <button class="filter-btn" style="flex: 1; padding: 0.5rem; font-size: 0.8rem; border-color: rgba(139, 92, 246, 0.4); background: rgba(139, 92, 246, 0.05); color: #c084fc; cursor: pointer;" onclick="triggerDatabaseImport()" data-i18n="settings_backup_import">📤 Импорт БД</button>
+                            <h4 style="font-size: 0.85rem; color: var(--text-main); font-weight: 600; margin: 0;" data-i18n="settings_backup_title">Мои данные и резервная копия</h4>
+                            <p style="font-size: 0.75rem; color: var(--text-muted); line-height: 1.4; margin: 0;" data-i18n="settings_backup_desc">
+                                Все ваши мысли хранятся локально на этом устройстве — без аккаунтов и серверов. Чтобы не потерять данные или перенести их на другое устройство, сохраните их в файл и при необходимости загрузите обратно.
+                            </p>
+                            <div style="display: flex; gap: 0.75rem; width: 100%; flex-wrap: wrap;">
+                                <button class="filter-btn" style="flex: 1; min-width: 150px; padding: 0.5rem; font-size: 0.8rem; border-color: rgba(16, 185, 129, 0.4); background: rgba(16, 185, 129, 0.05); color: #34d399; cursor: pointer;" onclick="exportDatabase()" data-i18n="settings_backup_export">💾 Сохранить всё в файл</button>
+                                <button class="filter-btn" style="flex: 1; min-width: 150px; padding: 0.5rem; font-size: 0.8rem; border-color: rgba(139, 92, 246, 0.4); background: rgba(139, 92, 246, 0.05); color: #c084fc; cursor: pointer;" onclick="triggerDatabaseImport()" data-i18n="settings_backup_import">📂 Загрузить из файла</button>
                             </div>
                         </div>
                     </div>
