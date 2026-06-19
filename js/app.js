@@ -2,6 +2,18 @@
 
         // ИНИЦИАЛИЗАЦИЯ
         window.addEventListener('DOMContentLoaded', () => {
+            // Загрузка локализации
+            let userLang = localStorage.getItem('life_folder_lang');
+            if (!userLang) {
+                const sysLang = navigator.language || navigator.userLanguage || 'ru';
+                const matched = ['ru', 'en', 'uk', 'es', 'de', 'fr', 'it', 'pl', 'zh', 'ja', 'pt', 'ko', 'tr', 'ar', 'hi', 'vi', 'th', 'nl', 'sv', 'cs'].find(l => sysLang.startsWith(l));
+                userLang = matched || 'ru';
+                if (sysLang.startsWith('ua') || sysLang.startsWith('uk')) userLang = 'uk';
+            }
+            const langSelect = document.getElementById('lang-select');
+            if (langSelect) langSelect.value = userLang;
+            translateUI(userLang);
+
             // Загрузка темы оформления
             const savedTheme = localStorage.getItem('life_folder_theme') || 'default';
             applyTheme(savedTheme);
@@ -176,7 +188,7 @@
                 card.innerHTML = `
                     <div class="thought-meta">
                         <div class="meta-left">
-                            <span class="cat-tag" data-cat="${ideaCat}">${emoji} ${idea.category}</span>
+                            <span class="cat-tag" data-cat="${ideaCat}">${emoji} ${getLocalizedCategoryName(idea.category)}</span>
                             <span class="date-badge">${dateStr}</span>
                         </div>
                         <div class="card-actions" style="display: flex; gap: 0.4rem; align-items: center;">

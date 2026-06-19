@@ -199,16 +199,16 @@
             if (connected) {
                 dot.classList.add('connected');
                 if (isNative) {
-                    text.innerText = "📱 Мобильное приложение: Документы/LifeFolder";
+                    text.innerText = _t('status_native_connected');
                 } else {
-                    text.innerText = "📂 Папка Жизни подключена к диску";
+                    text.innerText = _t('status_web_connected');
                 }
             } else {
                 dot.classList.remove('connected');
                 if (isNative) {
-                    text.innerText = "💾 Локальный режим (Ошибка доступа к файлам)";
+                    text.innerText = _t('status_native_disconnected');
                 } else {
-                    text.innerText = "💾 Локальный демо-режим (Кликните для выбора папки)";
+                    text.innerText = _t('status_web_disconnected');
                 }
             }
         }
