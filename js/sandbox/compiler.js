@@ -687,8 +687,8 @@ async function runPlanningCodeGeneration() {
         
         const filesObj = JSON.parse(responseText);
         idea.projectFiles = filesObj;
-        saveToFilesystem();
-        
+        await saveToFilesystem();
+
         addTerminalLine("[SYSTEM] Код успешно сгенерирован и разложен по файлам!", "system");
         
         // Вернемся в чат-режим и запустим сборку
@@ -701,7 +701,7 @@ async function runPlanningCodeGeneration() {
         console.error(e);
         addTerminalLine("[ERROR] Не удалось распарсить JSON-код модели. Запуск оффлайн-версии...", "error");
         idea.projectFiles = getDefaultProjectFiles(idea.text);
-        saveToFilesystem();
+        await saveToFilesystem();
         switchSandboxMode('chat');
         loadProjectFiles();
         saveAndRunCode();
@@ -737,8 +737,8 @@ async function applyRevisionPrompt() {
         
         const filesObj = JSON.parse(responseText);
         idea.projectFiles = filesObj;
-        saveToFilesystem();
-        
+        await saveToFilesystem();
+
         addTerminalLine(`[SYSTEM] ИИ успешно обновил файлы проекта!`, "system");
         
         input.value = "";
@@ -960,8 +960,8 @@ async function compileMultipleIdeas() {
     };
     
     ideas.push(newThought);
-    saveToFilesystem();
-    
+    await saveToFilesystem();
+
     // Переключим selector на новую мысль
     currentSandboxProjectId = newThought.id;
     updateSandboxSelector();
