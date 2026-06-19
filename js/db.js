@@ -12,6 +12,7 @@
         let currentFilterCategory = "Все";
         let selectedColliderIds = [];
         let geminiApiKey = "";
+        let apiProxyUrl = "";
         let referencesContext = "";
         
         // Определение нативного мобильного окружения Capacitor (Android/iOS)

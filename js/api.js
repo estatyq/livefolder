@@ -200,6 +200,13 @@
                 const subModel = document.getElementById('sub-model-select').value;
                 subscriptionModel = subModel;
                 localStorage.setItem('subscription_model', subModel);
+                
+                const proxyUrlInput = document.getElementById('api-proxy-url-input');
+                if (proxyUrlInput) {
+                    const proxyUrl = proxyUrlInput.value.trim();
+                    localStorage.setItem('api_proxy_url', proxyUrl);
+                    apiProxyUrl = proxyUrl;
+                }
             }
             
             const searchCheck = document.getElementById('search-enable-check');
@@ -542,6 +549,37 @@ document.getElementById('action-btn').addEventListener('click', () => {
                     modelToUse = "gemini-3.5-flash";
                 }
                 promptText = systemPrefix + promptText;
+
+                try {
+                    const host = typeof apiProxyUrl !== 'undefined' ? apiProxyUrl : '';
+                    const url = (host && host.startsWith('http') ? host : window.location.origin) + '/api/ai';
+                    
+                    const response = await fetch(url, {
+                        method: "POST",
+                        headers: {
+                            "Content-Type": "application/json"
+                        },
+                        body: JSON.stringify({
+                            prompt: promptText,
+                            model: modelToUse,
+                            useSearch: localStorage.getItem('gemini_use_search') === 'true'
+                        })
+                    });
+
+                    if (!response.ok) {
+                        const errText = await response.text();
+                        throw new Error(`Subscription API error: ${response.status} - ${errText}`);
+                    }
+
+                    const data = await response.json();
+                    if (data.error) {
+                        throw new Error(data.error);
+                    }
+                    return data.text;
+                } catch (e) {
+                    console.error("Subscription API call failed, falling back to simulation:", e);
+                    return simulateAiResponse(promptText);
+                }
             }
             
             if (!keyToUse) {
