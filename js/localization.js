@@ -7,6 +7,7 @@ const Translations = {
         nav_collider: "⚛️ Коллайдер",
         nav_sandbox: "🛠️ Магический Кодер",
         nav_feed: "🌐 Мастерская Мира",
+        nav_messages: "💬 Сообщения",
         nav_settings: "⚙️ Настройки",
         
         logo_title: "LiveFolder",
@@ -109,6 +110,7 @@ const Translations = {
         nav_collider: "⚛️ Collider",
         nav_sandbox: "🛠️ Magic Coder",
         nav_feed: "🌐 World Workshop",
+        nav_messages: "💬 Messages",
         nav_settings: "⚙️ Settings",
         
         logo_title: "LiveFolder",
@@ -211,6 +213,7 @@ const Translations = {
         nav_collider: "⚛️ Колайдер",
         nav_sandbox: "🛠️ Магічний Кодер",
         nav_feed: "🌐 Майстерня Світу",
+        nav_messages: "💬 Повідомлення",
         nav_settings: "⚙️ Налаштування",
         
         logo_title: "LiveFolder",
@@ -310,6 +313,7 @@ const Translations = {
         nav_collider: "⚛️ Colisionador",
         nav_sandbox: "🛠️ Codificador Mágico",
         nav_feed: "🌐 Taller del Mundo",
+        nav_messages: "💬 Mensajes",
         nav_settings: "⚙️ Ajustes",
         
         logo_title: "LiveFolder",
@@ -386,6 +390,7 @@ const Translations = {
         nav_collider: "⚛️ Kollider",
         nav_sandbox: "🛠️ Magischer Coder",
         nav_feed: "🌐 Weltwerkstatt",
+        nav_messages: "💬 Nachrichten",
         nav_settings: "⚙️ Einstellungen",
         
         logo_title: "LiveFolder",
@@ -462,6 +467,7 @@ const Translations = {
         nav_collider: "⚛️ Collisionneur",
         nav_sandbox: "🛠️ Codeur Magique",
         nav_feed: "🌐 Atelier du Monde",
+        nav_messages: "💬 Messages",
         nav_settings: "⚙️ Paramètres",
         
         logo_title: "LiveFolder",
@@ -538,6 +544,7 @@ const Translations = {
         nav_collider: "⚛️ Collisore",
         nav_sandbox: "🛠️ Codificatore Magico",
         nav_feed: "🌐 Officina del Mondo",
+        nav_messages: "💬 Messaggi",
         nav_settings: "⚙️ Impostazioni",
         
         logo_title: "LiveFolder",
@@ -614,6 +621,7 @@ const Translations = {
         nav_collider: "⚛️ Zderzacz",
         nav_sandbox: "🛠️ Magiczny Kodera",
         nav_feed: "🌐 Warsztat Świata",
+        nav_messages: "💬 Wiadomości",
         nav_settings: "⚙️ Ustawienia",
         
         logo_title: "LiveFolder",
@@ -690,6 +698,7 @@ const Translations = {
         nav_collider: "⚛️ 对撞机",
         nav_sandbox: "🛠️ 魔法编码器",
         nav_feed: "🌐 世界工坊",
+        nav_messages: "💬 消息",
         nav_settings: "⚙️ 系统设置",
         
         logo_title: "LiveFolder",
@@ -766,6 +775,7 @@ const Translations = {
         nav_collider: "⚛️ 衝突器",
         nav_sandbox: "🛠️ 魔法コーダー",
         nav_feed: "🌐 世界の工房",
+        nav_messages: "💬 メッセージ",
         nav_settings: "⚙️ 設定",
         
         logo_title: "LiveFolder",

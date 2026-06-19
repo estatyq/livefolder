@@ -85,6 +85,18 @@ function showToast(msg) {
     }, 3000);
 }
 
+// Открыть «Мастерскую Мира» (всегда стартует с Ленты, чтобы не залипать в чатах)
+function openFeed(btn) {
+    switchTab('feed', btn);
+    changeFeedView('list', document.getElementById('btn-feed-list'));
+}
+
+// Открыть «Сообщения» как отдельный пункт меню (мессенджер внутри вкладки фида)
+function openMessages(btn) {
+    switchTab('feed', btn);
+    changeFeedView('chats', null);
+}
+
 function changeFeedView(view, btn) {
     try { SoundSynth.playClick(); } catch(e) {}
     currentFeedView = view;
@@ -121,6 +133,10 @@ function changeFeedView(view, btn) {
     if (mapView) mapView.style.display = view === 'map' ? 'block' : 'none';
     if (collabView) collabView.style.display = view === 'collab' ? 'block' : 'none';
     if (chatsView) chatsView.style.display = view === 'chats' ? 'block' : 'none';
+
+    // В режиме «Сообщения» прячем переключатель видов фида — мессенджер на весь экран
+    const modesBar = document.getElementById('feed-modes-bar');
+    if (modesBar) modesBar.style.display = (view === 'chats') ? 'none' : 'flex';
 
     // Скрыть popup карты при переключении вида
     const popup = document.getElementById('map-card-popup');
@@ -292,8 +308,8 @@ function createFeedCard(item, isSpam = false) {
                 <button class="filter-btn" style="padding: 2px 8px; font-size: 0.7rem; color: #f43f5e; border-color: rgba(244, 63, 94, 0.3); background: rgba(244, 63, 94, 0.05); cursor: pointer;" onclick="likeFeedIdea('${item.id}')">❤️ ${item.likes || 0}</button>
                 <button class="filter-btn" style="padding: 2px 8px; font-size: 0.7rem; color: #f87171; border-color: rgba(239, 68, 68, 0.3); background: rgba(239, 68, 68, 0.05); cursor: pointer;" onclick="dislikeFeedIdea('${item.id}')">👎 Дизлайк</button>
                 <button class="filter-btn" style="padding: 2px 8px; font-size: 0.7rem; color: #3b82f6; border-color: rgba(59, 130, 246, 0.3); background: rgba(59, 130, 246, 0.05); cursor: pointer;" onclick="forkIdea('${item.id}')">📥 Fork</button>
-                <button class="filter-btn" style="padding: 2px 8px; font-size: 0.7rem; color: #10b981; border-color: rgba(16, 185, 129, 0.3); background: rgba(16, 185, 129, 0.05); cursor: pointer;" onclick="startChatWithAuthor('${item.creator}', '${item.category || 'Идеи'}')">✉️ Личка</button>
-                <button class="filter-btn" style="padding: 2px 8px; font-size: 0.7rem; color: #34d399; border-color: rgba(52, 211, 153, 0.3); background: rgba(52, 211, 153, 0.05); cursor: pointer;" onclick="openProjectChannel('${item.text.replace(/'/g, "\\'")}', '${item.creator.replace(/'/g, "\\'")}')">💬 Канал</button>
+                <button class="filter-btn" style="padding: 2px 8px; font-size: 0.7rem; color: #10b981; border-color: rgba(16, 185, 129, 0.3); background: rgba(16, 185, 129, 0.05); cursor: pointer;" onclick="startChatWithAuthor('${escAttr(item.creator)}', '${escAttr(item.category || 'Идеи')}')">✉️ Личка</button>
+                <button class="filter-btn" style="padding: 2px 8px; font-size: 0.7rem; color: #34d399; border-color: rgba(52, 211, 153, 0.3); background: rgba(52, 211, 153, 0.05); cursor: pointer;" onclick="openProjectChannel('${escAttr(item.text)}', '${escAttr(item.creator)}')">💬 Канал</button>
                 <button id="btn-comments-count-${item.id}" class="filter-btn" style="padding: 2px 8px; font-size: 0.7rem; color: #a78bfa; border-color: rgba(139, 92, 246, 0.3); background: rgba(139, 92, 246, 0.05); cursor: pointer;" onclick="toggleComments('${item.id}')">💬 Комментарии (${item.comments ? item.comments.length : 0})</button>
             </div>
         </div>
@@ -485,7 +501,7 @@ function renderCollaborations() {
                     </div>
                     <div class="collab-footer" style="display: flex; gap: 0.5rem; justify-content: flex-end; align-items: center;">
                         <span style="font-size: 0.75rem; color: var(--text-muted); margin-right: auto;">Условия: Доля в стартапе</span>
-                        <button class="collab-apply-btn" style="background: rgba(139, 92, 246, 0.15); border-color: rgba(139, 92, 246, 0.4); color: #a78bfa;" onclick="startChatWithAuthor('${item.creator}', 'Соавторство')">✉️ Чат</button>
+                        <button class="collab-apply-btn" style="background: rgba(139, 92, 246, 0.15); border-color: rgba(139, 92, 246, 0.4); color: #a78bfa;" onclick="startChatWithAuthor('${escAttr(item.creator)}', 'Соавторство')">✉️ Чат</button>
                         <button class="collab-apply-btn" onclick="applyForCollab('${item.id}', '${collab.id}')">Вступить в команду</button>
                     </div>
                 `;
@@ -513,7 +529,7 @@ function renderCollaborations() {
                     </div>
                     <div class="collab-footer" style="display: flex; gap: 0.5rem; justify-content: flex-end; align-items: center;">
                         <div class="budget-badge" style="margin-right: auto;">💰 $${order.budget} USD</div>
-                        <button class="collab-apply-btn btn-order" style="background: rgba(139, 92, 246, 0.15); border-color: rgba(139, 92, 246, 0.4); color: #a78bfa;" onclick="startChatWithAuthor('${item.creator}', 'Заказ')">✉️ Чат</button>
+                        <button class="collab-apply-btn btn-order" style="background: rgba(139, 92, 246, 0.15); border-color: rgba(139, 92, 246, 0.4); color: #a78bfa;" onclick="startChatWithAuthor('${escAttr(item.creator)}', 'Заказ')">✉️ Чат</button>
                         <button class="collab-apply-btn btn-order" ${isClosed ? 'disabled style="background: rgba(255,255,255,0.05); color: var(--text-muted); border-color: transparent;"' : ''} onclick="executeOrderContract('${item.id}', '${order.id}')">
                             ${isClosed ? '🔒 Выполнен' : '⚡ Взять заказ'}
                         </button>
@@ -1011,7 +1027,7 @@ function renderChatMessages() {
                 bubble.innerHTML = `
                     <div style="font-size: 0.75rem; opacity: 0.8; margin-bottom: 0.35rem; display: flex; align-items: center; gap: 0.25rem;">🎤 Голосовое сообщение (ИИ)</div>
                     <div style="display: flex; align-items: center; gap: 0.5rem; margin-bottom: 0.25rem;">
-                        <button class="filter-btn" style="padding: 4px 10px; font-size: 0.75rem; color: var(--accent-purple); border-color: rgba(139,92,246,0.4); background: rgba(139, 92, 246, 0.05);" onclick="playTtsMessage(this, '${escapeHTML(msg.text).replace(/'/g, "\\'")}')">▶️ Слушать</button>
+                        <button class="filter-btn" style="padding: 4px 10px; font-size: 0.75rem; color: var(--accent-purple); border-color: rgba(139,92,246,0.4); background: rgba(139, 92, 246, 0.05);" onclick="playTtsMessage(this, '${escAttr(msg.text)}')">▶️ Слушать</button>
                         <span style="font-size: 0.65rem; color: var(--text-muted);">0:05</span>
                     </div>
                     <button class="chat-transcribe-btn" onclick="toggleTranscription(this)">[A] Текст</button>
@@ -1544,9 +1560,25 @@ function addComment(id) {
 
 function escapeHTML(str) {
     if (!str) return "";
-    return str.replace(/[&<>'"]/g, 
+    return str.replace(/[&<>'"]/g,
         tag => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', "'": '&#39;', '"': '&quot;' }[tag] || tag)
     );
+}
+
+// Безопасная подстановка строки в inline-обработчик onclick="fn('VALUE')":
+// сначала экранируем как JS-строку (бэкслеш, кавычка, перевод строки),
+// затем как значение HTML-атрибута (& " < >). Защищает от поломки кавычками/переносами.
+function escAttr(str) {
+    if (str === null || str === undefined) return "";
+    return String(str)
+        .replace(/\\/g, '\\\\')
+        .replace(/'/g, "\\'")
+        .replace(/\r/g, '')
+        .replace(/\n/g, '\\n')
+        .replace(/&/g, '&amp;')
+        .replace(/"/g, '&quot;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;');
 }
 
 // --- ГОЛОСОВЫЕ ФУНКЦИИ (ДИКТОВКА, ТРАНСКРИПЦИЯ, TTS) ---

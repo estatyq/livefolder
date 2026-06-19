@@ -136,11 +136,11 @@ const MODELS_CONFIG = {
         inputPrice: 2.00 / 1000000,
         outputPrice: 10.00 / 1000000
     },
-    'claude-5-fable': {
+    'opus-4.8': {
         provider: 'anthropic',
-        physicalId: 'claude-3-5-sonnet-latest',
-        inputPrice: 3.00 / 1000000,
-        outputPrice: 15.00 / 1000000
+        physicalId: 'claude-opus-4-8',
+        inputPrice: 5.00 / 1000000,
+        outputPrice: 25.00 / 1000000
     }
 };
 
@@ -360,12 +360,15 @@ const server = http.createServer((req, res) => {
                 // Routing logic in Auto-Mode
                 if (requestedModel === 'auto') {
                     const promptLower = prompt.toLowerCase();
-                    if (promptLower.match(/верстка|стили|дизайн|прототип|html|css/)) {
-                        requestedModel = (plan === 'free' || plan === 'pro') ? 'gemini-3.5-flash' : 'gemini-3.5-pro';
-                    } else if (promptLower.match(/дайджест|новости|совет|тренд/)) {
+                    if (promptLower.match(/верстка|стили|дизайн|прототип|html|css|код|кодер/)) {
+                        // Магический Кодер / фронтенд — Gemini (free/pro), Opus 4.8 (max/ultra)
+                        requestedModel = (plan === 'free') ? 'gemini-3.5-flash' : ((plan === 'pro') ? 'gemini-3.5-pro' : 'opus-4.8');
+                    } else if (promptLower.match(/дайджест|новости|совет|тренд|коллайдер|синтез|креатив/)) {
+                        // Новости и креатив (Коллайдер) — сильная сторона Grok
                         requestedModel = (plan === 'free') ? 'gemini-3.5-flash' : ((plan === 'pro') ? 'grok-4.1-fast' : 'grok-4.3');
-                    } else if (promptLower.match(/вопрос|цифровой мозг|коллайдер|дебаты|анализ/)) {
-                        requestedModel = (plan === 'free') ? 'gemini-3.5-flash' : ((plan === 'pro') ? 'gemini-3.5-pro' : 'claude-5-fable');
+                    } else if (promptLower.match(/вопрос|цифровой мозг|дебаты|анализ/)) {
+                        // Глубокий анализ Цифрового Мозга — Opus 4.8 для max/ultra
+                        requestedModel = (plan === 'free') ? 'gemini-3.5-flash' : ((plan === 'pro') ? 'gemini-3.5-pro' : 'opus-4.8');
                     } else {
                         requestedModel = (plan === 'free') ? 'gemini-3.5-flash' : 'gemini-3.5-pro';
                     }
@@ -375,8 +378,8 @@ const server = http.createServer((req, res) => {
                 const planAllowedModels = {
                     'free': ['gemini-3.5-flash'],
                     'pro': ['gemini-3.5-flash', 'gemini-3.5-pro', 'grok-4.1-fast'],
-                    'max': ['gemini-3.5-flash', 'gemini-3.5-pro', 'gpt-5-5', 'grok-4.1-fast', 'grok-4.3', 'claude-5-fable'],
-                    'ultra': ['gemini-3.5-flash', 'gemini-3.5-pro', 'gpt-5-5', 'grok-4.1-fast', 'grok-4.3', 'claude-5-fable']
+                    'max': ['gemini-3.5-flash', 'gemini-3.5-pro', 'gpt-5-5', 'grok-4.1-fast', 'grok-4.3', 'opus-4.8'],
+                    'ultra': ['gemini-3.5-flash', 'gemini-3.5-pro', 'gpt-5-5', 'grok-4.1-fast', 'grok-4.3', 'opus-4.8']
                 };
 
                 const allowed = planAllowedModels[plan] || [];

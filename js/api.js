@@ -89,8 +89,8 @@
             const planAllowedModels = {
                 'free': ['auto', 'gemini-3.5-flash'],
                 'pro': ['auto', 'gemini-3.5-flash', 'gemini-3.5-pro', 'grok-4.1-fast'],
-                'max': ['auto', 'gemini-3.5-flash', 'gemini-3.5-pro', 'gpt-5-5', 'grok-4.1-fast', 'grok-4.3', 'claude-5-fable'],
-                'ultra': ['auto', 'gemini-3.5-flash', 'gemini-3.5-pro', 'gpt-5-5', 'grok-4.1-fast', 'grok-4.3', 'claude-5-fable']
+                'max': ['auto', 'gemini-3.5-flash', 'gemini-3.5-pro', 'gpt-5-5', 'grok-4.1-fast', 'grok-4.3', 'opus-4.8'],
+                'ultra': ['auto', 'gemini-3.5-flash', 'gemini-3.5-pro', 'gpt-5-5', 'grok-4.1-fast', 'grok-4.3', 'opus-4.8']
             };
 
             const allowed = planAllowedModels[plan] || ['auto', 'gemini-3.5-flash'];
@@ -396,10 +396,10 @@
                 });
 
                 let modelName = "Auto-Mode";
-                if (subscriptionModel === 'claude-5-fable') modelName = "Claude Fable 5";
+                if (subscriptionModel === 'opus-4.8') modelName = "Claude Opus 4.8";
                 else if (subscriptionModel === 'gpt-5-5') modelName = "GPT-5.5";
-                else if (subscriptionModel === 'grok-4-3') modelName = "Grok 4.3";
-                else if (subscriptionModel === 'gemini-3-5-pro') modelName = "Gemini 3.5 Pro";
+                else if (subscriptionModel === 'grok-4.3') modelName = "Grok 4.3";
+                else if (subscriptionModel === 'gemini-3.5-pro') modelName = "Gemini 3.5 Pro";
 
                 if (matches.length > 0) {
                     return `[Сгенерировано подпиской: ${modelName}]\nНа основе вашей папки "${matches[0].match(/\[(.*?)\]/)[1]}": я нашел следующую информацию: ${matches.slice(0, 2).map(m => m.replace(/\[.*?\]\s/, '')).join('. ')}. Рекомендую развивать эту мысль дальше!`;
@@ -419,10 +419,10 @@
                     "Запишите эту мысль в красивый блокнот от руки. Мозг воспринимает физическое письмо совсем иначе."
                 ];
                 let modelName = "Auto-Mode";
-                if (subscriptionModel === 'claude-5-fable') modelName = "Claude Fable 5";
+                if (subscriptionModel === 'opus-4.8') modelName = "Claude Opus 4.8";
                 else if (subscriptionModel === 'gpt-5-5') modelName = "GPT-5.5";
-                else if (subscriptionModel === 'grok-4-3') modelName = "Grok 4.3";
-                else if (subscriptionModel === 'gemini-3-5-pro') modelName = "Gemini 3.5 Pro";
+                else if (subscriptionModel === 'grok-4.3') modelName = "Grok 4.3";
+                else if (subscriptionModel === 'gemini-3.5-pro') modelName = "Gemini 3.5 Pro";
                 
                 return `[Совет от ${modelName}]:\n${advices[Math.floor(Math.random() * advices.length)]}`;
             }

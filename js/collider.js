@@ -91,9 +91,10 @@
                     resultText = descMatch ? descMatch[1].trim() : responseText;
                 } catch(e) {
                     console.error(e);
-                    // Fallback при ошибке API
-                    generateLocalSynthesis(idea1, idea2);
-                    return;
+                    // Fallback при ошибке API — локальная генерация
+                    const local = generateLocalSynthesis(idea1, idea2);
+                    resultTitle = local.title;
+                    resultText = local.text;
                 }
             } else {
                 // Симуляция слияния локально
@@ -178,6 +179,14 @@
                 return `⚖️ Юрист:\nЮридическая чистота: составить Пользовательское соглашение и Политику обработки персональных данных согласно ФЗ-152/GDPR. Проверить коммерческие лицензии на все сторонние библиотеки и медиа-ресурсы.`;
             }
             return "";
+        }
+
+        // Локальная генерация синтеза (фолбэк, когда ИИ недоступен)
+        function generateLocalSynthesis(idea1, idea2) {
+            return {
+                title: `Синтез: ${idea1.category} + ${idea2.category}`,
+                text: `Гибридный концепт, объединяющий философию первой мысли ("${idea1.text.substring(0, 40)}...") и практический контекст второй ("${idea2.text.substring(0, 40)}..."). Это решение устраняет противоречия между ними, создавая новую форму рефлексии.`
+            };
         }
 
         // Вспомогательная функция сохранения в локальное хранилище

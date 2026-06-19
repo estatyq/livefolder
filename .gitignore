@@ -6,3 +6,4 @@ www/
 .idea/
 .env
 user_budgets.json
+.claude/settings.local.json

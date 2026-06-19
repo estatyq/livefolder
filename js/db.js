@@ -302,7 +302,7 @@
             }
         }
 
-        function saveToLocalStorage() {
+        async function saveToLocalStorage() {
             // Build the state dictionary
             const state = {
                 ideas: ideas,
@@ -310,11 +310,10 @@
                 profile: profile
             };
             const jsonText = JSON.stringify(state);
-            
+
             if (isEncrypted && currentPassword) {
-                CryptoEngine.encrypt(jsonText, currentPassword).then(enc => {
-                    localStorage.setItem('my_life_library', enc);
-                });
+                const enc = await CryptoEngine.encrypt(jsonText, currentPassword);
+                localStorage.setItem('my_life_library', enc);
             } else {
                 localStorage.setItem('my_life_library', jsonText);
             }

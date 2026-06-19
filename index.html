@@ -91,7 +91,8 @@
                 <button class="nav-item" onclick="switchTab('oracle', this)" data-i18n="nav_oracle">🔮 Оракул дня</button>
                 <button class="nav-item" onclick="switchTab('collider', this)" data-i18n="nav_collider">⚛️ Коллайдер</button>
                 <button class="nav-item" onclick="switchTab('sandbox', this)" data-i18n="nav_sandbox">🛠️ Магический Кодер</button>
-                <button class="nav-item" onclick="switchTab('feed', this)" data-i18n="nav_feed">🌐 Мастерская Мира</button>
+                <button class="nav-item" onclick="openFeed(this)" data-i18n="nav_feed">🌐 Мастерская Мира</button>
+                <button class="nav-item" onclick="openMessages(this)" data-i18n="nav_messages">💬 Сообщения</button>
                 <button class="nav-item" onclick="switchTab('settings', this)" data-i18n="nav_settings">⚙️ Настройки</button>
             </nav>
         </aside>
@@ -101,9 +102,9 @@
             
             <!-- ВКЛАДКА: АРХИВ -->
             <section id="tab-archive" class="tab-content active">
-                <div class="quick-add-panel" style="margin-bottom: 2rem;">
+                <div class="quick-add-panel quick-add-hero" style="margin-bottom: 2rem; border: 1px solid rgba(139, 92, 246, 0.45); background: linear-gradient(180deg, rgba(139,92,246,0.10), rgba(139,92,246,0.02)); box-shadow: 0 0 40px rgba(139, 92, 246, 0.12);">
                     <div class="quick-add-header">
-                        <span class="quick-add-title">Записать мысль или идею</span>
+                        <span class="quick-add-title" style="font-size: 1.25rem;">✍️ Записать мысль или идею</span>
                         <span style="font-size: 0.8rem; color: var(--text-muted);">Ctrl + Enter для сохранения</span>
                     </div>
                     <div class="quick-add-wrapper" style="position: relative; width: 100%;">
@@ -601,11 +602,10 @@
                     </div>
                     
                     <!-- Переключатели видов фида -->
-                    <div class="feed-modes" style="display: flex; gap: 0.25rem; background: rgba(255,255,255,0.03); padding: 3px; border-radius: 8px; border: 1px solid rgba(255,255,255,0.06);">
+                    <div id="feed-modes-bar" class="feed-modes" style="display: flex; gap: 0.25rem; background: rgba(255,255,255,0.03); padding: 3px; border-radius: 8px; border: 1px solid rgba(255,255,255,0.06);">
                         <button id="btn-feed-list" class="filter-btn active" style="padding: 6px 14px; font-size: 0.8rem; border: none; border-radius: 6px; background: rgba(255, 255, 255, 0.08); font-weight: 600; color: #ffffff; cursor: pointer;" onclick="changeFeedView('list', this)" data-i18n="feed_tab_list">🌐 Лента Идей</button>
                         <button id="btn-feed-map" class="filter-btn" style="padding: 6px 14px; font-size: 0.8rem; border: none; border-radius: 6px; background: transparent; font-weight: 600; color: var(--text-muted); cursor: pointer;" onclick="changeFeedView('map', this)" data-i18n="feed_tab_map">🗺️ Карта Проектов</button>
                         <button id="btn-feed-collab" class="filter-btn" style="padding: 6px 14px; font-size: 0.8rem; border: none; border-radius: 6px; background: transparent; font-weight: 600; color: var(--text-muted); cursor: pointer;" onclick="changeFeedView('collab', this)" data-i18n="feed_tab_collab">🤝 Заказы & Соавторство</button>
-                        <button id="btn-feed-chats" class="filter-btn" style="padding: 6px 14px; font-size: 0.8rem; border: none; border-radius: 6px; background: transparent; font-weight: 600; color: var(--text-muted); cursor: pointer;" onclick="changeFeedView('chats', this)" data-i18n="feed_btn_chats">💬 Личные сообщения</button>
                     </div>
                 </div>
 
@@ -949,7 +949,7 @@
                             <label style="font-size: 0.8rem; color: var(--text-muted); margin-bottom: 0.5rem; display: block;">Выбранная модель:</label>
                             <select id="sub-model-select" class="sandbox-select" style="padding: 0.5rem; font-size: 0.85rem; width: 100%; height: auto; margin-bottom: 1rem;" onchange="onSubModelChange(this.value)">
                                 <option value="auto">🧠 Auto-Mode (Умный роутер)</option>
-                                <option value="claude-5-fable">🧡 Claude Fable 5</option>
+                                <option value="opus-4.8">🧠 Claude Opus 4.8</option>
                                 <option value="gpt-5-5">🖤 GPT-5.5</option>
                                 <option value="gemini-3.5-pro">💙 Gemini 3.5 Pro</option>
                                 <option value="gemini-3.5-flash">💚 Gemini 3.5 Flash</option>

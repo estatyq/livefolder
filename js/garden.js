@@ -17,6 +17,7 @@ let gardenMode = 'float'; // 'float' или 'brain'
 let gardenDragStartX = 0;
 let gardenDragStartY = 0;
 let gardenListenersAdded = false;
+let gardenActiveHub = null;
 
 const categoryColors = {
     "Обо мне": "#3b82f6",
