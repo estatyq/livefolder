@@ -6,6 +6,9 @@ let gardenCanvas = null;
 let gardenCtx = null;
 let gardenNodes = [];
 let gardenLinks = [];
+// Реальный граф мыслей (режим Мозга): id мысли → [{idea, weight}].
+// Единый источник правды и для отрисовки синапсов, и для панели связей.
+let gardenAdjacency = new Map();
 let gardenPulses = [];
 let gardenDraggedNode = null;
 let gardenAnimationId = null;
@@ -70,27 +73,24 @@ let gardenActiveHub = null;
 // Гравитационные центры категорий («доли мозга») — пересчитываются под размер холста
 let gardenCategoryCenters = {};
 
-// Раскладываем активные категории по кругу — каждая получает свой центр притяжения.
+// Центр каждой категории — центроид её активных нейронов. Раньше категории
+// раскладывались по фиксированному кругу и «диктовали» позиции; теперь форму графа
+// задают смысловые рёбра (force-directed), а центры лишь следуют за реальными кластерами —
+// от них зависят только мягкие «туманности»-ауры и слабая внутрикластерная сцепка.
 function computeCategoryCenters(width, height) {
-    const cats = [];
-    const seen = new Set();
+    const sums = {};
     gardenNodes.forEach(n => {
-        if (n.targetOpacity > 0.5 && n.idea && !seen.has(n.idea.category)) {
-            seen.add(n.idea.category);
-            cats.push(n.idea.category);
-        }
+        if (n.opacity < 0.4 || !n.idea) return;
+        const cat = n.idea.category;
+        if (!sums[cat]) sums[cat] = { x: 0, y: 0, n: 0 };
+        sums[cat].x += n.x;
+        sums[cat].y += n.y;
+        sums[cat].n++;
     });
     gardenCategoryCenters = {};
-    const cx = width / 2, cy = height / 2;
-    const R = Math.min(width, height) * 0.30;
-    if (cats.length === 1) {
-        gardenCategoryCenters[cats[0]] = { x: cx, y: cy };
-        return;
+    for (const cat in sums) {
+        gardenCategoryCenters[cat] = { x: sums[cat].x / sums[cat].n, y: sums[cat].y / sums[cat].n };
     }
-    cats.forEach((cat, i) => {
-        const ang = (i / cats.length) * Math.PI * 2 - Math.PI / 2;
-        gardenCategoryCenters[cat] = { x: cx + Math.cos(ang) * R, y: cy + Math.sin(ang) * R };
-    });
 }
 
 // Мягкие радиальные «туманности» под каждым кластером — объём и подсветка долей мозга.
@@ -207,8 +207,9 @@ class IdeaNode {
                 this.vy += (dyCenter / distCenter) * centerForce;
             }
 
-            // Притяжение к «доле мозга» своей категории — ноды собираются в чистые
-            // смысловые кластеры, а не магнитятся все в одну кучу.
+            // Мягкая внутрикластерная сцепка: лёгкое притяжение к центроиду своей
+            // категории. Намеренно слабое — основную форму графа задают пружины-рёбра
+            // (force-directed), а это лишь не даёт одноимённым нодам разбегаться.
             if (typeof gardenCategoryCenters !== 'undefined') {
                 const c = gardenCategoryCenters[this.idea.category];
                 if (c) {
@@ -216,7 +217,7 @@ class IdeaNode {
                     const dyc = c.y - this.y;
                     const dc = Math.sqrt(dxc * dxc + dyc * dyc) || 1;
                     if (dc > 12) {
-                        const f = dc * 0.00060;
+                        const f = dc * 0.00024;
                         this.vx += (dxc / dc) * f;
                         this.vy += (dyc / dc) * f;
                     }
@@ -387,9 +388,14 @@ class IdeaNode {
 
 // Динамическая пересборка синапсов (связей) между активными нейронами
 function rebuildLinks() {
+    // Режим Мозга — настоящий смысловой граф (рёбра по содержанию, не по близости пикселей).
+    if (gardenMode === 'brain') { buildSemanticGraph(); return; }
+
+    // Режим Сада — лёгкая геометрическая паутина по ближайшим соседям (без графа).
+    gardenAdjacency = new Map();
     gardenLinks = [];
     const activeNodes = gardenNodes.filter(n => n.targetOpacity > 0.5);
-    
+
     // Соединяем каждый нейрон с его ближайшими 2-3 соседями
     for (let i = 0; i < activeNodes.length; i++) {
         const n1 = activeNodes[i];
@@ -660,27 +666,93 @@ function handleGardenClick() {
     }
 }
 
-// ===== РЕЖИМ МОЗГА: связанные мысли по клику =====================================
-// Ищем мысли, близкие к выбранной: бонус за ту же категорию + совпадение слов-основ.
-function findRelatedThoughts(idea, limit = 6) {
-    if (!idea || typeof ideas === 'undefined') return [];
-    const stop = new Set(['что','как','это','для','или','при','без','над','под','the','and','что-то','меня','мной','если']);
-    const tokens = (idea.text || '').toLowerCase()
+// ===== РЕЖИМ МОЗГА: реальный граф мыслей ==========================================
+// Узлы — мысли, рёбра — взвешенные смысловые связи (та же категория + общие слова-основы).
+// Граф строится один раз в buildSemanticGraph() и служит источником правды для:
+//   • отрисовки синапсов (толщина/яркость ∝ вес ребра),
+//   • force-directed раскладки (длина пружины короче для сильных связей),
+//   • панели связанных мыслей (обход соседей по списку смежности).
+
+const GARDEN_STOPWORDS = new Set(['что','как','это','для','или','при','без','над','под','the','and','что-то','меня','мной','если','чтобы','когда','тоже','есть','быть','свой','этот','очень']);
+
+// Слова-основы текста: режем пунктуацию, выкидываем короткие/стоп-слова, грубо стеммим
+// (отбрасываем 2 последних символа — снимает падежные окончания). Дедуп через Set.
+function gardenStemTokens(text) {
+    const toks = (text || '').toLowerCase()
         .replace(/[^\p{L}\p{N}\s]/gu, ' ')
         .split(/\s+/)
-        .filter(w => w.length > 3 && !stop.has(w))
+        .filter(w => w.length > 3 && !GARDEN_STOPWORDS.has(w))
         .map(w => w.substring(0, Math.max(4, w.length - 2)));
+    return [...new Set(toks)];
+}
+
+// Вес ребра между двумя мыслями: +2 за общую категорию, +1 за каждое совпавшее слово-основу.
+function gardenEdgeWeight(catA, tokSetA, catB, tokensB) {
+    let w = (catA === catB) ? 2 : 0;
+    for (const t of tokensB) { if (tokSetA.has(t)) w += 1; }
+    return w;
+}
+
+// Строит взвешенный граф над активными нейронами. Чтобы не получить «волосяной шар»,
+// у каждого узла оставляем top-K самых сильных рёбер; ребро выживает, если попало
+// в top-K хотя бы одного из концов (взаимный kNN). Заполняет gardenLinks и gardenAdjacency.
+function buildSemanticGraph() {
+    gardenAdjacency = new Map();
+    const nodes = gardenNodes.filter(n => n.targetOpacity > 0.5 && n.idea && !n.idea.isQuestion);
+    const tokens = nodes.map(n => gardenStemTokens(n.idea.text));
+    const tokenSets = tokens.map(t => new Set(t));
+
+    const K = 4, MIN_WEIGHT = 1;
+    const cand = nodes.map(() => []); // i → [{j, w}]
+    for (let i = 0; i < nodes.length; i++) {
+        for (let j = i + 1; j < nodes.length; j++) {
+            const w = gardenEdgeWeight(nodes[i].idea.category, tokenSets[i], nodes[j].idea.category, tokens[j]);
+            if (w >= MIN_WEIGHT) { cand[i].push({ j, w }); cand[j].push({ j: i, w }); }
+        }
+    }
+
+    const links = [];
+    const seen = new Set();
+    for (let i = 0; i < nodes.length; i++) {
+        cand[i].sort((a, b) => b.w - a.w);
+        cand[i].slice(0, K).forEach(({ j, w }) => {
+            const a = Math.min(i, j), b = Math.max(i, j);
+            const key = a + ':' + b;
+            if (seen.has(key)) return;
+            seen.add(key);
+            links.push({ n1: nodes[a], n2: nodes[b], color: nodes[a].color, weight: w });
+        });
+    }
+
+    // Список смежности из финальных рёбер — панель показывает ровно те связи, что нарисованы.
+    links.forEach(l => {
+        if (!gardenAdjacency.has(l.n1.idea.id)) gardenAdjacency.set(l.n1.idea.id, []);
+        if (!gardenAdjacency.has(l.n2.idea.id)) gardenAdjacency.set(l.n2.idea.id, []);
+        gardenAdjacency.get(l.n1.idea.id).push({ idea: l.n2.idea, weight: l.weight });
+        gardenAdjacency.get(l.n2.idea.id).push({ idea: l.n1.idea, weight: l.weight });
+    });
+
+    gardenLinks = links;
+    gardenPulses = [];
+}
+
+// Соседи мысли в графе: читаем список смежности. Фолбэк (граф ещё не построен) —
+// считаем на лету тем же весом, чтобы результат совпадал с графовым.
+function findRelatedThoughts(idea, limit = 6) {
+    if (!idea) return [];
+    if (gardenAdjacency.has(idea.id)) {
+        return [...gardenAdjacency.get(idea.id)].sort((a, b) => b.weight - a.weight).slice(0, limit);
+    }
+    if (typeof ideas === 'undefined') return [];
+    const tokSet = new Set(gardenStemTokens(idea.text));
     const scored = [];
     ideas.forEach(other => {
         if (!other || other.id === idea.id || other.isQuestion) return;
-        let score = 0;
-        if (other.category === idea.category) score += 2;
-        const otherText = (other.text || '').toLowerCase();
-        tokens.forEach(t => { if (t && otherText.includes(t)) score += 1; });
-        if (score > 0) scored.push({ idea: other, score });
+        const w = gardenEdgeWeight(idea.category, tokSet, other.category, gardenStemTokens(other.text));
+        if (w > 0) scored.push({ idea: other, weight: w });
     });
-    scored.sort((a, b) => b.score - a.score);
-    return scored.slice(0, limit).map(s => s.idea);
+    scored.sort((a, b) => b.weight - a.weight);
+    return scored.slice(0, limit);
 }
 
 function showRelatedThoughts(node) {
@@ -689,6 +761,12 @@ function showRelatedThoughts(node) {
     gardenActiveHub = node; // подсветит синапсы этого узла в drawGardenConnections
     try { SoundSynth.playClick(); } catch (e) {}
     renderGardenRelatedPanel(node.idea, findRelatedThoughts(node.idea, 6));
+}
+
+// «Сила связи» точками: вес ребра 1..5+ → ●○○○○ … ●●●●●
+function gardenStrengthDots(weight, color) {
+    const filled = Math.max(1, Math.min(5, Math.round(weight)));
+    return `<span title="Сила связи: ${weight}" style="color:${color}; letter-spacing:1px;">${'●'.repeat(filled)}<span style="opacity:0.25;">${'●'.repeat(5 - filled)}</span></span>`;
 }
 
 function renderGardenRelatedPanel(idea, related) {
@@ -703,18 +781,21 @@ function renderGardenRelatedPanel(idea, related) {
         </div>
         <div style="font-size:0.85rem; line-height:1.4; color:#f3f4f6; padding-bottom:0.6rem; border-bottom:1px solid rgba(255,255,255,0.08);">${safeText}</div>`;
     if (related.length) {
-        html += `<div style="font-size:0.68rem; color:var(--text-muted); margin:0.6rem 0 0.4rem;">Связанные мысли (${related.length})</div>`;
-        related.forEach(r => {
+        html += `<div style="font-size:0.68rem; color:var(--text-muted); margin:0.6rem 0 0.4rem;">Связи в графе (${related.length})</div>`;
+        related.forEach(({ idea: r, weight }) => {
             const rc = (typeof categoryColors !== 'undefined' && categoryColors[r.category]) ? categoryColors[r.category] : '#a855f7';
             const rt = escapeHTML(r.text.substring(0, 90)) + (r.text.length > 90 ? '…' : '');
             html += `
                 <div onclick="focusRelatedThought('${escAttr(r.id)}')" style="cursor:pointer; padding:0.5rem 0.6rem; margin-bottom:0.35rem; background:rgba(255,255,255,0.03); border-left:2px solid ${rc}; border-radius:0 8px 8px 0;" onmouseover="this.style.background='rgba(255,255,255,0.07)'" onmouseout="this.style.background='rgba(255,255,255,0.03)'">
-                    <span style="font-size:0.62rem; color:${rc}; font-weight:600;">${escapeHTML(r.category || '—')}</span>
+                    <div style="display:flex; justify-content:space-between; align-items:center; gap:0.4rem;">
+                        <span style="font-size:0.62rem; color:${rc}; font-weight:600;">${escapeHTML(r.category || '—')}</span>
+                        <span style="font-size:0.55rem;">${gardenStrengthDots(weight, rc)}</span>
+                    </div>
                     <div style="font-size:0.78rem; line-height:1.35; color:#e5e7eb; margin-top:0.15rem;">${rt}</div>
                 </div>`;
         });
     } else {
-        html += `<div style="font-size:0.78rem; color:var(--text-muted); margin-top:0.6rem;">Похожих мыслей пока нет. Чем больше записей рядом по теме — тем плотнее сеть.</div>`;
+        html += `<div style="font-size:0.78rem; color:var(--text-muted); margin-top:0.6rem;">Узел изолирован — связей в графе пока нет. Чем больше записей по теме, тем плотнее сеть.</div>`;
     }
     html += `<button onclick="askBrainAboutThought('${escAttr(idea.id)}')" style="width:100%; margin-top:0.7rem; padding:0.5rem; font-size:0.78rem; background:rgba(139,92,246,0.15); border:1px solid rgba(139,92,246,0.45); border-radius:10px; color:#c084fc; cursor:pointer;">🧠 Спросить мозг об этом</button>`;
     panel.innerHTML = html;
@@ -893,13 +974,17 @@ function animateGarden() {
     // Физика пружинных связей (только в режиме Мозга)
     if (gardenMode === 'brain') {
         const isMobile = gardenCanvas.width < 768;
-        const restLength = isMobile ? 68 : 100; // Адаптивное расстояние между синапсами
+        const restBase = isMobile ? 68 : 100;  // Базовая длина пружины-синапса
+        const restMin = isMobile ? 40 : 54;    // Сильные связи стягиваются плотнее
 
         gardenLinks.forEach(link => {
             const dx = link.n2.x - link.n1.x;
             const dy = link.n2.y - link.n1.y;
             const dist = Math.sqrt(dx * dx + dy * dy) || 1;
-            
+
+            // Длина покоя зависит от веса ребра: чем крепче смысловая связь, тем короче
+            // пружина — force-directed раскладка стягивает родственные мысли в кластер.
+            const restLength = Math.max(restMin, restBase - (link.weight || 1) * 8);
             const k = 0.0035;      // Жесткость связи
             const force = (dist - restLength) * k;
             
@@ -1082,10 +1167,11 @@ function drawGardenConnections() {
             // Мягкое растворение при натяжении
             const maxLinkDist = 260;
             const sameCat = link.n1.idea && link.n2.idea && link.n1.idea.category === link.n2.idea.category;
-            // Связи внутри кластера ярче и толще — подчёркиваем смысловые группы
-            const baseAlpha = sameCat ? 0.42 : 0.16;
+            // Яркость и толщина ребра ∝ его весу в графе — сильные связи видно сразу.
+            const w = link.weight || 1;
+            const baseAlpha = Math.min(0.52, 0.14 + w * 0.07);
             let alpha = Math.max(0, (maxLinkDist - dist) / maxLinkDist) * baseAlpha * link.n1.opacity * link.n2.opacity;
-            let lineW = sameCat ? 1.6 : 0.9;
+            let lineW = 0.7 + Math.min(2.2, w * 0.32);
 
             // Активный узел (клик в режиме Мозга): его синапсы ярче, остальные приглушены
             if (gardenActiveHub) {
