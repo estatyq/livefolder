@@ -201,7 +201,9 @@
                             <div style="position: relative; flex-grow: 1; min-height: 0;">
                                 <canvas id="gardenCanvas" style="width: 100%; height: 100%; display: block; cursor: pointer;"></canvas>
                                 <div id="garden-tooltip" style="position: absolute; pointer-events: none; background: rgba(11, 15, 25, 0.95); border: 1px solid rgba(255, 255, 255, 0.15); border-radius: 10px; padding: 0.75rem 1rem; font-size: 0.85rem; max-width: 280px; display: none; box-shadow: 0 10px 25px rgba(0,0,0,0.6); backdrop-filter: blur(8px); z-index: 10; color: var(--text-main); line-height: 1.4;"></div>
-                                <div style="position: absolute; bottom: 12px; left: 12px; font-size: 0.7rem; color: var(--text-muted); background: rgba(0,0,0,0.5); padding: 4px 10px; border-radius: 6px; border: 1px solid rgba(255,255,255,0.05); pointer-events: none; backdrop-filter: blur(4px);">
+                                <!-- Панель связанных мыслей (режим Мозга): клик по нейрону показывает связи -->
+                                <div id="garden-related-panel" style="position: absolute; top: 12px; right: 12px; width: 300px; max-width: calc(100% - 24px); max-height: calc(100% - 24px); overflow-y: auto; background: rgba(11, 15, 25, 0.96); border: 1px solid rgba(168, 85, 247, 0.35); border-radius: 14px; padding: 1rem; display: none; box-shadow: 0 16px 40px rgba(0,0,0,0.6); backdrop-filter: blur(10px); z-index: 12; color: var(--text-main);"></div>
+                                <div id="garden-hint" style="position: absolute; bottom: 12px; left: 12px; font-size: 0.7rem; color: var(--text-muted); background: rgba(0,0,0,0.5); padding: 4px 10px; border-radius: 6px; border: 1px solid rgba(255,255,255,0.05); pointer-events: none; backdrop-filter: blur(4px);">
                                     🖱️ Зажми и тащи нейроны, чтобы менять форму сети. Кликни для совета Оракула
                                 </div>
                             </div>

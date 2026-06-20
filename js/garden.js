@@ -651,9 +651,103 @@ function handleGardenClick() {
     // Если это был чистый клик без перетаскивания
     if (dragDist < 5 && gardenHoveredNode) {
         gardenSelectedNode = gardenHoveredNode; // Выбираем ноду
-        flipOracleCard(gardenHoveredNode.idea);
+        // Сад → Оракул (вдохновение); Мозг → связанные мысли (анализ)
+        if (gardenMode === 'brain') {
+            showRelatedThoughts(gardenHoveredNode);
+        } else {
+            flipOracleCard(gardenHoveredNode.idea);
+        }
     }
 }
+
+// ===== РЕЖИМ МОЗГА: связанные мысли по клику =====================================
+// Ищем мысли, близкие к выбранной: бонус за ту же категорию + совпадение слов-основ.
+function findRelatedThoughts(idea, limit = 6) {
+    if (!idea || typeof ideas === 'undefined') return [];
+    const stop = new Set(['что','как','это','для','или','при','без','над','под','the','and','что-то','меня','мной','если']);
+    const tokens = (idea.text || '').toLowerCase()
+        .replace(/[^\p{L}\p{N}\s]/gu, ' ')
+        .split(/\s+/)
+        .filter(w => w.length > 3 && !stop.has(w))
+        .map(w => w.substring(0, Math.max(4, w.length - 2)));
+    const scored = [];
+    ideas.forEach(other => {
+        if (!other || other.id === idea.id || other.isQuestion) return;
+        let score = 0;
+        if (other.category === idea.category) score += 2;
+        const otherText = (other.text || '').toLowerCase();
+        tokens.forEach(t => { if (t && otherText.includes(t)) score += 1; });
+        if (score > 0) scored.push({ idea: other, score });
+    });
+    scored.sort((a, b) => b.score - a.score);
+    return scored.slice(0, limit).map(s => s.idea);
+}
+
+function showRelatedThoughts(node) {
+    if (!node || !node.idea) return;
+    gardenSelectedNode = node;
+    gardenActiveHub = node; // подсветит синапсы этого узла в drawGardenConnections
+    try { SoundSynth.playClick(); } catch (e) {}
+    renderGardenRelatedPanel(node.idea, findRelatedThoughts(node.idea, 6));
+}
+
+function renderGardenRelatedPanel(idea, related) {
+    const panel = document.getElementById('garden-related-panel');
+    if (!panel) return;
+    const col = (typeof categoryColors !== 'undefined' && categoryColors[idea.category]) ? categoryColors[idea.category] : '#a855f7';
+    const safeText = escapeHTML(idea.text.substring(0, 160)) + (idea.text.length > 160 ? '…' : '');
+    let html = `
+        <div style="display:flex; justify-content:space-between; align-items:flex-start; gap:0.5rem; margin-bottom:0.6rem;">
+            <span style="font-size:0.7rem; font-weight:700; color:${col}; text-transform:uppercase; letter-spacing:0.04em;">🧠 ${escapeHTML(idea.category || '—')}</span>
+            <button onclick="closeGardenRelatedPanel()" title="Закрыть" style="background:none; border:none; color:var(--text-muted); cursor:pointer; font-size:1rem; line-height:1; padding:0;">✕</button>
+        </div>
+        <div style="font-size:0.85rem; line-height:1.4; color:#f3f4f6; padding-bottom:0.6rem; border-bottom:1px solid rgba(255,255,255,0.08);">${safeText}</div>`;
+    if (related.length) {
+        html += `<div style="font-size:0.68rem; color:var(--text-muted); margin:0.6rem 0 0.4rem;">Связанные мысли (${related.length})</div>`;
+        related.forEach(r => {
+            const rc = (typeof categoryColors !== 'undefined' && categoryColors[r.category]) ? categoryColors[r.category] : '#a855f7';
+            const rt = escapeHTML(r.text.substring(0, 90)) + (r.text.length > 90 ? '…' : '');
+            html += `
+                <div onclick="focusRelatedThought('${escAttr(r.id)}')" style="cursor:pointer; padding:0.5rem 0.6rem; margin-bottom:0.35rem; background:rgba(255,255,255,0.03); border-left:2px solid ${rc}; border-radius:0 8px 8px 0;" onmouseover="this.style.background='rgba(255,255,255,0.07)'" onmouseout="this.style.background='rgba(255,255,255,0.03)'">
+                    <span style="font-size:0.62rem; color:${rc}; font-weight:600;">${escapeHTML(r.category || '—')}</span>
+                    <div style="font-size:0.78rem; line-height:1.35; color:#e5e7eb; margin-top:0.15rem;">${rt}</div>
+                </div>`;
+        });
+    } else {
+        html += `<div style="font-size:0.78rem; color:var(--text-muted); margin-top:0.6rem;">Похожих мыслей пока нет. Чем больше записей рядом по теме — тем плотнее сеть.</div>`;
+    }
+    html += `<button onclick="askBrainAboutThought('${escAttr(idea.id)}')" style="width:100%; margin-top:0.7rem; padding:0.5rem; font-size:0.78rem; background:rgba(139,92,246,0.15); border:1px solid rgba(139,92,246,0.45); border-radius:10px; color:#c084fc; cursor:pointer;">🧠 Спросить мозг об этом</button>`;
+    panel.innerHTML = html;
+    panel.style.display = 'block';
+}
+
+function focusRelatedThought(id) {
+    const node = gardenNodes.find(n => n.idea && n.idea.id === id);
+    if (node) showRelatedThoughts(node);
+}
+
+function closeGardenRelatedPanel() {
+    const panel = document.getElementById('garden-related-panel');
+    if (panel) panel.style.display = 'none';
+    gardenActiveHub = null;
+    gardenSelectedNode = null;
+}
+
+// Кнопка «Спросить мозг об этом»: уводит в Архив, подставляет вопрос и запускает ИИ-Мозг
+function askBrainAboutThought(id) {
+    const idea = (typeof ideas !== 'undefined') ? ideas.find(i => i.id === id) : null;
+    if (!idea) return;
+    const snippet = (idea.text || '').substring(0, 80);
+    closeGardenRelatedPanel();
+    if (typeof switchTab === 'function') switchTab('archive');
+    const input = document.getElementById('thought-input');
+    if (input) input.value = `Что у меня есть по теме: "${snippet}"?`;
+    if (typeof askDigitalBrain === 'function') askDigitalBrain();
+}
+
+window.focusRelatedThought = focusRelatedThought;
+window.closeGardenRelatedPanel = closeGardenRelatedPanel;
+window.askBrainAboutThought = askBrainAboutThought;
 
 function handleGardenTouchStart(e) {
     if (e.touches.length === 0) return;
@@ -726,9 +820,14 @@ function handleGardenTouchEnd(e) {
     const dragDist = Math.sqrt(dx*dx + dy*dy);
     
     if (dragDist < 8 && gardenHoveredNode) {
-        flipOracleCard(gardenHoveredNode.idea);
+        gardenSelectedNode = gardenHoveredNode;
+        if (gardenMode === 'brain') {
+            showRelatedThoughts(gardenHoveredNode);
+        } else {
+            flipOracleCard(gardenHoveredNode.idea);
+        }
     }
-    
+
     gardenDraggedNode = null;
     gardenIsMouseIn = false;
     gardenHoveredNode = null;
@@ -751,7 +850,7 @@ function updateGardenTooltip() {
             </div>
             <div style="font-size: 0.65rem; color: var(--text-muted); margin-top: 0.5rem; border-top: 1px solid rgba(255,255,255,0.06); padding-top: 0.3rem;">
                 🖱️ Зажми и тащи, чтобы гнуть сеть
-                <br>👉 Кликни, чтобы получить совет
+                <br>${gardenMode === 'brain' ? '🧠 Кликни — связанные мысли' : '👉 Кликни — совет Оракула'}
             </div>
         `;
         tooltip.style.left = `${gardenMouseX + 15}px`;
@@ -985,7 +1084,18 @@ function drawGardenConnections() {
             const sameCat = link.n1.idea && link.n2.idea && link.n1.idea.category === link.n2.idea.category;
             // Связи внутри кластера ярче и толще — подчёркиваем смысловые группы
             const baseAlpha = sameCat ? 0.42 : 0.16;
-            const alpha = Math.max(0, (maxLinkDist - dist) / maxLinkDist) * baseAlpha * link.n1.opacity * link.n2.opacity;
+            let alpha = Math.max(0, (maxLinkDist - dist) / maxLinkDist) * baseAlpha * link.n1.opacity * link.n2.opacity;
+            let lineW = sameCat ? 1.6 : 0.9;
+
+            // Активный узел (клик в режиме Мозга): его синапсы ярче, остальные приглушены
+            if (gardenActiveHub) {
+                if (link.n1 === gardenActiveHub || link.n2 === gardenActiveHub) {
+                    alpha = Math.min(0.95, alpha * 2.6);
+                    lineW += 0.9;
+                } else {
+                    alpha *= 0.28;
+                }
+            }
 
             if (alpha > 0) {
                 const grad = gardenCtx.createLinearGradient(link.n1.x, link.n1.y, link.n2.x, link.n2.y);
@@ -993,7 +1103,7 @@ function drawGardenConnections() {
                 grad.addColorStop(1, link.n2.color);
 
                 gardenCtx.strokeStyle = grad;
-                gardenCtx.lineWidth = sameCat ? 1.6 : 0.9;
+                gardenCtx.lineWidth = lineW;
                 gardenCtx.globalAlpha = alpha;
                 if (sameCat) { gardenCtx.shadowBlur = 6; gardenCtx.shadowColor = link.n1.color; }
 
@@ -1046,7 +1156,17 @@ function changeGardenMode(mode) {
     try { SoundSynth.playClick(); } catch(e) {}
     gardenMode = mode;
     gardenActiveHub = null;
-    
+
+    // Прячем панель связей и обновляем подсказку под назначение режима
+    const relPanel = document.getElementById('garden-related-panel');
+    if (relPanel) relPanel.style.display = 'none';
+    const hint = document.getElementById('garden-hint');
+    if (hint) {
+        hint.innerHTML = (mode === 'brain')
+            ? '🧠 Кликни по нейрону — увидишь связанные мысли. Зажми и тащи, чтобы гнуть сеть.'
+            : '🌱 Кликни по семечку — совет Оракула. Зажми и тащи, чтобы менять форму сада.';
+    }
+
     // Rebuild links for the new mode
     rebuildLinks();
     
