@@ -149,7 +149,7 @@
                                 <input type="checkbox" id="plan-mode-check">
                                 📋 <span data-i18n="plan_mode_label">План / Список</span>
                             </label>
-                            <span style="margin-left: auto; font-size: 0.72rem; color: var(--text-muted); white-space: nowrap;" data-i18n="ai_sort_hint">Спроси мозг — вопрос тоже сохранится</span>
+                            <span style="margin-left: auto; font-size: 0.72rem; color: var(--text-muted);" data-i18n="ai_sort_hint">🧠 «Спросить мозг» отвечает по всему архиву · вопрос сохранится</span>
                         </div>
                         <div style="display: flex; gap: 0.75rem; flex-wrap: wrap;">
                             <button id="ask-brain-btn" class="submit-btn" onclick="askDigitalBrain()" style="flex: 1 1 200px; margin: 0; background: rgba(139, 92, 246, 0.12); border: 1px solid rgba(139, 92, 246, 0.45); color: #c084fc;">🧠 <span data-i18n="ask_brain_btn">Спросить мозг</span></button>
@@ -180,7 +180,7 @@
                 <div class="oracle-wrapper">
                     <div class="oracle-intro">
                         <h2>Интерактивный Сад Идей & Оракул</h2>
-                        <p>Каждая мысль — светящееся семечко. Наведите мышь на них, чтобы вспомнить. Кликните, чтобы разбудить совет Оракула.</p>
+                        <p>Каждая мысль — светящееся семечко. <b>Оракул</b> берёт <b>одну</b> вашу мысль и даёт неожиданный совет или 5-минутное микро-действие — это про вдохновение, а не поиск. Нужен ответ по <b>всему</b> архиву? Это делает «🧠 Спросить мозг» во вкладке Архив.</p>
                     </div>
 
                     <div class="oracle-layout">
@@ -216,7 +216,7 @@
                                     <div class="card-face card-front">
                                         <div class="oracle-icon">🔮</div>
                                         <h3>Карта Оракула</h3>
-                                        <p style="font-size:0.8rem; color:rgba(245, 158, 11, 0.6); margin-top:1rem; text-align:center;">Кликните на семечко в саду или вытяните случайную карту</p>
+                                        <p style="font-size:0.8rem; color:rgba(245, 158, 11, 0.6); margin-top:1rem; text-align:center;">Случайный ракурс на <b>одну</b> вашу мысль: неожиданный совет или микро-действие на сегодня</p>
                                     </div>
                                     <div class="card-face card-back">
                                         <div class="oracle-idea-header">
@@ -237,7 +237,7 @@
                                 </div>
                             </div>
 
-                            <button class="oracle-btn" onclick="drawNewCard(event)">Вытянуть случайную</button>
+                            <button class="oracle-btn" onclick="drawNewCard(event)">🔮 Вытянуть совет</button>
                         </div>
                     </div>
 
